@@ -1,5 +1,6 @@
 {
   "delta": {
-    "build": 4
-  }
+    "build": 5
+  },
+  "summary": "Little Leonardo shows connected Mac projects by folder and lets you keep the entire project, selected folders or individual files offline."
 }
