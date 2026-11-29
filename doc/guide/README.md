@@ -1,10 +1,14 @@
 # Bundled user guide
 
-The macOS app ships `Guide-v169-en.mdlz` and `Guide-v169-es.mdlz`. Help and Welcome
+The macOS app ships `Guide-v170-en.mdlz` and `Guide-v170-es.mdlz`. Help and Welcome
 open a user-owned copy in
-`~/Library/Application Support/LeonardoMD/User Guides/v169/<language>/` through
+`~/Library/Application Support/LeonardoMD/User Guides/v170/<language>/` through
 normal document tabs in package mode. Ordinary package-opening preferences
 remain unchanged. Existing guide copies and practice answers are never overwritten.
+
+Guide v170 describes the native macOS document and folder icons used for project-tree drags.
+Guide v170 EN SHA-256: `dcf3dea7bebb1507b8281a14f2a4f8ef0fd40ca5734977fc7624d2ca23c38228`
+and ES SHA-256: `35789576f553fbf37cbfac5e76f26938b3c7fcd3fe910777ab8db1b9c19099d5`.
 
 Guide v169 explains the file and folder symbols shown during project-tree drags.
 Guide v169 EN SHA-256: `8ac09cc57846d0b822f73fc30fdbcaafc34103488fc9571530f4036b5ae19f42`

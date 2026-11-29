@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct ProjectTreeDragSource: NSViewRepresentable {
     let url: URL
@@ -76,7 +77,7 @@ final class ProjectTreeDragSourceView: NSView, NSDraggingSource {
         let pasteboardItem = DocumentDropProviders.projectTreePasteboardItem(
             for: primaryURL, selecting: urls)
         let item = NSDraggingItem(pasteboardWriter: pasteboardItem)
-        let icon = Self.previewIcon(for: primaryURL)
+        let icon = NSWorkspace.shared.icon(for: Self.previewIconType(for: primaryURL))
         let preview = dragPreview(icon: icon, count: urls.count)
         let size = preview.size
         let point = convert(event.locationInWindow, from: nil)
@@ -86,17 +87,10 @@ final class ProjectTreeDragSourceView: NSView, NSDraggingSource {
         draggingSession?.animatesToStartingPositionsOnCancelOrFail = true
     }
 
-    static func previewSymbol(for url: URL) -> String {
+    static func previewIconType(for url: URL) -> UTType {
         let isDirectory = (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true
-        return NavigationEntry(url: url, isDirectory: isDirectory).symbol
-    }
-
-    private static func previewIcon(for url: URL) -> NSImage {
-        let symbol = previewSymbol(for: url)
-        let configuration = NSImage.SymbolConfiguration(pointSize: 25, weight: .regular)
-            .applying(.init(paletteColors: [.labelColor]))
-        return NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?
-            .withSymbolConfiguration(configuration) ?? NSImage()
+        // Use the generic document icon independently of Finder's file associations.
+        return isDirectory ? .folder : .data
     }
 
     private func dragPreview(icon: NSImage, count: Int) -> NSImage {
