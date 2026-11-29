@@ -78,29 +78,14 @@ private struct UnavailableDocumentIcon: View {
 
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
-            ZStack {
-                Image(systemName: "document.fill")
-                    .foregroundStyle(ink.opacity(0.12))
-                Image(systemName: "document")
-                    .foregroundStyle(ink)
-                if let url = Bundle.module.url(forResource: "WelcomeVitruvian", withExtension: "png"),
-                   let sketch = NSImage(contentsOf: url) {
-                    Image(nsImage: sketch)
-                        .renderingMode(.template)
-                        .resizable()
-                        .scaledToFit()
-                        .foregroundStyle(ink)
-                        .frame(width: 23, height: 23)
-                        .offset(y: 4)
-                }
-            }
-            .font(.system(size: 43, weight: .light))
-            .frame(width: 46, height: 51, alignment: .topLeading)
+            PreferencesArtwork.document.illustration
+                .frame(width: 90, height: 48)
+                .frame(width: 52, height: 52)
 
             Image(systemName: "nosign")
-                .font(.system(size: 20, weight: .medium))
+                .font(.system(size: 17, weight: .semibold))
                 .foregroundStyle(ink)
-                .frame(width: 24, height: 24)
+                .frame(width: 22, height: 22)
                 .background(.background, in: Circle())
         }
         .accessibilityHidden(true)
