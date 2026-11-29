@@ -35,18 +35,7 @@ struct UnavailableDocumentAlert: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(alignment: .top, spacing: 16) {
-                Image(systemName: AppDocumentKind.leonardoTemplate.iconName)
-                    .font(.system(size: 34, weight: .light))
-                    .foregroundStyle(.tint)
-                    .overlay(alignment: .bottomTrailing) {
-                        Image(systemName: "nosign")
-                            .font(.system(size: 15, weight: .semibold))
-                            .foregroundStyle(.red)
-                            .padding(2)
-                            .background(.background, in: Circle())
-                            .offset(x: 5, y: 4)
-                    }
-                    .accessibilityHidden(true)
+                UnavailableDocumentIcon()
 
                 VStack(alignment: .leading, spacing: 6) {
                     Text(L10n.text("File not found"))
@@ -81,5 +70,39 @@ struct UnavailableDocumentAlert: View {
         .padding(24)
         .frame(width: 480)
         .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+private struct UnavailableDocumentIcon: View {
+    @Environment(\.leonardoAccent) private var ink
+
+    var body: some View {
+        ZStack(alignment: .bottomTrailing) {
+            ZStack {
+                Image(systemName: "document.fill")
+                    .foregroundStyle(ink.opacity(0.12))
+                Image(systemName: "document")
+                    .foregroundStyle(ink)
+                if let url = Bundle.module.url(forResource: "WelcomeVitruvian", withExtension: "png"),
+                   let sketch = NSImage(contentsOf: url) {
+                    Image(nsImage: sketch)
+                        .renderingMode(.template)
+                        .resizable()
+                        .scaledToFit()
+                        .foregroundStyle(ink)
+                        .frame(width: 23, height: 23)
+                        .offset(y: 4)
+                }
+            }
+            .font(.system(size: 43, weight: .light))
+            .frame(width: 46, height: 51, alignment: .topLeading)
+
+            Image(systemName: "nosign")
+                .font(.system(size: 20, weight: .medium))
+                .foregroundStyle(ink)
+                .frame(width: 24, height: 24)
+                .background(.background, in: Circle())
+        }
+        .accessibilityHidden(true)
     }
 }
