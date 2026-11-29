@@ -231,7 +231,7 @@ private struct MobileSharedProjectTreeRow: View {
             LeonardoProjectFileVisibility.shouldShowFile(at: $0.path,
                                                          showNonDocumentFiles: showNonDocumentFiles,
                                                          on: .littleLeonardo)
-        }, directories: catalogue.directories)
+        }, directories: catalogue.folders)
     }
 
     var body: some View {
@@ -266,7 +266,7 @@ private struct MobileSharedProjectTreeRow: View {
         }
         .listRowBackground(MobileClassic.paper)
         .onChange(of: cached?.catalogue) { _, catalogue in
-            let folders = Set(catalogue.map { visibleCatalogue($0).folders } ?? [])
+            let folders = Set(catalogue?.folders ?? [])
             while !currentFolder.isEmpty && !folders.contains(currentFolder) {
                 currentFolder = parentPath(currentFolder) ?? ""
             }
@@ -338,6 +338,11 @@ private struct MobileSharedProjectTreeRow: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("shared-folder-\(descriptor.id)-\(path)")
+                if project.keepsFolder(path) {
+                    Image(systemName: "pin.fill")
+                        .foregroundStyle(MobileClassic.secondary)
+                        .accessibilityLabel("Mantener sin conexión")
+                }
                 folderMenu(path, name: name, project: project)
             }
         }
@@ -371,7 +376,7 @@ private struct MobileSharedProjectTreeRow: View {
                 Text("Los ficheros fijados se conservan. Deja de mantenerlos sin conexión para liberarlos.")
             }
         } label: {
-            Image(systemName: retained ? "pin.fill" : "ellipsis")
+            Image(systemName: "ellipsis")
                 .font(.body.weight(.semibold))
                 .foregroundStyle(MobileClassic.heading)
                 .frame(width: 36, height: 36)
