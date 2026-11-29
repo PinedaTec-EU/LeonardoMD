@@ -451,7 +451,9 @@ final class SessionPackageSaveTests: XCTestCase {
 
         XCTAssertTrue(session.externalConflict)
         XCTAssertEqual(session.content, fixture.source)
-        XCTAssertNotNil(session.errorMessage)
+        XCTAssertEqual(session.unavailableDocument?.url.path, session.documentSourceURL?.path)
+        XCTAssertNotNil(session.unavailableDocument)
+        XCTAssertNil(session.errorMessage)
         XCTAssertTrue(FileManager.default.fileExists(atPath: try XCTUnwrap(session.documentURL).path))
     }
 

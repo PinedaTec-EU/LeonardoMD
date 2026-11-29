@@ -1,4 +1,8 @@
 {
+  "File not found": "No se encuentra el archivo",
+  "The file is no longer in its original location. It may have been moved or deleted.": "El archivo ya no está en su ubicación original. Es posible que se haya movido o eliminado.",
+  "Path copied": "Ruta copiada",
+  "Open folder in Finder": "Abrir carpeta en Finder",
   "Project actions": "Acciones del proyecto",
   "Reopen documents and projects on startup": "Reabrir documentos y proyectos al iniciar",
   "Reopens the previous session on this Mac. Opening a file directly takes priority.": "Restaura la sesión anterior en este Mac. Abrir un archivo directamente tiene prioridad.",
