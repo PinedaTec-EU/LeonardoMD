@@ -316,15 +316,24 @@ private struct MobileSharedProjectTreeRow: View {
                 currentFolder = parentPath(currentFolder) ?? ""
             } label: {
                 Label(currentFolder, systemImage: "chevron.backward")
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("shared-folder-back-\(descriptor.id)")
         }
         if folders.isEmpty && files.isEmpty {
-            Text(project.catalogue.immediateFiles(at: currentFolder).isEmpty
-                 ? "Esta carpeta no tiene ficheros compartidos."
-                 : "No se muestran documentos compatibles. Activa Mostrar archivos que no sean documentos en Ajustes de sincronización para ver el resto.")
-                .font(.subheadline).foregroundStyle(MobileClassic.secondary)
+            let spanish = MobileErrorNotice.isSpanishLanguage(Locale.preferredLanguages.first)
+            if project.catalogue.immediateFiles(at: currentFolder).isEmpty {
+                Text(spanish ? "Esta carpeta no tiene ficheros compartidos." : "This folder has no shared files.")
+                    .font(.subheadline).foregroundStyle(MobileClassic.secondary)
+            } else {
+                Text(spanish
+                     ? "No se muestran documentos compatibles. Activa Mostrar archivos que no sean documentos en Ajustes de sincronización para ver el resto."
+                     : "No supported documents are shown. Enable Show non-document files in Sync settings to see the rest.")
+                    .font(.subheadline).foregroundStyle(MobileClassic.secondary)
+                    .accessibilityIdentifier("shared-project-hidden-non-document-files")
+            }
         }
         ForEach(folders, id: \.self) { path in
             let name = (path as NSString).lastPathComponent
