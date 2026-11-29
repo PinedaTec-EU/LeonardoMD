@@ -80,7 +80,7 @@ final class AppSession {
     var isProtected = true { didSet { if isProtected { clearGraphicSelection() } } }
     var canEditDocumentIgnoringClose: Bool {
         documentURL != nil && !isProtected && !isCapturingPreview && !isSyncSuspended && !busy && !stopped
-            && !guidedSigningContentLocked
+            && !guidedSigningContentLocked && packageWorkspace?.localizedDocument == nil
     }
     var canEditDocument: Bool { canEditDocumentIgnoringClose && !isClosing }
     @ObservationIgnored weak var presentationWindow: NSWindow?
@@ -426,7 +426,8 @@ final class AppSession {
             snapshot = loaded
             content = loaded.content
             editorScroll = 0
-            mode = line == nil ? kind.defaultMode(global: resolved.defaultMode) : .edit
+            mode = restoredWorkspace?.localizedDocument != nil ? .preview
+                : (line == nil ? kind.defaultMode(global: resolved.defaultMode) : .edit)
             requestedLine = line
             externalConflict = false
             saveStatus = restoredWorkspace == nil ? "Saved · local file" : "Saved · extracted folder"

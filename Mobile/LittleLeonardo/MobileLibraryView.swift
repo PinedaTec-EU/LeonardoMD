@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 import LeonardoCore
 
 import LeonardoSync
@@ -19,6 +20,12 @@ enum MobileRecoveryArchiveCopy {
     static func retainedFile(size: String, spanish: Bool) -> String {
         spanish ? "Archivo conservado para exportación · \(size)" : "File retained for export · \(size)"
     }
+}
+
+private struct ImportedLocalizedPackage: Identifiable {
+    let id = UUID()
+    let name: String
+    let document: LeonardoLocalizedPackage
 }
 
 private enum MobileLibrarySheet: String, Identifiable {
@@ -125,6 +132,9 @@ struct MobileLibraryView: View {
     @State private var selectedRemoteFile: MobileRemoteFileRoute?
     @State private var importedSigningCopy: MobileSigningExchangeDocument?
     @State private var importingSigningCopy = false
+    @State private var importingLocalizedPackage = false
+    @State private var importedLocalizedPackage: ImportedLocalizedPackage?
+    @State private var packageImportFailed = false
     @State private var presentedRubricRequest: RubricRequest?
     @AppStorage("directSyncIntervalMinutes") private var syncInterval = 1
     @AppStorage(LeonardoProjectFileVisibility.showNonDocumentFilesPreferenceKey) private var showNonDocumentFiles = false
@@ -228,6 +238,35 @@ struct MobileLibraryView: View {
                       let draft = drafts.first(where: { $0.state != .submitted }) else { return }
                 presentedRubricRequest = draft.request
             }
+        }
+        .fileImporter(
+            isPresented: $importingLocalizedPackage,
+            allowedContentTypes: [UTType(importedAs: "eu.pinedatec.leonardomd.mdlz", conformingTo: .zip)]
+        ) { result in
+            importLocalizedPackage(result)
+        }
+        .sheet(item: $importedLocalizedPackage) { imported in
+            NavigationStack {
+                LeonardoLocalizedPackageReader(
+                    document: imported.document,
+                    label: spanishErrors ? "Idioma del documento" : "Document language",
+                    displayLocale: .current,
+                    configuration: MarkdownPreviewConfiguration(
+                        externalLinkPolicy: .blocked, appearance: .leonardoClassic,
+                        allowsRemoteImages: false
+                    )
+                )
+                .navigationTitle(imported.name)
+                .toolbar {
+                    Button(spanishErrors ? "Cerrar" : "Done") { importedLocalizedPackage = nil }
+                }
+            }
+        }
+        .alert(
+            spanishErrors ? "No se pudo abrir el MDLZ multilingüe" : "Unable to open multilingual MDLZ",
+            isPresented: $packageImportFailed
+        ) {
+            Button("OK", role: .cancel) {}
         }
         .task(id: "\(syncInterval)-\(scenePhase)") {
             guard scenePhase == .active else { return }
@@ -365,6 +404,10 @@ struct MobileLibraryView: View {
             Button("Sincronizar", systemImage: "arrow.triangle.2.circlepath") {
                 Task { await library.synchronize() }
             }.disabled(library.connecting)
+            Button(spanishErrors ? "Abrir MDLZ" : "Open MDLZ", systemImage: "doc") {
+                importingLocalizedPackage = true
+            }
+            .accessibilityIdentifier("open-mobile-mdlz")
             Button(spanishErrors ? "Importar copia firmada" : "Import signing copy",
                    systemImage: "square.and.arrow.down") {
                 importingSigningCopy = true
@@ -378,6 +421,30 @@ struct MobileLibraryView: View {
                 Button("Borrador de rúbrica", systemImage: "signature") {
                     presentedRubricRequest = draft.request
                 }.accessibilityIdentifier("open-rubric-draft")
+            }
+        }
+    }
+
+    private func importLocalizedPackage(_ result: Result<URL, Error>) {
+        guard case .success(let url) = result else { return }
+        guard url.pathExtension.lowercased() == "mdlz" else {
+            packageImportFailed = true
+            return
+        }
+        Task {
+            do {
+                let document = try await Task.detached {
+                    let accessed = url.startAccessingSecurityScopedResource()
+                    defer { if accessed { url.stopAccessingSecurityScopedResource() } }
+                    return try LeonardoPackageTransport.readLocalizedDocument(at: url)
+                }.value
+                if let document {
+                    importedLocalizedPackage = ImportedLocalizedPackage(name: url.lastPathComponent, document: document)
+                } else {
+                    packageImportFailed = true
+                }
+            } catch {
+                packageImportFailed = true
             }
         }
     }

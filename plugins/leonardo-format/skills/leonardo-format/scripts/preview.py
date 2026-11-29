@@ -17,7 +17,8 @@ from zipfile import ZipFile
 
 from mdlz import (
     ArchiveError, Limits, MAX_MEMBER_BYTES, _assert_archive_file,
-    _validate_zip_members, read_document_bytes,
+    _validate_zip_members,
+    _validate_archive_document, read_document_bytes,
 )
 from preview_policy import ManagedSyncPathError, is_managed_sync_path
 
@@ -126,6 +127,7 @@ def load_document(source: Path) -> tuple[dict, str, dict[str, bytes] | None]:
         _assert_archive_file(source, limits)
         with ZipFile(source) as archive:
             entries, name = _validate_zip_members(archive, limits)
+            _validate_archive_document(archive, name, entries)
             metadata, body = read_document_bytes(Path(name), archive.read(name))
             images = {
                 entry.name: archive.read(entry.info)

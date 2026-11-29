@@ -28,6 +28,7 @@ public struct LeonardoDocumentDescriptor: Codable, Equatable, Sendable {
     /// a later revision of the same form.
     public var revision: Int?
     public var locale: String?
+    public var translations: [String: String]?
     /// A signed form declares its signer positions in the document header.
     /// Detached signatures and trust records are intentionally not stored here.
     public var signing: LeonardoSigningDeclaration?
@@ -38,7 +39,8 @@ public struct LeonardoDocumentDescriptor: Codable, Equatable, Sendable {
         kind: LeonardoDocumentKind = .document,
         revision: Int? = nil,
         locale: String? = nil,
-        signing: LeonardoSigningDeclaration? = nil
+        signing: LeonardoSigningDeclaration? = nil,
+        translations: [String: String]? = nil
     ) {
         self.id = id
         self.title = title
@@ -46,10 +48,11 @@ public struct LeonardoDocumentDescriptor: Codable, Equatable, Sendable {
         self.revision = revision
         self.locale = locale
         self.signing = signing
+        self.translations = translations
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, title, kind, revision, locale, signing
+        case id, title, kind, revision, locale, signing, translations
     }
 
     public init(from decoder: Decoder) throws {
@@ -60,6 +63,7 @@ public struct LeonardoDocumentDescriptor: Codable, Equatable, Sendable {
         revision = try container.decodeIfPresent(Int.self, forKey: .revision)
         locale = try container.decodeIfPresent(String.self, forKey: .locale)
         signing = try container.decodeIfPresent(LeonardoSigningDeclaration.self, forKey: .signing)
+        translations = try container.decodeIfPresent([String: String].self, forKey: .translations)
     }
 }
 

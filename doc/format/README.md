@@ -12,7 +12,7 @@ contains no executable code, template language or binary payload.
 | `.md` / `.markdown` | Standard Markdown | The normal Markdown engine |
 | `.mdlf` | Leonardo document or form definition | Edit/reading preference |
 | `.mdlr` | Exported form response document | Fill fields |
-| `.mdlz` | ZIP transport of one `.mdlf` or `.mdlr` and resources | Mode comes from the contained document |
+| `.mdlz` | ZIP transport with one root `.mdlf` or `.mdlr`, optional reading translations and resources | Mode comes from the contained document |
 
 The extension is an opening hint, not a security boundary. Renaming an MDLR
 to MDLF permits editing its definition. An MD document is not run through the
@@ -299,6 +299,45 @@ the host lacks those capabilities, extraction must fail closed; inspection,
 validation and packing remain usable because MDLZ is still a conventional ZIP.
 
 MDLZ validation also limits distinct implicit parent directories to 2,048, rejects differently spelled parent paths with the same NFC/casefold key, and verifies the claimed destination and extracted tree before returning. These limits apply to native reading/writing and plugin inspection/extraction/packing.
+
+### Multilingual reading packages
+
+A multilingual MDLZ has one readable root MDLF. Prefer English for the
+principal document when it is available. Declare its actual language in
+`document.locale` and map alternative language tags to archive paths in
+`document.translations`, for example:
+
+```json
+{
+  "format": "mdlf",
+  "formatVersion": 1,
+  "document": {
+    "kind": "document",
+    "locale": "en",
+    "translations": {
+      "es": "translations/manual_es.mdlf",
+      "es-MX": "translations/manual_es-MX.mdlf"
+    }
+  }
+}
+```
+
+Every translation is a separate MDLF directly in `translations/`, declares
+the matching `document.locale`, and omits its own translation map. Language
+tags are compared case-insensitively and must be unique, including the
+principal tag. Every translation member must be declared exactly once.
+The multilingual profile supports reading documents without fields, values or
+signing declarations. Single-document packages keep their existing behavior.
+
+Resolve local resources for every variant from the package root, for example
+`assets/diagram.png`. For each preferred system language in order, try its
+full tag, then remove trailing subtags until a variant matches. Use the
+principal document if none matches. Readers may choose any variant manually.
+Older readers may reject multilingual packages.
+
+Keep the root MDLF, `translations/` and `assets/` together in an authoring
+folder. Open the root MDLF in Leonardo and choose **Export Leonardo package**,
+or run the repository's `mdlz.py pack` helper on that folder.
 
 ## Filling forms in LeonardoMD
 

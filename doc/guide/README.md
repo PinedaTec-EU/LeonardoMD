@@ -1,10 +1,14 @@
 # Bundled user guide
 
-The macOS app ships `Guide-v170-en.mdlz` and `Guide-v170-es.mdlz`. Help and Welcome
+The macOS app ships `Guide-v624-en.mdlz` and `Guide-v624-es.mdlz`. Help and Welcome
 open a user-owned copy in
-`~/Library/Application Support/LeonardoMD/User Guides/v170/<language>/` through
+`~/Library/Application Support/LeonardoMD/User Guides/v624/<language>/` through
 normal document tabs in package mode. Ordinary package-opening preferences
 remain unchanged. Existing guide copies and practice answers are never overwritten.
+
+Guide v624 documents multilingual MDLZ authoring and reading on macOS and iOS.
+Guide v624 EN SHA-256: `6bfd46bbbab6931f1b11baef92b24a167d84bb50a26cddba356078885f3eae25`
+and ES SHA-256: `fe508a6c95fafa0f46213eff7874b1c3d07230946dac78ffbbb96e3401793e56`.
 
 Guide v170 adds the missing-document dialog and path recovery in both languages.
 Guide v170 EN SHA-256: `4d29456a97314bbd6528a71b184fee7693bcc12678f286dbf7a1c3d19f0b5015`

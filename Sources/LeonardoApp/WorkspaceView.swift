@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import LeonardoRender
 
 struct WorkspaceView: View {
     @Bindable var session: AppSession
@@ -122,19 +123,33 @@ struct WorkspaceView: View {
                     .padding(12)
                     .background(session.accentColor.opacity(0.12))
                 }
-                switch session.mode {
-                case .preview: session.preview
-                case .edit: editor
-                case .split:
-                    HSplitView {
-                        editor.frame(minWidth: 220)
-                        session.preview.frame(minWidth: 220)
-                    }
-                case .fill: session.preview
+                if let document = session.packageWorkspace?.localizedDocument {
+                    LeonardoLocalizedPackageReader(
+                        document: document, label: L10n.text("Document language"),
+                        displayLocale: Locale(identifier: LanguageSettings.shared.language.rawValue),
+                        configuration: session.renderConfiguration, controller: session.renderer
+                    )
+                    .id(session.packageWorkspace?.directoryURL)
+                } else {
+                    standardDocument
                 }
             }
         }
     }
+
+    @ViewBuilder private var standardDocument: some View {
+        switch session.mode {
+        case .preview: session.preview
+        case .edit: editor
+        case .split:
+            HSplitView {
+                editor.frame(minWidth: 220)
+                session.preview.frame(minWidth: 220)
+            }
+        case .fill: session.preview
+        }
+    }
+
     private var editor: some View {
         MarkdownEditor(text: Binding(get: { session.content }, set: { _ = session.editDocument(expected: session.content, replacement: $0) }), scrollFraction: $session.editorScroll, requestedLine: session.requestedLine, requestedLineRevision: session.requestedLineRevision, usesDocumentHistory: true, searchMatches: searchMatches, activeSearchSelection: activeSearchSelection, onUserScroll: { fraction in
             if session.mode == .split { session.renderer.scroll(toFraction: fraction) }

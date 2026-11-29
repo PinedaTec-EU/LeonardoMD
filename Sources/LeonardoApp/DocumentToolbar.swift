@@ -79,7 +79,7 @@ struct DocumentToolbar: View {
                 .accessibilityLabel(L10n.text("Document protection"))
                 .accessibilityValue(L10n.text(session.isProtected ? "Read only" : "Writable"))
                 .accessibilityIdentifier("document-protection")
-                .disabled(session.isSyncSuspended || session.busy)
+                .disabled(session.isSyncSuspended || session.busy || session.packageWorkspace?.localizedDocument != nil)
                 Button { Task { await session.undoDocument() } } label: {
                     Image(systemName: "arrow.uturn.backward")
                 }
@@ -105,6 +105,7 @@ struct DocumentToolbar: View {
                 .accessibilityLabel(L10n.text("Mode"))
                 .accessibilityIdentifier("document-mode")
                 .accessibilityValue(modeLabel(session.mode))
+                .disabled(session.packageWorkspace?.localizedDocument != nil)
                 .fixedSize()
                 insertionMenu
                 exportMenu

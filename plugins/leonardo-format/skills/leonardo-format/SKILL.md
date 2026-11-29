@@ -25,7 +25,8 @@ not a second format implementation.
   structural definition. Switch to structural editing only when the user asks
   for it explicitly.
 - `.mdlz` is transport: a conventional ZIP containing exactly one root
-  `.mdlf` or `.mdlr` document and local resources below `assets/`. It does not
+  `.mdlf` or `.mdlr` document and local resources below `assets/`. A reading MDLF may declare language variants
+  under `translations/` in its `document.translations` map. It does not
   introduce another document meaning.
 
 Never infer a newer format version, silently drop unknown metadata, or replace
@@ -111,9 +112,9 @@ python3 "${CLAUDE_SKILL_DIR}/scripts/mdlz.py" validate document.mdlf
 
 `inspect` is read-only. `extract` refuses unsafe paths, symlinks, special
 entries, duplicate normalized names, oversized members, and an existing
-destination. `pack` accepts one root `.mdlf`/`.mdlr` and regular files below
-`assets/`, writes deterministic ZIP entries, and refuses to overwrite an
-existing output. The transport envelope is 64 MiB for the ZIP and 32 MiB for
+destination. `pack` accepts one root `.mdlf`/`.mdlr`, declared language
+variants below `translations/`, and regular resource files below `assets/`.
+It writes deterministic ZIP entries and refuses to overwrite an existing output. The transport envelope is 64 MiB for the ZIP and 32 MiB for
 expanded content in total or for any one member, with at most 2,048 entries.
 Each ZIP member is limited to 64 slash-separated path components, including
 its filename.
@@ -262,9 +263,11 @@ python3 "${CLAUDE_SKILL_DIR}/scripts/mdlz.py" pack ./request-form-package ./requ
 python3 "${CLAUDE_SKILL_DIR}/scripts/mdlz.py" inspect ./request-form.mdlz
 ```
 
-The output must contain exactly one root `.mdlf` or `.mdlr` plus any regular
-files below `assets/`; do not put a second document, a directory tree beside
-`assets/`, or a nested ZIP in the package. Empty directory records are omitted
+The output for a form must contain exactly one root `.mdlf` or `.mdlr` plus
+any regular files below `assets/`. For multilingual reading, declare the root
+language in `document.locale` and map alternative language tags to
+`translations/*.mdlf` in `document.translations`. Each variant uses the
+shared root-relative `assets/` paths. Empty directory records are omitted
 by the packer and ignored when reading a package. The package can be handed to a
 different agent or host and inspected without Leonardo. If the recipient works
 on an extracted folder, explain that saving the folder does not update the

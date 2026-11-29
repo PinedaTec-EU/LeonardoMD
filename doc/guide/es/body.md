@@ -131,6 +131,10 @@ La definición y las respuestas pertenecen al documento raíz; no son archivos r
 
 MDLZ es el transporte, no otro lenguaje de documentos. MDLF y MDLR son texto UTF-8: un bloque inicial de JSON versionado y un cuerpo Markdown. Cambiar una extensión no realiza una conversión. MDLR sugiere el modo de apertura; no impide que alguien edite su definición.
 
+Un MDLZ multilingüe se abre en modo de lectura. Ábrelo como cualquier documento en Leonardo para Mac, o elige **Abrir MDLZ** en la biblioteca de Little Leonardo y selecciónalo desde Archivos. El lector empieza por la variante que mejor coincide con tus preferencias de idioma del sistema y usa el documento principal como respaldo. Elige **Idioma del documento** para leer cualquier versión. Todas pueden usar las mismas imágenes sin conexión.
+
+Para crearlo, coloca un MDLF legible en la raíz y declara el idioma principal y las rutas de las traducciones en su cabecera. Usa el inglés como idioma principal cuando esté disponible. Por ejemplo, añade `"locale": "en"` y `"translations": {"es": "translations/manual_es.mdlf"}` dentro de `document`. En el MDLF español indica `"locale": "es"` y usa rutas como `assets/cover.png` en ambas versiones. Abre el MDLF principal y elige **Exportar paquete Leonardo**. Para actualizar el paquete, edita los archivos MDLF de origen y vuelve a exportarlo.
+
 ## 3. Convertir Markdown a Leonardo
 
 1. Abre tu `.md` y conserva el original.

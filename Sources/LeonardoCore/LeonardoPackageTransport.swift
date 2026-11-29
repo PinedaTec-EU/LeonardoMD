@@ -21,6 +21,7 @@ public struct LeonardoPackageWorkspace: Sendable {
     public let packageURL: URL?
     public let directoryURL: URL
     public let documentURL: URL
+    public let localizedDocument: LeonardoLocalizedPackage?
     private let sourceDigest: Data?
     private let temporary: Bool
     fileprivate let extractionOwnership: LeonardoExtractionOwnership
@@ -30,6 +31,7 @@ public struct LeonardoPackageWorkspace: Sendable {
         directoryURL: URL,
         documentURL: URL,
         digest: Data?,
+        localizedDocument: LeonardoLocalizedPackage? = nil,
         temporary: Bool,
         extractionOwnership: LeonardoExtractionOwnership
     ) {
@@ -37,6 +39,7 @@ public struct LeonardoPackageWorkspace: Sendable {
         self.directoryURL = directoryURL
         self.documentURL = documentURL
         self.sourceDigest = digest
+        self.localizedDocument = localizedDocument
         self.temporary = temporary
         self.extractionOwnership = extractionOwnership
     }
@@ -59,7 +62,7 @@ public struct LeonardoPackageWorkspace: Sendable {
 
     fileprivate func relocated(to url: URL) -> Self {
         Self(packageURL: url, directoryURL: directoryURL, documentURL: documentURL,
-             digest: sourceDigest, temporary: temporary, extractionOwnership: extractionOwnership)
+             digest: sourceDigest, localizedDocument: localizedDocument, temporary: temporary, extractionOwnership: extractionOwnership)
     }
 
     fileprivate func removeTemporaryFiles() {
@@ -89,8 +92,16 @@ public enum LeonardoPackageTransport {
         let folder = documentURL.deletingLastPathComponent()
         do {
             let ownership = try LeonardoSecureExtraction.existingWorkspaceOwnership(at: folder)
+            let source = (try? boundedRead(documentURL)).flatMap { String(data: $0, encoding: .utf8) }
+            let localizedDocument: LeonardoLocalizedPackage?
+            if let source, (try? LeonardoFormatParser.parse(source))?.metadata.document.translations != nil {
+                localizedDocument = try packageDocuments(directoryEntries(folder)).1
+            } else {
+                localizedDocument = nil
+            }
             return LeonardoPackageWorkspace(packageURL: nil, directoryURL: folder, documentURL: documentURL,
-                                            digest: nil, temporary: false, extractionOwnership: ownership)
+                                            digest: nil, localizedDocument: localizedDocument,
+                                            temporary: false, extractionOwnership: ownership)
         } catch let error as LeonardoSecureExtractionFailure {
             throw error.packageError
         }
@@ -111,7 +122,7 @@ public enum LeonardoPackageTransport {
     ) throws -> LeonardoPackageWorkspace {
         let bytes = try boundedRead(packageURL)
         let entries = try LeonardoZIPArchive.read(bytes)
-        let main = try primaryDocument(entries)
+        let (main, localizedDocument) = try packageDocuments(entries)
         let temporary = destination == nil
         let folder = destination ?? FileManager.default.temporaryDirectory
             .appendingPathComponent("Leonardo-\(UUID().uuidString)", isDirectory: true)
@@ -123,7 +134,7 @@ public enum LeonardoPackageTransport {
         }
         return LeonardoPackageWorkspace(packageURL: temporary ? packageURL : nil, directoryURL: folder,
             documentURL: folder.appendingPathComponent(main.name), digest: temporary ? Data(SHA256.hash(data: bytes)) : nil,
-            temporary: temporary, extractionOwnership: ownership)
+            localizedDocument: localizedDocument, temporary: temporary, extractionOwnership: ownership)
     }
 
     /// Returns a refreshed fingerprint for subsequent conflict-aware saves.
@@ -138,7 +149,7 @@ public enum LeonardoPackageTransport {
         try workspace.verifyExtractionOwnership()
         let entries = try directoryEntries(workspace.directoryURL)
         try checkCancellation()
-        _ = try primaryDocument(entries)
+        let (_, localizedDocument) = try packageDocuments(entries)
         let bytes = try LeonardoZIPArchive.write(entries)
         try checkCancellation()
         try workspace.verifySource()
@@ -147,16 +158,24 @@ public enum LeonardoPackageTransport {
         try checkCancellation()
         try bytes.write(to: packageURL, options: [.atomic])
         return LeonardoPackageWorkspace(packageURL: packageURL, directoryURL: workspace.directoryURL,
-            documentURL: workspace.documentURL, digest: Data(SHA256.hash(data: bytes)), temporary: true,
+            documentURL: workspace.documentURL, digest: Data(SHA256.hash(data: bytes)), localizedDocument: localizedDocument, temporary: true,
             extractionOwnership: workspace.extractionOwnership)
     }
 
     public static func export(documentURL: URL, content: String, to packageURL: URL, assetRoot: URL? = nil) throws {
+        if try LeonardoFormatParser.parse(content).metadata.document.translations != nil {
+            let root = documentURL.deletingLastPathComponent()
+            let related = try directoryEntries(root, subdirectories: ["assets", "translations"])
+            let entries = [LeonardoZIPArchive.Entry(name: documentURL.lastPathComponent, data: Data(content.utf8))] + related
+            _ = try packageDocuments(entries)
+            try LeonardoZIPArchive.write(entries).write(to: packageURL, options: [.atomic])
+            return
+        }
         let resources = try LeonardoPortableResources.collect(content: content, documentURL: documentURL, assetRoot: assetRoot)
         let fileName = documentURL.deletingPathExtension().lastPathComponent + "." +
             (documentURL.pathExtension.lowercased() == "mdlr" ? "mdlr" : "mdlf")
         let entries = [LeonardoZIPArchive.Entry(name: fileName, data: Data(resources.content.utf8))] + resources.assets
-        _ = try primaryDocument(entries)
+        _ = try packageDocuments(entries)
         let bytes = try LeonardoZIPArchive.write(entries)
         try bytes.write(to: packageURL, options: [.atomic])
     }
@@ -183,19 +202,66 @@ public enum LeonardoPackageTransport {
         return try Data(contentsOf: url)
     }
 
-    private static func primaryDocument(_ entries: [LeonardoZIPArchive.Entry]) throws -> LeonardoZIPArchive.Entry {
-        let documents = entries.filter { !$0.name.contains("/") && ["mdlf", "mdlr"].contains(($0.name as NSString).pathExtension.lowercased()) }
-        guard documents.count == 1, let document = documents.first,
-              entries.allSatisfy({ $0.name == document.name || $0.name.hasPrefix("assets/") }),
-              let source = String(data: document.data, encoding: .utf8) else {
-            throw LeonardoPackageError.invalidArchive("Expected one root MDLF/MDLR document and assets/ resources")
-        }
-        // Structural parsing rejects unknown format versions before any extraction.
-        _ = try LeonardoFormatParser.parse(source)
-        return document
+    public static func readLocalizedDocument(at url: URL) throws -> LeonardoLocalizedPackage? {
+        try readLocalizedDocument(boundedRead(url))
     }
 
-    private static func directoryEntries(_ root: URL) throws -> [LeonardoZIPArchive.Entry] {
+    public static func readLocalizedDocument(_ bytes: Data) throws -> LeonardoLocalizedPackage? {
+        try packageDocuments(LeonardoZIPArchive.read(bytes)).1
+    }
+
+    private static func packageDocuments(_ entries: [LeonardoZIPArchive.Entry]) throws
+        -> (LeonardoZIPArchive.Entry, LeonardoLocalizedPackage?) {
+        let documents = entries.filter {
+            !$0.name.contains("/") && ["mdlf", "mdlr"].contains(($0.name as NSString).pathExtension.lowercased())
+        }
+        guard documents.count == 1, let primary = documents.first,
+              let source = String(data: primary.data, encoding: .utf8) else {
+            throw LeonardoPackageError.invalidArchive("Expected one root MDLF/MDLR document")
+        }
+        let metadata = try LeonardoFormatParser.parse(source).metadata
+        let attachments = entries.filter { $0.name != primary.name }
+        let assets = attachments.filter { $0.name.hasPrefix("assets/") }
+        let variants = attachments.filter { !$0.name.hasPrefix("assets/") }
+        guard let translations = metadata.document.translations else {
+            guard variants.isEmpty else {
+                throw LeonardoPackageError.invalidArchive("Expected assets/ resources")
+            }
+            return (primary, nil)
+        }
+        guard primary.name.lowercased().hasSuffix(".mdlf"), !translations.isEmpty,
+              let locale = metadata.document.locale, LeonardoLocalizedPackage.isLanguageTag(locale),
+              LeonardoLocalizedPackage.isReadingDocument(metadata),
+              Set(translations.values).count == translations.count,
+              Set(translations.values) == Set(variants.map(\.name)) else {
+            throw LeonardoPackageError.invalidArchive("Invalid translation declaration")
+        }
+
+        var sources = [locale.lowercased(): source]
+        let variantEntries = Dictionary(uniqueKeysWithValues: variants.map { ($0.name, $0.data) })
+        for (tag, path) in translations {
+            let key = tag.lowercased()
+            guard LeonardoLocalizedPackage.isLanguageTag(tag), sources[key] == nil,
+                  path.hasPrefix("translations/"), path.split(separator: "/").count == 2,
+                  path.lowercased().hasSuffix(".mdlf"), let bytes = variantEntries[path],
+                  let translation = String(data: bytes, encoding: .utf8) else {
+                throw LeonardoPackageError.invalidArchive("Invalid translation entry: \(path)")
+            }
+            let translated = try LeonardoFormatParser.parse(translation).metadata
+            guard LeonardoLocalizedPackage.isReadingDocument(translated),
+                  translated.document.translations == nil,
+                  translated.document.locale?.lowercased() == key else {
+                throw LeonardoPackageError.invalidArchive("Invalid translated document: \(path)")
+            }
+            sources[key] = translation
+        }
+        return (primary, LeonardoLocalizedPackage(
+            principalLanguage: locale.lowercased(), sources: sources,
+            assets: Dictionary(uniqueKeysWithValues: assets.map { ($0.name, $0.data) })
+        ))
+    }
+
+    private static func directoryEntries(_ root: URL, subdirectories: Set<String>? = nil) throws -> [LeonardoZIPArchive.Entry] {
         try rejectSymlinkComponents(root)
         guard let iterator = FileManager.default.enumerator(atPath: root.path) else {
             throw LeonardoPackageError.invalidArchive("Cannot read package workspace")
@@ -204,6 +270,12 @@ public enum LeonardoPackageTransport {
         var total = 0
         for case let relative as String in iterator {
             try checkCancellation()
+            if let subdirectories,
+               let component = relative.split(separator: "/").first,
+               !subdirectories.contains(String(component)) {
+                iterator.skipDescendants()
+                continue
+            }
             let url = root.appendingPathComponent(relative)
             let values = try url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
             guard values.isSymbolicLink != true else { throw LeonardoPackageError.invalidArchive("Symbolic links cannot be packaged") }

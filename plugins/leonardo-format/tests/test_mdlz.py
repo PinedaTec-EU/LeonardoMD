@@ -36,6 +36,30 @@ class MDLZHelperTests(unittest.TestCase):
         with zipfile.ZipFile(path, "w") as archive:
             archive.writestr(document, content)
 
+    def test_multilingual_package_preserves_translations_and_rejects_unlisted_files(self) -> None:
+        def document(locale: str, translations: dict | None = None) -> str:
+            descriptor = {"locale": locale, "kind": "document"}
+            if translations is not None:
+                descriptor["translations"] = translations
+            metadata = {"format": "mdlf", "formatVersion": 1, "document": descriptor}
+            return "---\n" + json.dumps(metadata) + "\n---\n# " + locale
+
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "source"
+            translated = source / "translations" / "manual_es.mdlf"
+            translated.parent.mkdir(parents=True)
+            (source / "manual.mdlf").write_text(document("en", {"es": "translations/manual_es.mdlf"}))
+            translated.write_text(document("es"))
+            output = root / "manual.mdlz"
+            mdlz.pack_directory(source, output)
+            extracted = root / "extracted"
+            mdlz.extract_archive(output, extracted)
+            self.assertEqual((extracted / translated.relative_to(source)).read_text(), document("es"))
+            translated.with_name("extra.mdlf").write_text(document("es"))
+            with self.assertRaisesRegex(mdlz.ArchiveError, "translation declaration"):
+                mdlz.pack_directory(source, root / "invalid.mdlz")
+
     def test_directory_expansion_and_aliases_are_rejected_before_effects(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

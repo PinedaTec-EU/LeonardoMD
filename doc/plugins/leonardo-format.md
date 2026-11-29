@@ -93,8 +93,10 @@ add Claude-only commands, settings, or hooks to the shared skill.
 
 ## Generate a package
 
-An MDLZ package has one root document and local resources below `assets/`. The
-following example is reproducible and leaves the source document untouched:
+An MDLZ package has one root document and local resources below `assets/`. A
+multilingual reading package also includes the MDLF variants declared by the
+root document under `translations/`. See the [format contract](../format/README.md#multilingual-reading-packages).
+The following form example is reproducible and leaves the source document untouched:
 
 Create a small MDLF form with typed fields and empty values before adding
 resources:
@@ -215,7 +217,8 @@ python3 ./plugins/leonardo-format/skills/leonardo-format/scripts/mdlz.py \
 
 The helper refuses path traversal, absolute or ambiguous names, symlinks and
 special files, duplicate case/Unicode paths, unsafe archive expansion, more
-than one root document, files outside `assets/`, and accidental overwrites.
+than one root document, undeclared translation files, files outside the package
+layout, and accidental overwrites.
 Each ZIP member is limited to 64 slash-separated components, including its
 filename. The transport envelope is 64 MiB for the ZIP and 32 MiB for expanded
 content in total or for any one member, with at most 2,048 entries. Directory

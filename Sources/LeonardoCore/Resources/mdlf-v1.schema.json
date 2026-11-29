@@ -28,6 +28,7 @@
         "title": { "type": "string" },
         "kind": { "enum": ["document", "form"] },
         "revision": { "type": "integer", "minimum": 1 },
+        "translations": { "type": "object", "additionalProperties": { "type": "string" } },
         "locale": { "type": "string" }
       },
       "additionalProperties": false

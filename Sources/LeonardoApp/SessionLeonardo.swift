@@ -130,7 +130,9 @@ extension AppSession {
 
             let kind = AppDocumentKind.classify(workspace.documentURL)
             let nextMode: DocumentMode
-            if kind == .leonardoResponse {
+            if workspace.localizedDocument != nil {
+                nextMode = .preview
+            } else if kind == .leonardoResponse {
                 nextMode = .fill
             } else {
                 nextMode = kind.defaultMode(global: resolved.defaultMode)

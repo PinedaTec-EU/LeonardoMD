@@ -13,6 +13,44 @@ struct LeonardoPackageTests {
         try LeonardoFormatParser.serialize(LeonardoDocument(body: body))
     }
 
+    @Test func localizedPackageRoundTripsSharedAssetsAndMatchesLanguages() throws {
+        let root = try temporary()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let principal = root.appendingPathComponent("manual.mdlf")
+        let package = root.appendingPathComponent("manual.mdlz")
+        let translationPath = "translations/manual_es.mdlf"
+        try FileManager.default.createDirectory(at: root.appendingPathComponent("translations"), withIntermediateDirectories: false)
+        try FileManager.default.createDirectory(at: root.appendingPathComponent("assets"), withIntermediateDirectories: false)
+        let primary = try LeonardoFormatParser.serialize(.init(body: "# English", metadata: .init(
+            document: .init(locale: "en", translations: ["es": translationPath])
+        )))
+        let spanish = try LeonardoFormatParser.serialize(.init(body: "# Español", metadata: .init(
+            document: .init(locale: "es")
+        )))
+        let logo = Data([1, 2, 3])
+        try spanish.write(to: root.appendingPathComponent(translationPath), atomically: true, encoding: .utf8)
+        try logo.write(to: root.appendingPathComponent("assets/logo.png"))
+        try LeonardoPackageTransport.export(documentURL: principal, content: primary, to: package)
+
+        let workspace = try LeonardoPackageTransport.open(package)
+        defer { LeonardoPackageTransport.discard(workspace) }
+        let document = try #require(workspace.localizedDocument)
+        #expect(try LeonardoPackageTransport.readLocalizedDocument(at: package) == document)
+        #expect(document.languages == ["en", "es"])
+        #expect(document.preferredLanguage(for: ["es-MX", "en"]) == "es")
+        #expect(document.preferredLanguage(for: ["EN-us", "es"]) == "en")
+        #expect(document.preferredLanguage(for: ["de"]) == "en")
+        #expect(document.sources["es"] == spanish)
+        #expect(document.assets == ["assets/logo.png": logo])
+        #expect(try LeonardoPackageTransport.save(workspace).localizedDocument == document)
+
+        try spanish.write(to: root.appendingPathComponent("translations/extra.mdlf"), atomically: true, encoding: .utf8)
+        #expect(throws: LeonardoPackageError.self) {
+            try LeonardoPackageTransport.export(documentURL: principal, content: primary, to: package)
+        }
+        #expect(try LeonardoPackageTransport.readLocalizedDocument(at: package) == document)
+    }
+
     @Test func packageRoundTripPreservesAssetsAndRefreshesConflictFingerprint() throws {
         let root = try temporary()
         defer { try? FileManager.default.removeItem(at: root) }
