@@ -112,6 +112,8 @@ Usa **Guardar** (⌘S) para persistir cambios. Deshacer y Rehacer actúan sobre 
 
 Finder puede mostrar el icono de Leonardo para archivos Markdown y Leonardo. El icono puede ser diferente si otra aplicación es la predeterminada, Finder muestra una vista previa o macOS conserva un registro anterior en caché. Para elegir la aplicación predeterminada, selecciona un archivo en Finder, elige Archivo → Obtener información, selecciona Leonardo en Abrir con y usa Cambiar todo si deseas aplicarlo al tipo. Leonardo no cambia automáticamente tu aplicación predeterminada.
 
+Si un documento se mueve o se elimina fuera de Leonardo, el aviso **No se encuentra el archivo** muestra su nombre. Pulsa **Copiar ruta** para copiar la ruta original completa. Si la carpeta original sigue existiendo, pulsa **Abrir carpeta en Finder** para revisarla. Si encuentras el archivo en otra ubicación, ábrelo desde allí.
+
 ## 2. Elegir el formato
 
 | Formato | Qué contiene | Cuándo elegirlo |

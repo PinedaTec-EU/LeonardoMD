@@ -138,6 +138,7 @@ final class AppSession {
     var confirmExternalLinks = UserDefaults.standard.object(forKey: "confirmExternalLinks") as? Bool ?? true
     var pendingExternalURL: URL?
     var errorMessage: String?
+    var unavailableDocument: UnavailableDocument?
     var externalConflict = false { didSet { if externalConflict { clearGraphicSelection() } } }
     var busy = false
     var saving = false
@@ -362,7 +363,7 @@ final class AppSession {
         guard !isClosing, !stopped, !isSyncSuspended else { return }
         let access = beginDocumentAccess(to: url)
         defer { finishDocumentAccess(access) }
-        do { try await authorizePath(url, .document) } catch { report(error); return }
+        do { try await authorizePath(url, .document) } catch { report(error, readingDocumentAt: url); return }
         guard documentAccessIsActive(access), !isClosing else { return }
         if activateExistingDocument?(url, line) == true {
             NSDocumentController.shared.noteNewRecentDocumentURL(url)
@@ -434,7 +435,7 @@ final class AppSession {
             let elapsed = started.duration(to: .now).components
             let milliseconds = Double(elapsed.seconds) * 1000 + Double(elapsed.attoseconds) / 1e15
             logger.info("document_opened duration_ms=\(milliseconds, privacy: .public) bytes=\(loaded.content.utf8.count, privacy: .public)")
-        } catch { report(error) }
+        } catch { report(error, readingDocumentAt: url) }
     }
 
     func contentChanged() {
@@ -475,8 +476,11 @@ final class AppSession {
         searchTask?.cancel()
         monitorTask?.cancel()
     }
-    func report(_ error: Error) {
-        if error is InstancePathOwnership.InUse {
+    func report(_ error: Error, readingDocumentAt sourceURL: URL? = nil) {
+        if let sourceURL, let document = UnavailableDocument.from(error, sourceURL: sourceURL) {
+            errorMessage = nil
+            unavailableDocument = document
+        } else if error is InstancePathOwnership.InUse {
             errorMessage = L10n.text("This document or project is in use by another LeonardoMD instance. Close that instance before opening it here.")
         } else if case DesktopRuntimeError.busy = error {
             errorMessage = L10n.text("Synchronization is applying changes. Try again when it finishes.")

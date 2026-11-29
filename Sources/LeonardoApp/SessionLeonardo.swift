@@ -158,7 +158,7 @@ extension AppSession {
             if let openedWorkspace {
                 await disposePackageWorkspace(openedWorkspace)
             }
-            report(error)
+            report(error, readingDocumentAt: packageURL)
             return false
         }
     }
