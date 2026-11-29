@@ -80,7 +80,7 @@ final class AppSession {
     var isProtected = true { didSet { if isProtected { clearGraphicSelection() } } }
     var canEditDocumentIgnoringClose: Bool {
         documentURL != nil && !isProtected && !isCapturingPreview && !isSyncSuspended && !busy && !stopped
-            && !guidedSigningContentLocked
+            && !guidedSigningContentLocked && packageWorkspace?.localizedDocument == nil
     }
     var canEditDocument: Bool { canEditDocumentIgnoringClose && !isClosing }
     @ObservationIgnored weak var presentationWindow: NSWindow?

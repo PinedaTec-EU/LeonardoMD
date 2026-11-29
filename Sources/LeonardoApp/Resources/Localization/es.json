@@ -1,4 +1,5 @@
 {
+  "Document language": "Idioma del documento",
   "Project actions": "Acciones del proyecto",
   "Reopen documents and projects on startup": "Reabrir documentos y proyectos al iniciar",
   "Reopens the previous session on this Mac. Opening a file directly takes priority.": "Restaura la sesión anterior en este Mac. Abrir un archivo directamente tiene prioridad.",

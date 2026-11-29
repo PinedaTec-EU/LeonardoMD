@@ -33,6 +33,8 @@ from mdlz_extract import (
 ARCHIVE_SUFFIX = ".mdlz"
 DOCUMENT_SUFFIXES = frozenset({".mdlf", ".mdlr"})
 ASSET_PREFIX = "assets/"
+TRANSLATION_PREFIX = "translations/"
+LANGUAGE_TAG = re.compile(r"[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*")
 CHUNK_SIZE = 1024 * 1024
 MAX_ARCHIVE_BYTES = 64 * 1024 * 1024
 MAX_ENTRIES = 2_048
@@ -211,10 +213,10 @@ def _validate_zip_members(
             if "/" in name:
                 raise ArchiveError(f"the document must be at the archive root: {name!r}")
             documents.append(name)
-        elif not is_directory and name.startswith(ASSET_PREFIX):
+        elif not is_directory and name.startswith((ASSET_PREFIX, TRANSLATION_PREFIX)):
             pass
         elif not is_directory:
-            raise ArchiveError(f"non-document archive members must be below assets/: {name!r}")
+            raise ArchiveError(f"non-document archive members must be below assets/ or translations/: {name!r}")
 
         # Directory records are transport noise. Hosts create parent folders
         # for file entries, so empty directories are intentionally nonsemantic.
@@ -238,26 +240,52 @@ def _is_document_name(name: str) -> bool:
     return "/" not in name and Path(name).suffix.lower() in DOCUMENT_SUFFIXES
 
 
-def _validate_archive_document(
-    archive: zipfile.ZipFile,
-    document: str,
-    limits: Limits,
-) -> dict[str, object]:
-    """Validate the root document while it is still inside the archive."""
+def _validate_package_documents(document: str, members: Iterable[str], read: Callable[[str], bytes]) -> None:
+    metadata, _ = read_document_bytes(Path(document), read(document))
+    descriptor = metadata.get("document", {})
+    translations = descriptor.get("translations")
+    variants = {name for name in members if name != document and not name.startswith(ASSET_PREFIX)}
+    if translations is None and not variants:
+        return
 
-    try:
-        info = archive.getinfo(document)
-    except KeyError as exc:
-        raise ArchiveError(f"archive root document disappeared: {document!r}") from exc
-    if info.file_size > limits.max_member_bytes:
-        raise ArchiveError(f"document is too large (limit {limits.max_member_bytes} bytes): {document}")
-    try:
-        data = archive.read(info)
-    except (OSError, RuntimeError, zipfile.BadZipFile) as exc:
-        raise ArchiveError(f"could not read archive document: {document!r}") from exc
-    if len(data) != info.file_size:
-        raise ArchiveError(f"archive document size changed while reading: {document!r}")
-    return _validate_document_bytes(Path(document), data)
+    def is_reading_document(value: dict) -> bool:
+        definition = value.get("document", {})
+        return (definition.get("kind", "document") == "document"
+                and "signing" not in definition and not value.get("fields") and not value.get("values"))
+
+    locale = descriptor.get("locale", "")
+    if (Path(document).suffix.lower() != ".mdlf" or not translations or not LANGUAGE_TAG.fullmatch(locale)
+            or not is_reading_document(metadata) or set(translations.values()) != variants
+            or len(variants) != len(translations)):
+        raise ArchiveError("invalid translation declaration")
+
+    seen = {locale.lower()}
+    for tag, name in translations.items():
+        key = tag.lower()
+        if (not LANGUAGE_TAG.fullmatch(tag) or key in seen or not name.startswith(TRANSLATION_PREFIX)
+                or name.count("/") != 1 or Path(name).suffix.lower() != ".mdlf"):
+            raise ArchiveError(f"invalid translation entry: {name!r}")
+        variant, _ = read_document_bytes(Path(name), read(name))
+        definition = variant.get("document", {})
+        if (not is_reading_document(variant) or "translations" in definition
+                or definition.get("locale", "").lower() != key):
+            raise ArchiveError(f"invalid translated document: {name!r}")
+        seen.add(key)
+
+
+def _validate_archive_document(archive: zipfile.ZipFile, document: str, entries: Iterable[ArchiveEntry]) -> None:
+    members = {entry.name: entry.info for entry in entries}
+
+    def read(name: str) -> bytes:
+        try:
+            data = archive.read(members[name])
+        except (OSError, RuntimeError, zipfile.BadZipFile) as exc:
+            raise ArchiveError(f"could not read archive document: {name!r}") from exc
+        if len(data) != members[name].file_size:
+            raise ArchiveError(f"archive document size changed while reading: {name!r}")
+        return data
+
+    _validate_package_documents(document, members, read)
 
 
 def inspect_archive(path: Path, limits: Limits = Limits()) -> dict[str, object]:
@@ -265,7 +293,7 @@ def inspect_archive(path: Path, limits: Limits = Limits()) -> dict[str, object]:
     try:
         with zipfile.ZipFile(path, "r") as archive:
             entries, document = _validate_zip_members(archive, limits)
-            _validate_archive_document(archive, document, limits)
+            _validate_archive_document(archive, document, entries)
             return {
                 "archive": _display_path(path),
                 "document": document,
@@ -303,7 +331,7 @@ def extract_archive(
     try:
         with zipfile.ZipFile(path, "r") as archive:
             entries, document = _validate_zip_members(archive, limits)
-            _validate_archive_document(archive, document, limits)
+            _validate_archive_document(archive, document, entries)
             return extract_archive_secure(
                 archive,
                 entries,
@@ -350,10 +378,10 @@ def _iter_source_entries(root: Path, limits: Limits = Limits()) -> tuple[list[So
                 if "/" in name:
                     raise ArchiveError(f"the document must be at the source root: {name!r}")
                 documents.append(name)
-            elif name.startswith(ASSET_PREFIX):
+            elif name.startswith((ASSET_PREFIX, TRANSLATION_PREFIX)):
                 pass
             else:
-                raise ArchiveError(f"non-document source files must be below assets/: {name!r}")
+                raise ArchiveError(f"non-document source files must be below assets/ or translations/: {name!r}")
             key = _collision_key(name)
             if key in names:
                 raise ArchiveError(f"source names collide after normalization: {name!r}")
@@ -390,7 +418,8 @@ def pack_directory(source: Path, output: Path, limits: Limits = Limits()) -> dic
         raise ArchiveError(f"package output already exists: {output}")
     _assert_directory(output.parent, "package output parent")
     entries, document = _iter_source_entries(source, limits)
-    _validate_document_bytes(source / document, (source / document).read_bytes())
+    members = {entry.name: entry.path for entry in entries}
+    _validate_package_documents(document, members, lambda name: members[name].read_bytes())
     temporary = output.parent / f".{output.name}.mdlz-pack-{uuid.uuid4().hex}"
     try:
         with zipfile.ZipFile(

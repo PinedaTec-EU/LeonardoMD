@@ -25,7 +25,8 @@ not a second format implementation.
   structural definition. Switch to structural editing only when the user asks
   for it explicitly.
 - `.mdlz` is transport: a conventional ZIP containing exactly one root
-  `.mdlf` or `.mdlr` document and local resources below `assets/`. It does not
+  `.mdlf` or `.mdlr` document and local resources below `assets/`. A reading MDLF may declare language variants
+  under `translations/` in its `document.translations` map. It does not
   introduce another document meaning.
 
 Never infer a newer format version, silently drop unknown metadata, or replace

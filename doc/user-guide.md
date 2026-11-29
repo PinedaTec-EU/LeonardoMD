@@ -125,6 +125,10 @@ Definitions and answers belong inside the root document; they are not additional
 
 MDLZ is transport, not another document language. MDLF and MDLR are UTF-8 text: a versioned JSON front matter block followed by Markdown. Renaming a suffix does not convert a document. MDLR hints at the opening mode; it does not prevent structural editing by a recipient.
 
+A multilingual MDLZ opens in reading mode. Open it as usual in Leonardo on Mac, or choose **Open MDLZ** in the Little Leonardo library and select it from Files. The reader starts with the closest available match to your system language preferences and uses the principal version as a fallback. Choose **Document language** to read any included version. Both versions can use the same images offline.
+
+To create one, put a readable MDLF at the root and declare the principal language and translation paths in its front matter. Use English as the principal language when available. For example, use `"locale": "en"` and `"translations": {"es": "translations/manual_es.mdlf"}` inside `document`. Give the Spanish MDLF `"locale": "es"` and use paths such as `assets/package.png` in both versions. Open the root MDLF and use **Export Leonardo package**. Edit the source MDLF files and export again to update the package.
+
 ## 3. Convert Markdown to Leonardo
 
 1. Open your `.md` and keep the original.
