@@ -2,6 +2,14 @@
 
 These versions are materialized. Publication or deployment is not claimed.
 
+## 0.5.2532
+
+- #620 Fixed: show shared folders and offline controls in Little Leonardo ([#621](https://github.com/PinedaTec-EU/LeonardoMD/pull/621))
+
+<p>Little Leonardo shows connected Mac projects by folder and lets you keep the entire project, selected folders or individual files offline.</p>
+
+Source: `d1b67d8617829f0d1d50e45a5e19aff29256c763`. Delta: `{"build": 12}`.
+
 ## 0.5.2520
 
 - #618 Fixed: explain missing documents and offer path recovery ([#619](https://github.com/PinedaTec-EU/LeonardoMD/pull/619))

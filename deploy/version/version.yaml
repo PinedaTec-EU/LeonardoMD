@@ -1491,9 +1491,19 @@
       "pr": 619,
       "summary": "Leonardo now explains when a document is missing and lets you copy its original path or open its original folder in Finder.",
       "to_version": "0.5.2520"
+    },
+    {
+      "delta": {
+        "build": 12
+      },
+      "from_version": "0.5.2520",
+      "merge_sha": "d1b67d8617829f0d1d50e45a5e19aff29256c763",
+      "pr": 621,
+      "summary": "Little Leonardo shows connected Mac projects by folder and lets you keep the entire project, selected folders or individual files offline.",
+      "to_version": "0.5.2532"
     }
   ],
-  "current_version": "0.5.2520",
+  "current_version": "0.5.2532",
   "initial_version": "0.1.56",
   "schema_version": 1,
   "segments": [
