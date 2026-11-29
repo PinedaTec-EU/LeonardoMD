@@ -127,7 +127,7 @@ struct WorkspaceView: View {
                     LeonardoLocalizedPackageReader(
                         document: document, label: L10n.text("Document language"),
                         displayLocale: Locale(identifier: LanguageSettings.shared.language.rawValue),
-                        configuration: session.renderConfiguration
+                        configuration: session.renderConfiguration, controller: session.renderer
                     )
                     .id(session.packageWorkspace?.directoryURL)
                 } else {

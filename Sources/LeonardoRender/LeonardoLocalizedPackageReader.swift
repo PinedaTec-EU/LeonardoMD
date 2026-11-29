@@ -8,14 +8,16 @@ public struct LeonardoLocalizedPackageReader: View {
     private let document: LeonardoLocalizedPackage
     private let label: String
     private let displayLocale: Locale
+    private let controller: MarkdownPreviewController?
     private let configuration: MarkdownPreviewConfiguration
     @State private var language: String
 
     public init(document: LeonardoLocalizedPackage, label: String, displayLocale: Locale,
-                configuration: MarkdownPreviewConfiguration) {
+                configuration: MarkdownPreviewConfiguration, controller: MarkdownPreviewController? = nil) {
         self.document = document
         self.label = label
         self.displayLocale = displayLocale
+        self.controller = controller
         let root = URL(fileURLWithPath: "/LeonardoPackage", isDirectory: true)
         var configuration = configuration
         configuration.allowsLeonardoFormat = true
@@ -45,7 +47,8 @@ public struct LeonardoLocalizedPackageReader: View {
             MarkdownPreview(
                 content: document.sources[language] ?? document.sources[document.principalLanguage] ?? "",
                 baseURL: configuration.localAssetRoot,
-                configuration: configuration
+                configuration: configuration,
+                controller: controller
             )
         }
     }

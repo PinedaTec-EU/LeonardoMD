@@ -173,7 +173,7 @@ extension AppSession {
     }
     private func exportPDF(to destination: URL, documentURL: URL) {
         Task {
-            guard await flushPreviewEdits() else { return }
+            guard await flushPreviewEdits(), self.documentURL == documentURL else { return }
             let previousMode = mode
             defer { mode = previousMode }
             do {
@@ -185,7 +185,9 @@ extension AppSession {
                         try await Task.sleep(for: .milliseconds(50))
                     }
                 }
-                renderer.update(content: content, baseURL: documentURL.deletingLastPathComponent(), configuration: renderConfiguration)
+                if packageWorkspace?.localizedDocument == nil {
+                    renderer.update(content: content, baseURL: documentURL.deletingLastPathComponent(), configuration: renderConfiguration)
+                }
                 let data = try await renderer.exportPDF()
                 try await authorizePath(destination, .document)
                 try data.write(to: destination, options: [.atomic])
