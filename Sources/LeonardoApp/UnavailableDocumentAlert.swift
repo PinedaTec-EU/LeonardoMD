@@ -1,19 +1,21 @@
 import AppKit
+import LeonardoCore
 import SwiftUI
 
 struct UnavailableDocument: Identifiable, Equatable {
     let url: URL
     var id: URL { url }
 
-    @MainActor static func from(_ error: Error) -> Self? {
+    @MainActor static func from(_ error: Error, sourceURL: URL) -> Self? {
         let failure = error as NSError
         guard failure.domain == NSCocoaErrorDomain,
               [NSFileNoSuchFileError, NSFileReadNoSuchFileError].contains(failure.code) else { return nil }
         guard let url = (failure.userInfo[NSURLErrorKey] as? URL)
                 ?? (failure.userInfo[NSFilePathErrorKey] as? String).map({ URL(fileURLWithPath: $0) }),
               url.isFileURL,
-              AppSession.supportedDocumentExtensions.contains(url.pathExtension.lowercased()) else { return nil }
-        return Self(url: url)
+              AppSession.supportedDocumentExtensions.contains(sourceURL.pathExtension.lowercased()),
+              ProcessFileLock.canonicalURL(url) == ProcessFileLock.canonicalURL(sourceURL) else { return nil }
+        return Self(url: sourceURL)
     }
 
     var availableFolder: URL? {

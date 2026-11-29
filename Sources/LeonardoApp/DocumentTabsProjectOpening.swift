@@ -15,7 +15,7 @@ extension DocumentTabs {
         source.fileOperationCount += 1
         defer { source.fileOperationCount -= 1 }
         do { try await source.authorizePath(url, .document) }
-        catch { source.report(error); return }
+        catch { source.report(error, readingDocumentAt: url); return }
         guard acceptsExternalDrops, identity.isCurrent(in: source) else { return }
         if let existing = tabs.first(where: {
             $0.session.displayDocumentURL?.standardizedFileURL.resolvingSymlinksInPath()
