@@ -33,7 +33,10 @@ extension MobileLibrary {
             .intersection(plan.updated.projectIDs)
             .intersection(plan.updated.acceptedProjectIDs)
         let projectIDsToPurge = plan.removedProjectIDs.union(quarantinedRemovedProjectIDs)
-        for id in plan.deniedProjectIDs { downloads.deny(id: id) }
+        for id in plan.deniedProjectIDs {
+            if plan.removedProjectIDs.contains(id) { downloads.deny(id: id) }
+            else { downloads.suspendAuthorization(id: id) }
+        }
         if let targetProjectID, let targetFilePath,
            let descriptor = descriptors.first(where: { $0.id == targetProjectID }),
            !RemoteDownloadAuthorization(descriptor: descriptor).allows(path: targetFilePath) {
@@ -53,8 +56,14 @@ extension MobileLibrary {
             try quarantineFailedReconciliation(context, plan: plan)
             throw error
         }
-        let refreshed = try await refreshChangedProjectCatalogues(plan, context: context, token: cacheToken,
-                                                                  recoveringProjectIDs: recoveringProjectIDs)
+        let refreshed: MobileAuthenticatedContext?
+        do {
+            refreshed = try await refreshChangedProjectCatalogues(plan, context: context, token: cacheToken,
+                                                                   recoveringProjectIDs: recoveringProjectIDs)
+        } catch {
+            try quarantineFailedReconciliation(context, plan: plan)
+            throw error
+        }
         if refreshed != nil {
             authorizationGenerations.clearQuarantine(
                 connectionID: context.token.connectionID,
@@ -121,8 +130,9 @@ extension MobileLibrary {
             (plan.refreshProjectIDs.contains(descriptor.id) || recoveringProjectIDs.contains(descriptor.id))
             && plan.updated.acceptedProjectIDs.contains(descriptor.id) && !projectLifecycle.isDeleted(descriptor.id) {
             guard isCurrentCacheOperation(token) else { return nil }
+            try await downloads.restrict(id: descriptor.id, authorizedBy: descriptor,
+                                         recoveringAuthorization: recoveringProjectIDs.contains(descriptor.id))
             do {
-                try await downloads.restrict(id: descriptor.id, authorizedBy: descriptor)
                 let catalogue = try await catalogueRequest(context.client, descriptor,
                     context.connection.deviceID, context.credential)
                 guard isCurrentCacheOperation(token) else { return nil }

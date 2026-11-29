@@ -168,11 +168,21 @@ public final class DownloadLibrary {
         try await refreshUsage()
     }
 
-    public func restrict(id: UUID, authorizedBy descriptor: SharedProjectDescriptor) async throws {
-        guard allowed.contains(id), let index = projects.firstIndex(where: { $0.id == id }) else { return }
-        let catalogue = RemoteDownloadAuthorization(descriptor: descriptor).filter(projects[index].catalogue)
+    public func suspendAuthorization(id: UUID) {
+        requireAuthorization(for: id)
+    }
+
+    public func restrict(id: UUID, authorizedBy descriptor: SharedProjectDescriptor,
+                         recoveringAuthorization: Bool = false) async throws {
+        if recoveringAuthorization { allowed.insert(id) }
+        guard allowed.contains(id) else { return }
         let authorizationRevision = requireAuthorization(for: id)
-        try await cache.update(id: id, descriptor: descriptor, catalogue: catalogue)
+        let cached = try await cache.projects().first { $0.id == id }
+        guard allowed.contains(id), authorizationRevisions[id] == authorizationRevision else { throw SyncError.revoked }
+        if let cached {
+            let catalogue = RemoteDownloadAuthorization(descriptor: descriptor).filter(cached.catalogue)
+            try await cache.update(id: id, descriptor: descriptor, catalogue: catalogue)
+        }
         guard allowed.contains(id), self.authorizationRevisions[id] == authorizationRevision else {
             if !allowed.contains(id) { try await cache.remove(id: id) }
             throw SyncError.revoked

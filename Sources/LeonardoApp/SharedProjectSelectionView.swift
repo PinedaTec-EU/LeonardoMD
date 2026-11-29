@@ -8,25 +8,47 @@ struct SharedProjectSelectionView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var folders: [String] = []
     @State private var documents: [String] = []
+    @State private var excludedFolders: [String] = []
+    @State private var readOnlyFolders: [String] = []
     @State private var error: String?
+    private let editing: MobileSharedProject?
 
-    init(root: URL, controller: DesktopSyncController, selection: CorpusSelection? = nil) {
+    private enum Choice { case content, exclusion, readOnly }
+
+    init(root: URL, controller: DesktopSyncController, selection: CorpusSelection? = nil,
+         editing: MobileSharedProject? = nil) {
         self.root = root
         self.controller = controller
-        _folders = State(initialValue: selection?.folders ?? [])
-        _documents = State(initialValue: selection?.documents ?? [])
+        self.editing = editing
+        _folders = State(initialValue: editing?.folders ?? selection?.folders ?? [])
+        _documents = State(initialValue: editing?.documents ?? selection?.documents ?? [])
+        _excludedFolders = State(initialValue: editing?.excludedFolders ?? selection?.excludedFolders ?? [])
+        _readOnlyFolders = State(initialValue: editing?.readOnlyFolders ?? selection?.readOnlyFolders ?? [])
     }
 
-    private var selection: CorpusSelection? { try? CorpusSelection(folders: folders, documents: documents) }
+    private var selection: CorpusSelection? {
+        try? CorpusSelection(folders: folders, documents: documents,
+                             excludedFolders: excludedFolders, readOnlyFolders: readOnlyFolders)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text(L10n.text("Select shared content")).font(.title2)
+            Text(L10n.text(editing == nil ? "Select shared content" : "Edit sharing")).font(.title2)
             ProjectIdentityLabel(name: root.lastPathComponent,
                                  identity: DesktopProjectPresentation.resolve(root, sharing: controller).identity)
             HStack {
-                Button(L10n.text("Choose folders and documents")) { choose() }
+                Button(L10n.text("Choose folders and documents")) { choose(.content) }
                 Button(L10n.text("Entire project")) { folders = [""]; documents = [] }
+            }
+            HStack {
+                Button(L10n.text("Exclude folder")) { choose(.exclusion) }
+                Button(L10n.text("Make folder read-only")) { choose(.readOnly) }
+                Toggle(L10n.text("Project read-only"), isOn: Binding(
+                    get: { readOnlyFolders.contains("") },
+                    set: { value in
+                        if value { readOnlyFolders.append("") }
+                        else { readOnlyFolders.removeAll { $0.isEmpty } }
+                    }))
             }
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 10) {
@@ -48,33 +70,60 @@ struct SharedProjectSelectionView: View {
                         }
                         Divider()
                     }
+                    folderRules(excludedFolders, title: "Excluded folders") { path in
+                        excludedFolders.removeAll { $0 == path }
+                    }
+                    folderRules(readOnlyFolders.filter { !$0.isEmpty }, title: "Read-only folders") { path in
+                        readOnlyFolders.removeAll { $0 == path }
+                    }
                 }.padding(8)
             }.frame(minHeight: 160)
             if let error { Text(error).foregroundStyle(.red) }
             HStack {
                 Button(L10n.text("Cancel")) { dismiss() }
                 Spacer()
-                Button(L10n.text("Share selected content")) {
+                Button(L10n.text(editing == nil ? "Share selected content" : "Save changes")) {
                     guard let selection else { return }
                     Task {
-                        await controller.share(root, selection: selection)
-                        if controller.error == nil { dismiss() }
+                        if let editing {
+                            if await controller.editShare(editing, selection: selection) { dismiss() }
+                            else { error = controller.error ?? L10n.text("Sharing changed. Reopen the sharing editor.") }
+                        } else {
+                            await controller.share(root, selection: selection)
+                            if controller.error == nil { dismiss() }
+                        }
                     }
                 }.disabled(selection == nil || controller.busy)
             }
         }.padding(24).frame(width: 540).background(.background).buttonStyle(PremiumButtonStyle())
     }
 
-    private func choose() {
+    @ViewBuilder
+    private func folderRules(_ folders: [String], title: String, remove: @escaping (String) -> Void) -> some View {
+        if !folders.isEmpty {
+            Text(L10n.text(title)).font(.headline)
+            ForEach(folders, id: \.self) { path in
+                HStack {
+                    Label(path, systemImage: "folder").lineLimit(1).truncationMode(.middle).help(path)
+                    Spacer()
+                    Button(L10n.text("Remove")) { remove(path) }
+                }
+                Divider()
+            }
+        }
+    }
+
+    private func choose(_ choice: Choice) {
         let normalizedRoot = root.standardizedFileURL.resolvingSymlinksInPath()
         let panel = NSOpenPanel()
         panel.directoryURL = normalizedRoot
         panel.canChooseDirectories = true
-        panel.canChooseFiles = true
+        panel.canChooseFiles = choice == .content
         panel.allowsMultipleSelection = true
         presentFilePanel(panel) { _ in
             do {
                 var nextFolders = folders, nextDocuments = documents
+                var nextExcluded = excludedFolders, nextReadOnly = readOnlyFolders
                 for url in panel.urls {
                     let normalized = url.standardizedFileURL
                     let rootComponents = normalizedRoot.pathComponents
@@ -85,14 +134,20 @@ struct SharedProjectSelectionView: View {
                     let scope = try CorpusScope(folder: "")
                     if metadata[.type] as? FileAttributeType == .typeDirectory {
                         _ = try scope.fileURL(for: path.isEmpty ? "selection.md" : path + "/selection.md", under: normalizedRoot)
-                        nextFolders.append(path)
+                        switch choice {
+                        case .content: nextFolders.append(path)
+                        case .exclusion: nextExcluded.append(path)
+                        case .readOnly: nextReadOnly.append(path)
+                        }
                     } else {
                         _ = try scope.fileURL(for: path, under: normalizedRoot)
                         nextDocuments.append(path)
                     }
                 }
-                let next = try CorpusSelection(folders: nextFolders, documents: nextDocuments)
-                folders = next.folders; documents = next.documents; error = nil
+                let next = try CorpusSelection(folders: nextFolders, documents: nextDocuments,
+                                               excludedFolders: nextExcluded, readOnlyFolders: nextReadOnly)
+                folders = next.folders; documents = next.documents
+                excludedFolders = next.excludedFolders; readOnlyFolders = next.readOnlyFolders; error = nil
             } catch {
                 switch error as? SyncError {
                 case .outsideScope: self.error = L10n.text("Select content inside the current project.")

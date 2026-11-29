@@ -5,14 +5,17 @@ import Foundation
 public struct CorpusSelection: Codable, Equatable, Sendable {
     public let folders: [String]
     public let documents: [String]
+    public let excludedFolders: [String]
+    public let readOnlyFolders: [String]
     private let folderSet: Set<String>
     private let documentSet: Set<String>
 
-    public init(folders: [String], documents: [String]) throws {
+    public init(folders: [String], documents: [String], excludedFolders: [String] = [],
+                readOnlyFolders: [String] = []) throws {
         let root = try CorpusScope(folder: "")
         guard !folders.isEmpty || !documents.isEmpty else { throw SyncError.invalidPath }
-        guard folders.count + documents.count <= CorpusLimits().maximumFiles else { throw SyncError.sizeLimitExceeded }
-        for folder in folders {
+        guard folders.count + documents.count + excludedFolders.count + readOnlyFolders.count <= CorpusLimits().maximumFiles else { throw SyncError.sizeLimitExceeded }
+        for folder in folders + excludedFolders + readOnlyFolders {
             _ = try CorpusScope(folder: folder)
             if !folder.isEmpty { try root.validate(folder + "/selection.md") }
         }
@@ -23,6 +26,9 @@ public struct CorpusSelection: Codable, Equatable, Sendable {
             guard aliases[key] == nil || aliases[key] == path else { throw SyncError.invalidPath }
             aliases[key] = path
         }
+        guard !excludedFolders.contains("") else { throw SyncError.invalidPath }
+        self.excludedFolders = Array(Set(excludedFolders)).sorted()
+        self.readOnlyFolders = Array(Set(readOnlyFolders)).sorted()
         let selectedFolders = Set(folders)
         self.folders = selectedFolders.filter { folder in
             folder.isEmpty || !Self.covered(folder, by: selectedFolders)
@@ -35,13 +41,41 @@ public struct CorpusSelection: Codable, Equatable, Sendable {
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         try self.init(folders: container.decode([String].self, forKey: .folders),
-                      documents: container.decode([String].self, forKey: .documents))
+                      documents: container.decode([String].self, forKey: .documents),
+                      excludedFolders: container.decodeIfPresent([String].self, forKey: .excludedFolders) ?? [],
+                      readOnlyFolders: container.decodeIfPresent([String].self, forKey: .readOnlyFolders) ?? [])
     }
 
-    private enum CodingKeys: String, CodingKey { case folders, documents }
+    private enum CodingKeys: String, CodingKey { case folders, documents, excludedFolders, readOnlyFolders }
 
     public func contains(_ path: String) -> Bool {
-        documentSet.contains(path) || Self.covered(path, by: folderSet)
+        !excludedFolders.contains { Self.isWithin(path, folder: $0) }
+            && (documentSet.contains(path) || Self.covered(path, by: folderSet))
+    }
+
+    func includesDirectory(_ path: String) -> Bool {
+        guard !excludedFolders.contains(where: { Self.isWithin(path, folder: $0) }) else { return false }
+        return folders.contains { Self.isWithin(path, folder: $0) || Self.isWithin($0, folder: path) }
+            || documents.contains { contains($0) && Self.isWithin($0, folder: path) }
+    }
+
+    public func validateWrite(_ path: String) throws {
+        try validate(path)
+        guard !readOnlyFolders.contains(where: { Self.isWithin(path, folder: $0) }) else {
+            throw SyncError.readOnly
+        }
+    }
+
+    public func validateWrites(from before: CorpusSnapshot, to after: CorpusSnapshot) throws {
+        let previous = Dictionary(uniqueKeysWithValues: before.files.map { ($0.path, $0.content) })
+        let updated = Dictionary(uniqueKeysWithValues: after.files.map { ($0.path, $0.content) })
+        for path in Set(previous.keys).union(updated.keys) where previous[path] != updated[path] {
+            try validateWrite(path)
+        }
+    }
+
+    private static func isWithin(_ path: String, folder: String) -> Bool {
+        folder.isEmpty || path == folder || path.hasPrefix(folder + "/")
     }
 
     /// Returns whether this selection authorizes every path and subtree in `other`.
@@ -53,7 +87,14 @@ public struct CorpusSelection: Codable, Equatable, Sendable {
                 folder == $0 || folder.hasPrefix($0 + "/")
             }) else { return false }
         }
-        return other.documents.allSatisfy(contains)
+        for excluded in excludedFolders where other.folders.contains(where: {
+            Self.isWithin(excluded, folder: $0) || Self.isWithin($0, folder: excluded)
+        }) {
+            guard other.excludedFolders.contains(where: { Self.isWithin(excluded, folder: $0) }) else {
+                return false
+            }
+        }
+        return other.documents.filter(other.contains).allSatisfy(contains)
     }
 
     public func validate(_ path: String) throws {

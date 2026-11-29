@@ -378,7 +378,11 @@ public actor DirectSyncAuthority {
         guard let formCompletion else { throw RemoteFormCompletionError.unsupported }
         guard let source = projects[projectID], source.rootURL != nil else { throw PairingError.invalidProject }
         try source.descriptor.scope.validate(command.path)
-        try source.descriptor.selection?.validate(command.path)
+        if command.action == .acquire || command.action == .finish {
+            try source.descriptor.selection?.validateWrite(command.path)
+        } else {
+            try source.descriptor.selection?.validate(command.path)
+        }
         guard Self.isLeonardoFormatPath(command.path), !command.revision.isEmpty,
               command.revision.utf8.count <= 128,
               (command.action == .finish) == (command.values != nil) else {
@@ -406,7 +410,8 @@ public actor DirectSyncAuthority {
                 scope: descriptor.scope, selection: selection)
         }
         guard !selection.folders.isEmpty || !documents.isEmpty,
-              let compatibleSelection = try? CorpusSelection(folders: selection.folders, documents: documents) else {
+              let compatibleSelection = try? CorpusSelection(folders: selection.folders, documents: documents,
+                excludedFolders: selection.excludedFolders, readOnlyFolders: selection.readOnlyFolders) else {
             return nil
         }
         return SharedProjectDescriptor(id: descriptor.id, name: descriptor.name,

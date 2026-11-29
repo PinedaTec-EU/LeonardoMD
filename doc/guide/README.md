@@ -1,13 +1,13 @@
 # Bundled user guide
 
-The macOS app ships `Guide-v170-en.mdlz` and `Guide-v170-es.mdlz`. Help and Welcome
+The macOS app ships `Guide-v172-en.mdlz` and `Guide-v172-es.mdlz`. Help and Welcome
 open a user-owned copy in
-`~/Library/Application Support/LeonardoMD/User Guides/v170/<language>/` through
+`~/Library/Application Support/LeonardoMD/User Guides/v172/<language>/` through
 normal document tabs in package mode. Ordinary package-opening preferences
 remain unchanged. Existing guide copies and practice answers are never overwritten.
 
-Guide v170 adds the missing-document dialog and path recovery in both languages.
-Guide v170 EN SHA-256: `4d29456a97314bbd6528a71b184fee7693bcc12678f286dbf7a1c3d19f0b5015`
+Guide v172 adds the missing-document dialog and path recovery in both languages.
+Guide v172 EN SHA-256: `4d29456a97314bbd6528a71b184fee7693bcc12678f286dbf7a1c3d19f0b5015`
 and ES SHA-256: `483a4e5023625d3dd5bbcfae0566d4d3a7cb235cbd9770a7cb6e226bce89362e`.
 
 Guide v168 adds unavailable Home items, retry and local relocation in both

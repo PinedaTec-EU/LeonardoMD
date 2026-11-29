@@ -23,6 +23,25 @@ final class CorpusSelectionTests: XCTestCase {
         XCTAssertTrue(root.documents.isEmpty)
     }
 
+    func testSubtreeExclusionAndReadOnlyRemainDistinctAcrossTheWire() throws {
+        let original = try CorpusSelection(folders: [""], documents: [])
+        let edited = try CorpusSelection(folders: [""], documents: [],
+            excludedFolders: ["private"], readOnlyFolders: ["reference"])
+        let restored = try JSONDecoder().decode(CorpusSelection.self, from: JSONEncoder().encode(edited))
+        XCTAssertEqual(restored, edited)
+        XCTAssertTrue(original.covers(restored))
+        XCTAssertFalse(restored.covers(original))
+        XCTAssertTrue(restored.contains("reference/sub/guide.md"))
+        XCTAssertFalse(restored.contains("private/sub/notes.md"))
+        XCTAssertFalse(restored.includesDirectory("private/sub"))
+        XCTAssertNoThrow(try restored.validateWrite("reference-other/notes.md"))
+        XCTAssertThrowsError(try restored.validateWrite("reference/sub/guide.md")) {
+            XCTAssertEqual($0 as? SyncError, .readOnly)
+        }
+        let projectReadOnly = try CorpusSelection(folders: [""], documents: [], readOnlyFolders: [""])
+        XCTAssertThrowsError(try projectReadOnly.validateWrite("notes.md"))
+    }
+
     func testReaderTransfersOnlySelectedFoldersAndDocumentsAndAppliesCombinedBounds() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }

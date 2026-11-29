@@ -101,8 +101,14 @@ extension DirectSyncAuthority {
             for projectID in device.projects {
                 guard let descriptor = projects[projectID]?.descriptor else { continue }
                 let grantSelection = try descriptor.selection ?? CorpusSelection(folders: [descriptor.scope.folder], documents: [])
-                if let pending = try await uploads.pending(deviceID: device.id, projectID: projectID,
-                                                            grantSelection: grantSelection),
+                let pending: DesktopPeerPendingUpload?
+                do {
+                    pending = try await uploads.pending(deviceID: device.id, projectID: projectID,
+                                                        grantSelection: grantSelection)
+                } catch SyncError.outsideScope {
+                    continue
+                }
+                if let pending,
                    ownerCanReview(deviceID: device.id, projectID: projectID) {
                     if let receipts, try await receipts.contains(deviceID: device.id, projectID: projectID,
                         proposalID: pending.upload.proposalID, selection: pending.view.selection) { continue }
@@ -121,8 +127,12 @@ extension DirectSyncAuthority {
         let grantSelection = try descriptor.selection ?? CorpusSelection(folders: [descriptor.scope.folder], documents: [])
         guard let pending = try await uploads.pending(deviceID: deviceID, projectID: upload.projectID,
             grantSelection: grantSelection), pending.upload == upload else { throw SyncError.invalidSnapshot }
+        let epoch = sourceEpoch
         let proposal = try await uploads.finish(deviceID: deviceID, upload: upload, view: pending.view)
-        guard ownerCanReview(deviceID: deviceID, projectID: upload.projectID) else { throw SyncError.revoked }
+        guard sourceEpoch == epoch, ownerCanReview(deviceID: deviceID, projectID: upload.projectID) else {
+            throw SyncError.revoked
+        }
+        try grantSelection.validateWrites(from: proposal.base, to: proposal.proposed)
         return proposal
     }
 
@@ -159,6 +169,7 @@ extension DirectSyncAuthority {
     public func withOwnerApplicationResult(deviceID: UUID, upload: DesktopPeerUpload,
         view: DesktopPeerUploadView? = nil,
         operation: @Sendable (DesktopPeerProposal, URL) async throws -> DesktopPeerAcceptanceResult) async throws -> DesktopPeerAcceptanceResult {
+        let epoch = sourceEpoch
         let proposal = try await incomingProposal(deviceID: deviceID, upload: upload)
         if let view {
             guard let descriptor = projects[upload.projectID]?.descriptor, let uploads else { throw SyncError.revoked }
@@ -169,6 +180,7 @@ extension DirectSyncAuthority {
             }
         }
         guard ownerCanReview(deviceID: deviceID, projectID: upload.projectID) else { throw SyncError.revoked }
+        guard sourceEpoch == epoch else { throw ReconciliationError.staleComparison }
         guard let root = projects[upload.projectID]?.rootURL else { throw PairingError.invalidProject }
         sourceEpoch = UUID()
         changing = true

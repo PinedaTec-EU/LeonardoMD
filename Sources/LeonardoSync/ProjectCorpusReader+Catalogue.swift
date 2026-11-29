@@ -20,7 +20,7 @@ extension ProjectCorpusReader {
             if values.isSymbolicLink == true { enumerator.skipDescendants(); continue }
             if values.isDirectory == true {
                 if (try? scope.validate(path + "/catalogue.md")) == nil { enumerator.skipDescendants(); continue }
-                if selection.contains(path + "/catalogue.md") {
+                if selection.includesDirectory(path) {
                     guard directories.count < CorpusLimits().maximumFiles else { throw SyncError.sizeLimitExceeded }
                     directories.append(path)
                 }

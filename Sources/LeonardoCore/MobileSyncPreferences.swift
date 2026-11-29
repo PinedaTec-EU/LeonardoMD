@@ -6,9 +6,14 @@ public struct MobileSharedProject: Codable, Hashable, Sendable, Identifiable {
     public let name: String
     public let folders: [String]
     public let documents: [String]
-    public init(id: UUID = UUID(), rootURL: URL, name: String, folders: [String] = [""], documents: [String] = []) {
+    public let excludedFolders: [String]
+    public let readOnlyFolders: [String]
+
+    public init(id: UUID = UUID(), rootURL: URL, name: String, folders: [String] = [""],
+                documents: [String] = [], excludedFolders: [String] = [], readOnlyFolders: [String] = []) {
         self.id = id; self.rootURL = rootURL; self.name = name
         self.folders = folders; self.documents = documents
+        self.excludedFolders = excludedFolders; self.readOnlyFolders = readOnlyFolders
     }
 
     public init(from decoder: Decoder) throws {
@@ -16,10 +21,12 @@ public struct MobileSharedProject: Codable, Hashable, Sendable, Identifiable {
         self.init(id: try values.decode(UUID.self, forKey: .id), rootURL: try values.decode(URL.self, forKey: .rootURL),
                   name: try values.decode(String.self, forKey: .name),
                   folders: try values.decodeIfPresent([String].self, forKey: .folders) ?? [""],
-                  documents: try values.decodeIfPresent([String].self, forKey: .documents) ?? [])
+                  documents: try values.decodeIfPresent([String].self, forKey: .documents) ?? [],
+                  excludedFolders: try values.decodeIfPresent([String].self, forKey: .excludedFolders) ?? [],
+                  readOnlyFolders: try values.decodeIfPresent([String].self, forKey: .readOnlyFolders) ?? [])
     }
 
-    private enum CodingKeys: String, CodingKey { case id, rootURL, name, folders, documents }
+    private enum CodingKeys: String, CodingKey { case id, rootURL, name, folders, documents, excludedFolders, readOnlyFolders }
 }
 
 /// Installation-local settings, never part of portable project configuration.
