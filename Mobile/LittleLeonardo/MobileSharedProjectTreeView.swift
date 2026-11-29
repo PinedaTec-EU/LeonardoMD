@@ -226,6 +226,12 @@ private struct MobileSharedProjectTreeRow: View {
         library.downloads.projects.first { $0.id == descriptor.id }
     }
     private var isKeepingProjectOffline: Bool { cached?.keepsFolder("") == true }
+    private var spanish: Bool { MobileErrorNotice.isSpanishLanguage(Locale.preferredLanguages.first) }
+
+    private func offlineActionTitle(retained: Bool) -> String {
+        if retained { return spanish ? "Dejar de mantener sin conexión" : "Stop keeping offline" }
+        return spanish ? "Mantener sin conexión" : "Keep offline"
+    }
     private func visibleCatalogue(_ catalogue: RemoteProjectCatalogue) -> RemoteProjectCatalogue {
         RemoteProjectCatalogue(files: catalogue.files.filter {
             LeonardoProjectFileVisibility.shouldShowFile(at: $0.path,
@@ -300,12 +306,18 @@ private struct MobileSharedProjectTreeRow: View {
             let retained = entries.filter { cached.keeps($0.path) }
             let availableCount = retained.filter { cached.isAvailableOffline($0) }.count
             if availableCount < retained.count {
-                return "Sin conexión pendiente · \(availableCount)/\(retained.count) ficheros seleccionados"
+                return spanish
+                    ? "Sin conexión pendiente · \(availableCount)/\(retained.count) ficheros seleccionados"
+                    : "Offline pending · \(availableCount)/\(retained.count) selected files"
             }
             if retained.count < entries.count {
-                return "Sin conexión parcial · \(availableCount)/\(entries.count) ficheros"
+                return spanish
+                    ? "Sin conexión parcial · \(availableCount)/\(entries.count) ficheros"
+                    : "Partly available offline · \(availableCount)/\(entries.count) files"
             }
-            return "Disponible sin conexión · \(availableCount)/\(entries.count) ficheros"
+            return spanish
+                ? "Disponible sin conexión · \(availableCount)/\(entries.count) ficheros"
+                : "Available offline · \(availableCount)/\(entries.count) files"
         }
         return downloaded == 0 ? "Solo remoto" : "En caché · \(downloaded)/\(entries.count) ficheros"
     }
@@ -327,7 +339,6 @@ private struct MobileSharedProjectTreeRow: View {
             .accessibilityIdentifier("shared-folder-back-\(descriptor.id)")
         }
         if folders.isEmpty && files.isEmpty {
-            let spanish = MobileErrorNotice.isSpanishLanguage(Locale.preferredLanguages.first)
             if project.catalogue.immediateFiles(at: currentFolder).isEmpty {
                 Text(spanish ? "Esta carpeta no tiene ficheros compartidos." : "This folder has no shared files.")
                     .font(.subheadline).foregroundStyle(MobileClassic.secondary)
@@ -354,7 +365,7 @@ private struct MobileSharedProjectTreeRow: View {
                 if project.keepsFolder(path) {
                     Image(systemName: "pin.fill")
                         .foregroundStyle(MobileClassic.secondary)
-                        .accessibilityLabel("Mantener sin conexión")
+                        .accessibilityLabel(offlineActionTitle(retained: false))
                 }
                 folderMenu(path, name: name, project: project)
             }
@@ -370,7 +381,7 @@ private struct MobileSharedProjectTreeRow: View {
         let hasRetainedFiles = entries.contains { project.keeps($0.path) }
         let canRelease = entries.contains { !project.keeps($0.path) && project.isDownloaded($0) }
         return Menu {
-            Button(retained ? "Dejar de mantener sin conexión" : "Mantener sin conexión",
+            Button(offlineActionTitle(retained: retained),
                    systemImage: retained ? "pin.slash" : "pin") {
                 if path.isEmpty && !retained {
                     library.dismissNewFiles(connectionID: connection.connectionID, projectID: descriptor.id)
@@ -451,7 +462,7 @@ private struct MobileSharedProjectTreeRow: View {
                     }
                     open(entry)
                 }
-                Button(retained ? "Dejar de mantener sin conexión" : "Mantener sin conexión",
+                Button(offlineActionTitle(retained: retained),
                        systemImage: retained ? "pin.slash" : "pin") {
                     if isNew {
                         library.dismissNewFile(connectionID: connection.connectionID,

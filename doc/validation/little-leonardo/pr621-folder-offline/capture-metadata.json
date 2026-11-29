@@ -88,5 +88,32 @@
     "sha256": "ddd36d52f9a4a1df981588acfadfdf8cc7db0489fb45469415d69879381739fc",
     "locale": "es",
     "source": "simctl io screenshot, physical viewport of iPhone 17 Pro simulator C23CDC88-AF9E-41B7-B168-7654DBF756C0; iOS 26.5"
+  },
+  {
+    "file": "13-project-menu-en.png",
+    "timestamp_from_original_file": "2026-11-29T14:33:22.329564+01:00",
+    "width": 1206,
+    "height": 2622,
+    "sha256": "b6b440af17e231b809b694d1b132cffa3f105db64654b6c560b853fcc7a4c266",
+    "locale": "en",
+    "source": "simctl io screenshot on iPhone 17 Pro simulator C23CDC88-AF9E-41B7-B168-7654DBF756C0; iOS 26.5"
+  },
+  {
+    "file": "14-folder-menu-en.png",
+    "timestamp_from_original_file": "2026-11-29T14:33:30.795934+01:00",
+    "width": 1206,
+    "height": 2622,
+    "sha256": "97f91cf5d2738243baeec170f2ddc7cb2b856035cda33307861ced5572d30070",
+    "locale": "en",
+    "source": "simctl io screenshot on iPhone 17 Pro simulator C23CDC88-AF9E-41B7-B168-7654DBF756C0; iOS 26.5"
+  },
+  {
+    "file": "15-file-menu-en.png",
+    "timestamp_from_original_file": "2026-11-29T14:33:49.064099+01:00",
+    "width": 1206,
+    "height": 2622,
+    "sha256": "b4964b21ac5e18b185f641491cb11d51a6dba3d4d74123e243360a45fb908f4c",
+    "locale": "en",
+    "source": "simctl io screenshot on iPhone 17 Pro simulator C23CDC88-AF9E-41B7-B168-7654DBF756C0; iOS 26.5"
   }
 ]
