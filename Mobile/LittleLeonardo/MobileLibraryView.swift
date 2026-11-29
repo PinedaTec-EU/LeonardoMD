@@ -241,7 +241,7 @@ struct MobileLibraryView: View {
         }
         .fileImporter(
             isPresented: $importingLocalizedPackage,
-            allowedContentTypes: [UTType(filenameExtension: "mdlz") ?? .data, .zip]
+            allowedContentTypes: [UTType(importedAs: "eu.pinedatec.leonardomd.mdlz", conformingTo: .zip)]
         ) { result in
             importLocalizedPackage(result)
         }

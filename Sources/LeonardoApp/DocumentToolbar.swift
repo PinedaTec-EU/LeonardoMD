@@ -105,6 +105,7 @@ struct DocumentToolbar: View {
                 .accessibilityLabel(L10n.text("Mode"))
                 .accessibilityIdentifier("document-mode")
                 .accessibilityValue(modeLabel(session.mode))
+                .disabled(session.packageWorkspace?.localizedDocument != nil)
                 .fixedSize()
                 insertionMenu
                 exportMenu

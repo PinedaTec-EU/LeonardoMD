@@ -569,6 +569,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = LittleLeonardo/DocumentTypes.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Little Leonardo";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_NSCameraUsageDescription = "Little Leonardo usa la cámara para leer el QR de conexión que muestra LeonardoMD.";
@@ -596,6 +597,7 @@
 				CODE_SIGN_STYLE = Manual;
 				DEVELOPMENT_TEAM = AU2Z3P42U7;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = LittleLeonardo/DocumentTypes.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Little Leonardo";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_NSCameraUsageDescription = "Little Leonardo usa la cámara para leer el QR de conexión que muestra LeonardoMD.";

@@ -425,7 +425,8 @@ final class AppSession {
             snapshot = loaded
             content = loaded.content
             editorScroll = 0
-            mode = line == nil ? kind.defaultMode(global: resolved.defaultMode) : .edit
+            mode = restoredWorkspace?.localizedDocument != nil ? .preview
+                : (line == nil ? kind.defaultMode(global: resolved.defaultMode) : .edit)
             requestedLine = line
             externalConflict = false
             saveStatus = restoredWorkspace == nil ? "Saved · local file" : "Saved · extracted folder"

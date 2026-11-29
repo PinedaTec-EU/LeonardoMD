@@ -8,7 +8,7 @@ remain unchanged. Existing guide copies and practice answers are never overwritt
 
 Guide v623 documents multilingual MDLZ authoring and reading on macOS and iOS.
 Guide v623 EN SHA-256: `2510eb901978e320540183bcb9060894bba46a62eeb184b97355381414f1b3ea`
-and ES SHA-256: `82bc7835b4401da822edb28c85f1c333c101ec7c04581d91542db31889b3e87c`.
+and ES SHA-256: `c1f1c78fbc6a88faf8f46a4c0ff5f0b19529d952ab303fdb6d4c29425e8db670`.
 
 Guide v168 adds unavailable Home items, retry and local relocation in both
 languages. It retains the project transfer, preview, rubric, mobile, Finder

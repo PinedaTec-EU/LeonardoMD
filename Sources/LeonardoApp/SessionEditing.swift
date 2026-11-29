@@ -111,7 +111,8 @@ extension AppSession {
     }
 
     func setDocumentMode(_ value: DocumentMode) async {
-        guard !stopped, !isClosing, !busy, !isSyncSuspended else { return }
+        guard !stopped, !isClosing, !busy, !isSyncSuspended,
+              packageWorkspace?.localizedDocument == nil else { return }
         fileOperationCount += 1
         defer { fileOperationCount -= 1 }
         let url = documentURL
