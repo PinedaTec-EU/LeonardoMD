@@ -477,7 +477,7 @@ final class AppSession {
         monitorTask?.cancel()
     }
     func report(_ error: Error) {
-        if let document = UnavailableDocument(error: error) {
+        if let document = UnavailableDocument.from(error) {
             errorMessage = nil
             unavailableDocument = document
         } else if error is InstancePathOwnership.InUse {

@@ -5,15 +5,15 @@ struct UnavailableDocument: Identifiable, Equatable {
     let url: URL
     var id: URL { url }
 
-    @MainActor init?(error: Error) {
+    @MainActor static func from(_ error: Error) -> Self? {
         let failure = error as NSError
         guard failure.domain == NSCocoaErrorDomain,
-              [NSFileNoSuchFileError, NSFileReadNoSuchFileError].contains(failure.code) else { return }
+              [NSFileNoSuchFileError, NSFileReadNoSuchFileError].contains(failure.code) else { return nil }
         guard let url = (failure.userInfo[NSURLErrorKey] as? URL)
                 ?? (failure.userInfo[NSFilePathErrorKey] as? String).map({ URL(fileURLWithPath: $0) }),
               url.isFileURL,
-              AppSession.supportedDocumentExtensions.contains(url.pathExtension.lowercased()) else { return }
-        self.url = url
+              AppSession.supportedDocumentExtensions.contains(url.pathExtension.lowercased()) else { return nil }
+        return Self(url: url)
     }
 
     var availableFolder: URL? {

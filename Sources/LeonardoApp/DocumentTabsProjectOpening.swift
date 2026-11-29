@@ -44,6 +44,7 @@ extension DocumentTabs {
         await target.openDocument(url, line: line)
         if target.displayDocumentURL?.standardizedFileURL != url.standardizedFileURL {
             source.errorMessage = target.errorMessage
+            source.unavailableDocument = target.unavailableDocument
             await discardFailedProjectTab(id, previousID: previousID)
         }
     }
