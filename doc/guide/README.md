@@ -1,14 +1,18 @@
 # Bundled user guide
 
-The macOS app ships `Guide-v623-en.mdlz` and `Guide-v623-es.mdlz`. Help and Welcome
+The macOS app ships `Guide-v624-en.mdlz` and `Guide-v624-es.mdlz`. Help and Welcome
 open a user-owned copy in
-`~/Library/Application Support/LeonardoMD/User Guides/v623/<language>/` through
+`~/Library/Application Support/LeonardoMD/User Guides/v624/<language>/` through
 normal document tabs in package mode. Ordinary package-opening preferences
 remain unchanged. Existing guide copies and practice answers are never overwritten.
 
-Guide v623 documents multilingual MDLZ authoring and reading on macOS and iOS.
-Guide v623 EN SHA-256: `2510eb901978e320540183bcb9060894bba46a62eeb184b97355381414f1b3ea`
-and ES SHA-256: `c1f1c78fbc6a88faf8f46a4c0ff5f0b19529d952ab303fdb6d4c29425e8db670`.
+Guide v624 documents multilingual MDLZ authoring and reading on macOS and iOS.
+Guide v624 EN SHA-256: `6bfd46bbbab6931f1b11baef92b24a167d84bb50a26cddba356078885f3eae25`
+and ES SHA-256: `fe508a6c95fafa0f46213eff7874b1c3d07230946dac78ffbbb96e3401793e56`.
+
+Guide v170 adds the missing-document dialog and path recovery in both languages.
+Guide v170 EN SHA-256: `4d29456a97314bbd6528a71b184fee7693bcc12678f286dbf7a1c3d19f0b5015`
+and ES SHA-256: `483a4e5023625d3dd5bbcfae0566d4d3a7cb235cbd9770a7cb6e226bce89362e`.
 
 Guide v168 adds unavailable Home items, retry and local relocation in both
 languages. It retains the project transfer, preview, rubric, mobile, Finder

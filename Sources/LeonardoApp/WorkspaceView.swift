@@ -54,6 +54,10 @@ struct WorkspaceView: View {
         }
         .sheet(isPresented: $session.showPreferences) { PreferencesView(session: session).modifier(SessionAppearance(session: session)) }
         .sheet(isPresented: $session.showGit) { GitPanel(session: session).modifier(SessionAppearance(session: session)) }
+        .sheet(item: $session.unavailableDocument) { document in
+            UnavailableDocumentAlert(document: document)
+                .modifier(SessionAppearance(session: session))
+        }
         .alert("LeonardoMD", isPresented: Binding(get: { session.errorMessage != nil }, set: { if !$0 { session.errorMessage = nil } })) {
             Button(L10n.text("OK")) { session.errorMessage = nil }
         } message: { Text(session.errorMessage ?? "") }

@@ -116,7 +116,7 @@ extension AppSession {
             guard packageReloadMayApply(identity) else { return }
             externalConflict = true
             saveStatus = "External conflict · edits protected"
-            report(error)
+            report(error, readingDocumentAt: identity.sourceURL)
         }
     }
 
@@ -141,7 +141,7 @@ extension AppSession {
             await prepareGuidedSigningIfNeeded()
         } catch {
             externalConflict = true
-            report(error)
+            report(error, readingDocumentAt: url)
         }
     }
 

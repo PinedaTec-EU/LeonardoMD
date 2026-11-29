@@ -2,6 +2,14 @@
 
 These versions are materialized. Publication or deployment is not claimed.
 
+## 0.5.2520
+
+- #618 Fixed: explain missing documents and offer path recovery ([#619](https://github.com/PinedaTec-EU/LeonardoMD/pull/619))
+
+<p>Leonardo now explains when a document is missing and lets you copy its original path or open its original folder in Finder.</p>
+
+Source: `37db06e57c5a864d55d2f73e9e3e9fef37e88d67`. Delta: `{"build": 8}`.
+
 ## 0.5.2512
 
 - #514 Fixed: explain and repair unavailable Home items ([#516](https://github.com/PinedaTec-EU/LeonardoMD/pull/516))

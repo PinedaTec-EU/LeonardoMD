@@ -1,5 +1,9 @@
 {
   "Document language": "Document language",
+  "File not found": "File not found",
+  "The file is no longer in its original location. It may have been moved or deleted.": "The file is no longer in its original location. It may have been moved or deleted.",
+  "Path copied": "Path copied",
+  "Open folder in Finder": "Open folder in Finder",
   "Project actions": "Project actions",
   "Reopen documents and projects on startup": "Reopen documents and projects on startup",
   "Reopens the previous session on this Mac. Opening a file directly takes priority.": "Reopens the previous session on this Mac. Opening a file directly takes priority.",
