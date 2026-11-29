@@ -216,6 +216,7 @@ private struct MobileIncomingSharedProjectRow: View {
 private struct MobileSharedProjectTreeRow: View {
     @Bindable var library: MobileLibrary
     @AppStorage(LeonardoProjectFileVisibility.showNonDocumentFilesPreferenceKey) private var showNonDocumentFiles = false
+    @State private var currentFolder = ""
     let connection: MobileDirectConnection
     let descriptor: SharedProjectDescriptor
     let newFilePaths: Set<String>
@@ -225,43 +226,18 @@ private struct MobileSharedProjectTreeRow: View {
         library.downloads.projects.first { $0.id == descriptor.id }
     }
     private var isKeepingProjectOffline: Bool { cached?.keepsFolder("") == true }
-    private var hasRetainedFiles: Bool {
-        guard let cached else { return false }
-        return cached.catalogue.files.contains { cached.keeps($0.path) }
-    }
-    private var releasableFiles: [RemoteFileEntry] {
-        guard let cached else { return [] }
-        return cached.catalogue.files.filter { entry in
-            !cached.keeps(entry.path) && cached.isDownloaded(entry)
-        }
-    }
-    private var visibleFiles: [RemoteFileEntry] {
-        guard let cached else { return [] }
-        return cached.catalogue.files.filter {
+    private func visibleCatalogue(_ catalogue: RemoteProjectCatalogue) -> RemoteProjectCatalogue {
+        RemoteProjectCatalogue(files: catalogue.files.filter {
             LeonardoProjectFileVisibility.shouldShowFile(at: $0.path,
                                                          showNonDocumentFiles: showNonDocumentFiles,
                                                          on: .littleLeonardo)
-        }
+        }, directories: catalogue.directories)
     }
 
     var body: some View {
         DisclosureGroup {
             if let cached {
-                if cached.catalogue.files.isEmpty {
-                    Text("Este proyecto no tiene ficheros compartidos.")
-                        .font(.subheadline).foregroundStyle(MobileClassic.secondary)
-                } else if visibleFiles.isEmpty {
-                    Text(MobileErrorNotice.isSpanishLanguage(Locale.preferredLanguages.first)
-                         ? "No se muestran documentos compatibles. Activa Mostrar archivos que no sean documentos en Ajustes de sincronización para ver el resto."
-                         : "No supported documents are shown. Enable Show non-document files in Sync settings to see the rest.")
-                        .font(.subheadline).foregroundStyle(MobileClassic.secondary)
-                        .accessibilityIdentifier("shared-project-hidden-non-document-files")
-                }
-                ForEach(visibleFiles.sorted {
-                    $0.path.localizedStandardCompare($1.path) == .orderedAscending
-                }) { entry in
-                    fileRow(entry, project: cached)
-                }
+                folderContents(project: cached)
             } else {
                 Text("Sincroniza para cargar los ficheros compartidos.")
                     .font(.subheadline).foregroundStyle(MobileClassic.secondary)
@@ -282,13 +258,19 @@ private struct MobileSharedProjectTreeRow: View {
                     }
                 }
                 Spacer(minLength: 4)
-                projectMenu
+                if let cached { folderMenu("", name: descriptor.name, project: cached) }
             }
             .contentShape(Rectangle())
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("shared-project-\(descriptor.id)")
         }
         .listRowBackground(MobileClassic.paper)
+        .onChange(of: cached?.catalogue) { _, catalogue in
+            let folders = Set(catalogue.map { visibleCatalogue($0).folders } ?? [])
+            while !currentFolder.isEmpty && !folders.contains(currentFolder) {
+                currentFolder = parentPath(currentFolder) ?? ""
+            }
+        }
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             Button("Eliminar de este dispositivo", role: .destructive) {
                 Task { await library.deleteProject(descriptor.id) }
@@ -317,41 +299,87 @@ private struct MobileSharedProjectTreeRow: View {
         if isKeepingProjectOffline {
             let availability = entries.allSatisfy { cached.isAvailableOffline($0) }
                 ? "Disponible sin conexión" : "Sin conexión pendiente"
+            let offlineCount = entries.filter { cached.keeps($0.path) }.count
+            if offlineCount < entries.count { return "Sin conexión parcial · \(offlineCount)/\(entries.count) ficheros" }
             return "\(availability) · \(downloaded)/\(entries.count) ficheros"
         }
         return downloaded == 0 ? "Solo remoto" : "En caché · \(downloaded)/\(entries.count) ficheros"
     }
 
-    private var projectMenu: some View {
-        Menu {
-            Button(isKeepingProjectOffline ? "Dejar de mantener sin conexión" : "Mantener sin conexión",
-                   systemImage: isKeepingProjectOffline ? "pin.slash" : "pin") {
-                let keepOffline = !isKeepingProjectOffline
-                if keepOffline {
+    @ViewBuilder
+    private func folderContents(project: CachedRemoteProject) -> some View {
+        let catalogue = visibleCatalogue(project.catalogue)
+        let folders = catalogue.immediateFolders(at: currentFolder)
+        let files = catalogue.immediateFiles(at: currentFolder)
+        if !currentFolder.isEmpty {
+            Button {
+                currentFolder = parentPath(currentFolder) ?? ""
+            } label: {
+                Label(currentFolder, systemImage: "chevron.backward")
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("shared-folder-back-\(descriptor.id)")
+        }
+        if folders.isEmpty && files.isEmpty {
+            Text(project.catalogue.immediateFiles(at: currentFolder).isEmpty
+                 ? "Esta carpeta no tiene ficheros compartidos."
+                 : "No se muestran documentos compatibles. Activa Mostrar archivos que no sean documentos en Ajustes de sincronización para ver el resto.")
+                .font(.subheadline).foregroundStyle(MobileClassic.secondary)
+        }
+        ForEach(folders, id: \.self) { path in
+            let name = (path as NSString).lastPathComponent
+            HStack {
+                Button {
+                    currentFolder = path
+                } label: {
+                    Label(name, systemImage: "folder")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("shared-folder-\(descriptor.id)-\(path)")
+                folderMenu(path, name: name, project: project)
+            }
+        }
+        ForEach(files.sorted { $0.path.localizedStandardCompare($1.path) == .orderedAscending }) { entry in
+            fileRow(entry, project: project)
+        }
+    }
+
+    private func folderMenu(_ path: String, name: String, project: CachedRemoteProject) -> some View {
+        let retained = project.keepsFolder(path)
+        let entries = project.catalogue.files.filter { path.isEmpty || $0.path.hasPrefix(path + "/") }
+        let hasRetainedFiles = entries.contains { project.keeps($0.path) }
+        let canRelease = entries.contains { !project.keeps($0.path) && project.isDownloaded($0) }
+        return Menu {
+            Button(retained ? "Dejar de mantener sin conexión" : "Mantener sin conexión",
+                   systemImage: retained ? "pin.slash" : "pin") {
+                if path.isEmpty && !retained {
                     library.dismissNewFiles(connectionID: connection.connectionID, projectID: descriptor.id)
                 }
                 Task {
-                    await library.setSharedContentOffline(id: descriptor.id, path: "", isFolder: true,
-                                                          keep: keepOffline)
+                    await library.setSharedContentOffline(id: descriptor.id, path: path, isFolder: true,
+                                                          keep: !retained)
                 }
             }
-            .disabled(cached == nil || library.connecting)
+            .disabled(library.connecting)
             Button("Liberar espacio local", systemImage: "externaldrive.badge.minus") {
-                Task { await library.releaseSharedContent(id: descriptor.id, path: "", isFolder: true) }
+                Task { await library.releaseSharedContent(id: descriptor.id, path: path, isFolder: true) }
             }
-            .disabled(releasableFiles.isEmpty || library.connecting)
+            .disabled(!canRelease || library.connecting)
             if hasRetainedFiles {
                 Text("Los ficheros fijados se conservan. Deja de mantenerlos sin conexión para liberarlos.")
             }
         } label: {
-            Image(systemName: "ellipsis")
+            Image(systemName: retained ? "pin.fill" : "ellipsis")
                 .font(.body.weight(.semibold))
                 .foregroundStyle(MobileClassic.heading)
                 .frame(width: 36, height: 36)
                 .contentShape(Rectangle())
         }
-        .accessibilityLabel("Acciones de \(descriptor.name)")
-        .accessibilityIdentifier("shared-project-actions-\(descriptor.id)")
+        .accessibilityLabel("Acciones de \(name)")
+        .accessibilityIdentifier(path.isEmpty ? "shared-project-actions-\(descriptor.id)"
+                                 : "shared-folder-actions-\(descriptor.id)-\(path)")
     }
 
     private func fileRow(_ entry: RemoteFileEntry, project: CachedRemoteProject) -> some View {
@@ -370,9 +398,6 @@ private struct MobileSharedProjectTreeRow: View {
                     Text((entry.path as NSString).lastPathComponent)
                         .foregroundStyle(MobileClassic.heading)
                         .lineLimit(1)
-                    if let parent = parentPath(entry.path) {
-                        Text(parent).font(.caption2).foregroundStyle(MobileClassic.secondary).lineLimit(1)
-                    }
                     if isNew {
                         Label("Archivo nuevo", systemImage: "sparkle")
                             .font(.caption2).foregroundStyle(MobileClassic.accent)
