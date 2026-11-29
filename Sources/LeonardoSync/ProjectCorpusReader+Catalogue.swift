@@ -19,8 +19,11 @@ extension ProjectCorpusReader {
             let path = url.standardizedFileURL.resolvingSymlinksInPath().pathComponents.dropFirst(normalized.pathComponents.count).joined(separator: "/")
             if values.isSymbolicLink == true { enumerator.skipDescendants(); continue }
             if values.isDirectory == true {
-                if (try? scope.validate(path + "/catalogue.md")) == nil { enumerator.skipDescendants(); continue }
-                if selection.includesDirectory(path) {
+                guard (try? scope.validate(path + "/catalogue.md")) != nil, selection.includesDirectory(path) else {
+                    enumerator.skipDescendants()
+                    continue
+                }
+                if selection.contains(path + "/catalogue.md") {
                     guard directories.count < CorpusLimits().maximumFiles else { throw SyncError.sizeLimitExceeded }
                     directories.append(path)
                 }

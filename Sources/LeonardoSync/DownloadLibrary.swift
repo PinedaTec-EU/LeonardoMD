@@ -174,19 +174,17 @@ public final class DownloadLibrary {
 
     public func restrict(id: UUID, authorizedBy descriptor: SharedProjectDescriptor,
                          recoveringAuthorization: Bool = false) async throws {
-        if recoveringAuthorization { allowed.insert(id) }
-        guard allowed.contains(id) else { return }
+        guard allowed.contains(id) || recoveringAuthorization else { return }
         let authorizationRevision = requireAuthorization(for: id)
         let cached = try await cache.projects().first { $0.id == id }
-        guard allowed.contains(id), authorizationRevisions[id] == authorizationRevision else { throw SyncError.revoked }
+        guard authorizationRevisions[id] == authorizationRevision else { throw SyncError.revoked }
         if let cached {
             let catalogue = RemoteDownloadAuthorization(descriptor: descriptor).filter(cached.catalogue)
             try await cache.update(id: id, descriptor: descriptor, catalogue: catalogue)
         }
-        guard allowed.contains(id), self.authorizationRevisions[id] == authorizationRevision else {
-            if !allowed.contains(id) { try await cache.remove(id: id) }
-            throw SyncError.revoked
-        }
+        guard authorizationRevisions[id] == authorizationRevision else { throw SyncError.revoked }
+        // Quarantined projects stay hidden until the authenticated catalogue is installed.
+        guard !recoveringAuthorization else { return }
         authorizations[id] = RemoteDownloadAuthorization(descriptor: descriptor)
         authorizationRequired.remove(id)
         try await refreshAll()

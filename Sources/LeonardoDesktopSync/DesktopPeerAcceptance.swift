@@ -33,7 +33,8 @@ public actor DesktopPeerAcceptance {
     }
 
     public func apply(deviceID: UUID, review: DesktopPeerProposalReview, decisions: [String: ReconciliationChoice],
-                       projectRoot: URL, currentSource: CorpusSnapshot, currentDisk: CorpusSnapshot) async throws -> DesktopPeerAcceptanceResult {
+                       projectRoot: URL, currentSource: CorpusSnapshot, currentDisk: CorpusSnapshot,
+                       authorizedBy currentGrant: CorpusSelection? = nil) async throws -> DesktopPeerAcceptanceResult {
         try enter(); defer { busy = false }
         let proposal = review.proposal
         let root = projectRoot.standardizedFileURL.resolvingSymlinksInPath()
@@ -58,6 +59,7 @@ public actor DesktopPeerAcceptance {
               Self.allows(accepted, excluding: excluded) else {
             throw SyncError.invalidSnapshot
         }
+        try (currentGrant ?? review.view.grantSelection).validateWrites(from: currentDisk, to: accepted)
         let transactionID = try await transactions.prepare(projectRoot: root, selection: proposal.selection,
             before: currentDisk, after: accepted, excludingExtensions: excludedExtensions)
         let intent = Intent(deviceID: deviceID, projectID: proposal.projectID, proposalID: proposal.id, root: root,

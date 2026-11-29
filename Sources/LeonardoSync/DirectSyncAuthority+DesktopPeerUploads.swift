@@ -161,14 +161,14 @@ extension DirectSyncAuthority {
     /// application. The operation must additionally hold the native editor lease.
     public func withOwnerApplication(deviceID: UUID, upload: DesktopPeerUpload,
         operation: @Sendable (DesktopPeerProposal, URL) async throws -> DesktopPeerProposalReceipt) async throws -> DesktopPeerProposalReceipt {
-        try await withOwnerApplicationResult(deviceID: deviceID, upload: upload) { proposal, root in
+        try await withOwnerApplicationResult(deviceID: deviceID, upload: upload) { proposal, root, _ in
             try await DesktopPeerAcceptanceResult(receipt: operation(proposal, root), appliedNow: false)
         }.receipt
     }
 
     public func withOwnerApplicationResult(deviceID: UUID, upload: DesktopPeerUpload,
         view: DesktopPeerUploadView? = nil,
-        operation: @Sendable (DesktopPeerProposal, URL) async throws -> DesktopPeerAcceptanceResult) async throws -> DesktopPeerAcceptanceResult {
+        operation: @Sendable (DesktopPeerProposal, URL, CorpusSelection) async throws -> DesktopPeerAcceptanceResult) async throws -> DesktopPeerAcceptanceResult {
         let epoch = sourceEpoch
         let proposal = try await incomingProposal(deviceID: deviceID, upload: upload)
         if let view {
@@ -181,11 +181,12 @@ extension DirectSyncAuthority {
         }
         guard ownerCanReview(deviceID: deviceID, projectID: upload.projectID) else { throw SyncError.revoked }
         guard sourceEpoch == epoch else { throw ReconciliationError.staleComparison }
-        guard let root = projects[upload.projectID]?.rootURL else { throw PairingError.invalidProject }
+        guard let source = projects[upload.projectID], let root = source.rootURL else { throw PairingError.invalidProject }
+        let grant = try source.descriptor.selection ?? CorpusSelection(folders: [source.descriptor.scope.folder], documents: [])
         sourceEpoch = UUID()
         changing = true
         defer { changing = false }
-        let result = try await operation(proposal, root)
+        let result = try await operation(proposal, root, grant)
         let receipt = result.receipt
         guard receipt.proposalID == proposal.id, receipt.projectID == proposal.projectID else { throw SyncError.invalidSnapshot }
         try proposal.selection.validate(receipt.accepted)

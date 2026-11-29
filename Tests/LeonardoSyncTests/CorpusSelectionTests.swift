@@ -38,6 +38,13 @@ final class CorpusSelectionTests: XCTestCase {
         XCTAssertThrowsError(try restored.validateWrite("reference/sub/guide.md")) {
             XCTAssertEqual($0 as? SyncError, .readOnly)
         }
+        let originalFile = CorpusFile(path: "reference/guide.md", content: Data("original".utf8))
+        let writableFile = CorpusFile(path: "notes.md", content: Data("new".utf8))
+        let before = CorpusSnapshot(revision: "before", files: [originalFile])
+        XCTAssertNoThrow(try restored.validateWrites(from: before,
+            to: CorpusSnapshot(revision: "sibling-change", files: [originalFile, writableFile])))
+        XCTAssertThrowsError(try restored.validateWrites(from: before,
+            to: CorpusSnapshot(revision: "protected-removal", files: [writableFile])))
         let projectReadOnly = try CorpusSelection(folders: [""], documents: [], readOnlyFolders: [""])
         XCTAssertThrowsError(try projectReadOnly.validateWrite("notes.md"))
     }

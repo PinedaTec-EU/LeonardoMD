@@ -21,7 +21,7 @@ public struct CorpusSelection: Codable, Equatable, Sendable {
         }
         for document in documents { try root.validate(document) }
         var aliases: [String: String] = [:]
-        for path in folders + documents {
+        for path in folders + documents + excludedFolders + readOnlyFolders {
             let key = path.precomposedStringWithCanonicalMapping.lowercased()
             guard aliases[key] == nil || aliases[key] == path else { throw SyncError.invalidPath }
             aliases[key] = path
@@ -49,12 +49,11 @@ public struct CorpusSelection: Codable, Equatable, Sendable {
     private enum CodingKeys: String, CodingKey { case folders, documents, excludedFolders, readOnlyFolders }
 
     public func contains(_ path: String) -> Bool {
-        !excludedFolders.contains { Self.isWithin(path, folder: $0) }
-            && (documentSet.contains(path) || Self.covered(path, by: folderSet))
+        !excludes(path) && (documentSet.contains(path) || Self.covered(path, by: folderSet))
     }
 
     func includesDirectory(_ path: String) -> Bool {
-        guard !excludedFolders.contains(where: { Self.isWithin(path, folder: $0) }) else { return false }
+        guard !excludes(path) else { return false }
         return folders.contains { Self.isWithin(path, folder: $0) || Self.isWithin($0, folder: path) }
             || documents.contains { contains($0) && Self.isWithin($0, folder: path) }
     }
@@ -67,11 +66,18 @@ public struct CorpusSelection: Codable, Equatable, Sendable {
     }
 
     public func validateWrites(from before: CorpusSnapshot, to after: CorpusSnapshot) throws {
-        let previous = Dictionary(uniqueKeysWithValues: before.files.map { ($0.path, $0.content) })
-        let updated = Dictionary(uniqueKeysWithValues: after.files.map { ($0.path, $0.content) })
+        let previous = Dictionary(before.files.map { ($0.path, $0.content) }, uniquingKeysWith: { first, _ in first })
+        let updated = Dictionary(after.files.map { ($0.path, $0.content) }, uniquingKeysWith: { first, _ in first })
+        guard previous.count == before.files.count, updated.count == after.files.count else {
+            throw SyncError.invalidSnapshot
+        }
         for path in Set(previous.keys).union(updated.keys) where previous[path] != updated[path] {
             try validateWrite(path)
         }
+    }
+
+    private func excludes(_ path: String) -> Bool {
+        excludedFolders.contains { Self.isWithin(path, folder: $0) }
     }
 
     private static func isWithin(_ path: String, folder: String) -> Bool {
@@ -82,12 +88,13 @@ public struct CorpusSelection: Codable, Equatable, Sendable {
     /// A selected folder remains a subtree, so a list of individual documents cannot
     /// cover it even when those documents happen to exist today.
     public func covers(_ other: CorpusSelection) -> Bool {
-        for folder in other.folders {
+        let readableFolders = other.folders.filter { !other.excludes($0) }
+        for folder in readableFolders {
             guard folderSet.contains("") || folderSet.contains(where: {
                 folder == $0 || folder.hasPrefix($0 + "/")
             }) else { return false }
         }
-        for excluded in excludedFolders where other.folders.contains(where: {
+        for excluded in excludedFolders where readableFolders.contains(where: {
             Self.isWithin(excluded, folder: $0) || Self.isWithin($0, folder: excluded)
         }) {
             guard other.excludedFolders.contains(where: { Self.isWithin(excluded, folder: $0) }) else {

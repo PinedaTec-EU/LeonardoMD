@@ -628,8 +628,8 @@ final class MobileRevocationTests: XCTestCase {
             XCTFail("An in-memory retained hit must not bypass authorization quarantine")
         } catch { XCTAssertEqual(error as? SyncError, .revoked) }
         let diskCopy = try await OnDemandCache(root: downloadsRoot).read(id: projectID, entry: retainedEntry)
-        XCTAssertEqual(diskCopy, retainedFile,
-                       "Quarantine hides retained content while preserving the offline copy on disk")
+        XCTAssertNil(diskCopy,
+                     "The committed STATUS withdrawal purges old bytes before catalogue refresh suspends")
 
         let marker = try XCTUnwrap(journal.load().first)
         XCTAssertEqual(marker.state, failReconciliationPromotion ? .uncertain : .reconciliationRequired)
