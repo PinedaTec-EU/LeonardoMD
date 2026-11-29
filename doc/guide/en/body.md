@@ -112,6 +112,8 @@ Use **Save** (⌘S) to persist changes. Undo and Redo apply to document edits. C
 
 Finder can display Leonardo’s icon for Markdown and Leonardo files. The icon may differ when another app is the default, Finder shows a preview, or macOS has cached an older registration. To choose the default app, select a file in Finder, choose File → Get Info, select Leonardo under Open with, and use Change All if you want that choice for the type. Leonardo does not change your default app automatically.
 
+If a document is moved or deleted outside Leonardo, the **File not found** dialog shows its name. Choose **Copy path** to copy the full original path. When the original folder still exists, choose **Open folder in Finder** to inspect it. If you find the file at a new location, open it from there.
+
 ## 2. Choose a format
 
 | Format | Contents | Choose it for |

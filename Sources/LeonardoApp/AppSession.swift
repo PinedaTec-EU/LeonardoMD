@@ -138,6 +138,7 @@ final class AppSession {
     var confirmExternalLinks = UserDefaults.standard.object(forKey: "confirmExternalLinks") as? Bool ?? true
     var pendingExternalURL: URL?
     var errorMessage: String?
+    var unavailableDocument: UnavailableDocument?
     var externalConflict = false { didSet { if externalConflict { clearGraphicSelection() } } }
     var busy = false
     var saving = false
@@ -476,7 +477,10 @@ final class AppSession {
         monitorTask?.cancel()
     }
     func report(_ error: Error) {
-        if error is InstancePathOwnership.InUse {
+        if let document = UnavailableDocument(error: error) {
+            errorMessage = nil
+            unavailableDocument = document
+        } else if error is InstancePathOwnership.InUse {
             errorMessage = L10n.text("This document or project is in use by another LeonardoMD instance. Close that instance before opening it here.")
         } else if case DesktopRuntimeError.busy = error {
             errorMessage = L10n.text("Synchronization is applying changes. Try again when it finishes.")
