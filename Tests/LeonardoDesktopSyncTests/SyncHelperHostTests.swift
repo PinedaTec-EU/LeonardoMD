@@ -31,7 +31,7 @@ final class SyncHelperHostTests: XCTestCase {
         XCTAssertNil(status.sharing)
     }
 
-    func testStatusNegotiatesRubricCapabilityAndLegacyPayloadRemainsUnsupported() async throws {
+    func testStatusNegotiatesCapabilitiesAndLegacyPayloadRemainsUnsupported() async throws {
         let fixture = try HelperFixture()
         defer { fixture.remove() }
         var settings = GlobalPreferences()
@@ -39,6 +39,7 @@ final class SyncHelperHostTests: XCTestCase {
         try await fixture.save(settings)
         let status = try await fixture.status(fixture.host())
         XCTAssertTrue(status.supportsRubricExchange)
+        XCTAssertTrue(status.supportsTransferProgress)
 
         let legacyPayload = try JSONSerialization.data(withJSONObject: [
             "enabled": true,
@@ -47,6 +48,7 @@ final class SyncHelperHostTests: XCTestCase {
         ])
         let legacy = try JSONDecoder().decode(SyncHelperStatus.self, from: legacyPayload)
         XCTAssertFalse(legacy.supportsRubricExchange)
+        XCTAssertFalse(legacy.supportsTransferProgress)
     }
 
     func testPostStartListenerFailureDoesNotAdvertiseStaleEndpointAndRetries() async throws {

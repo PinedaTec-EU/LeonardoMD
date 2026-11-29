@@ -51,7 +51,7 @@ public struct DesktopPeerProposalClient: Sendable {
         let started = try await client.request(method: "POST", path: base + "begin", credential: credential,
             body: encoder.encode(upload))
         let offset = try progress(started, expectedStatus: 200, upload: upload).receivedBytes
-        let transfer = await SyncTransfers.shared.begin(isUpload: true, total: Int64(bytes.count))
+        let transfer = await SyncTransfers.shared.begin(isUpload: true, total: Int64(bytes.count), transferred: Int64(offset))
         do {
             try await sendRemaining(bytes, from: offset, upload: upload, base: base, credential: credential,
                                     encoder: encoder, transfer: transfer)
@@ -69,7 +69,6 @@ public struct DesktopPeerProposalClient: Sendable {
     private func sendRemaining(_ bytes: Data, from initialOffset: Int, upload: DesktopPeerUpload,
                                base: String, credential: String, encoder: JSONEncoder, transfer: UUID) async throws {
         var offset = initialOffset
-        await SyncTransfers.shared.record(transfer, bytes: Int64(offset), total: Int64(bytes.count))
         while offset < bytes.count {
             try Task.checkCancellation()
             let end = min(bytes.count, offset + DesktopPeerUpload.maximumChunkBytes)

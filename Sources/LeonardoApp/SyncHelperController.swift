@@ -27,6 +27,7 @@ final class SyncHelperController {
     private(set) var upgrading = false
     private(set) var sharing: RunningDirectService?
     private(set) var supportsRubricExchange = false
+    private(set) var supportsTransferProgress = false
     var error: String?
     let installation: SyncHelperInstallation
     private let service: any SyncHelperRegistration
@@ -98,8 +99,8 @@ final class SyncHelperController {
     var statusText: String { displayedState.diagnosticLabel }
 
     func readTransferProgress() async -> SyncTransferProgress? {
-        guard online else { return nil }
-        return try? await client.status().transferProgress
+        guard online, supportsTransferProgress else { return nil }
+        return try? await client.transferProgress()
     }
 
     func refresh() async {
@@ -426,6 +427,7 @@ final class SyncHelperController {
         state = status.enabled ? .running : .failed
         sharing = status.enabled ? status.sharing : nil
         supportsRubricExchange = status.enabled && status.supportsRubricExchange
+        supportsTransferProgress = status.enabled && status.supportsTransferProgress
         error = status.enabled ? status.error : L10n.text("Offline · sync helper unavailable")
     }
 

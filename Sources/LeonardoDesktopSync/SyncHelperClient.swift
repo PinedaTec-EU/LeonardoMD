@@ -5,6 +5,11 @@ import LeonardoSync
 public protocol SyncHelperControlAccess: Sendable {
     func status() async throws -> SyncHelperStatus
     func reload() async throws -> SyncHelperStatus
+    func transferProgress() async throws -> SyncTransferProgress?
+}
+
+public extension SyncHelperControlAccess {
+    func transferProgress() async throws -> SyncTransferProgress? { nil }
 }
 
 public struct SyncHelperClient: SyncHelperControlAccess, DesktopSyncRuntimeAccess {
@@ -49,6 +54,7 @@ public struct SyncHelperClient: SyncHelperControlAccess, DesktopSyncRuntimeAcces
 
     public func status() async throws -> SyncHelperStatus { try await request(.status) }
     public func reload() async throws -> SyncHelperStatus { try await request(.reload) }
+    public func transferProgress() async throws -> SyncTransferProgress? { try await request(.transferProgress) }
     public func start(host: String, port: UInt16, projects: [SharedProjectSource], allowPrivateOverlay: Bool) async throws -> RunningDirectService {
         let status: SyncHelperStatus = try await request(.reload)
         guard let sharing = status.sharing else { throw DesktopRuntimeError.notRunning }

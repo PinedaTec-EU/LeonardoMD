@@ -19,32 +19,36 @@ public final class SyncTransfers {
 
     private struct Transfer {
         let startedAt: TimeInterval
-        let isUpload: Bool
         var sampledAt: TimeInterval?
-        var progress: SyncTransferProgress?
+        var progress: SyncTransferProgress
     }
 
+    private let uptime: () -> TimeInterval
     private var active: [UUID: Transfer] = [:]
     public private(set) var current: SyncTransferProgress?
 
-    public func begin(isUpload: Bool, total: Int64? = nil) -> UUID {
+    init(uptime: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }) {
+        self.uptime = uptime
+    }
+
+    public func begin(isUpload: Bool, total: Int64? = nil, transferred: Int64 = 0) -> UUID {
         let id = UUID()
-        let now = ProcessInfo.processInfo.systemUptime
-        let progress = SyncTransferProgress(transferredBytes: 0, totalBytes: total,
+        let now = uptime()
+        let progress = SyncTransferProgress(transferredBytes: transferred, totalBytes: total,
             bytesPerSecond: nil, isUpload: isUpload)
-        active[id] = Transfer(startedAt: now, isUpload: isUpload, progress: progress)
+        active[id] = Transfer(startedAt: now, progress: progress)
         updateCurrent()
         return id
     }
 
     public func record(_ id: UUID, bytes: Int64, total: Int64?) {
-        guard var transfer = active[id], bytes > (transfer.progress?.transferredBytes ?? 0) else { return }
-        let now = ProcessInfo.processInfo.systemUptime
+        guard var transfer = active[id], bytes > transfer.progress.transferredBytes else { return }
+        let now = uptime()
         let elapsed = now - (transfer.sampledAt ?? transfer.startedAt)
         guard transfer.sampledAt == nil || elapsed >= 0.25 else { return }
-        let delta = bytes - (transfer.progress?.transferredBytes ?? 0)
+        let delta = bytes - transfer.progress.transferredBytes
         transfer.progress = SyncTransferProgress(transferredBytes: bytes, totalBytes: total,
-            bytesPerSecond: elapsed >= 0.05 ? Double(delta) / elapsed : nil, isUpload: transfer.isUpload)
+            bytesPerSecond: elapsed >= 0.05 ? Double(delta) / elapsed : nil, isUpload: transfer.progress.isUpload)
         transfer.sampledAt = now
         active[id] = transfer
         updateCurrent()
@@ -56,6 +60,7 @@ public final class SyncTransfers {
     }
 
     private func updateCurrent() {
-        current = active.values.max { ($0.sampledAt ?? $0.startedAt) < ($1.sampledAt ?? $1.startedAt) }?.progress
+        let next = active.values.min { $0.startedAt < $1.startedAt }?.progress
+        if next != current { current = next }
     }
 }

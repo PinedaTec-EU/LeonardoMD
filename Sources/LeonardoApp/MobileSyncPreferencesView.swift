@@ -10,6 +10,10 @@ struct MobileSyncPreferencesView: View {
     @State private var approving: PairingRequest?
     @State private var selectingContent = false
     @State private var transferProgress: SyncTransferProgress?
+    private var showsTransferProgress: Bool {
+        controller.sharingAvailable && controller.helper.supportsTransferProgress
+    }
+
     var body: some View {
         Form {
             Text(L10n.text("Choose saved content from this Mac for Little Leonardo and other computers. Connecting to another computer does not require sharing your own files."))
@@ -33,7 +37,7 @@ struct MobileSyncPreferencesView: View {
                 Text(L10n.text("Automatic")).tag("")
                 ForEach(controller.addresses, id: \.self) { Text($0).tag($0) }
             }
-            if controller.sharingAvailable, let transferProgress {
+            if showsTransferProgress, let transferProgress {
                 SyncTransferProgressView(spanish: LanguageSettings.shared.language == .spanish,
                                          remoteProgress: transferProgress)
             }
@@ -46,9 +50,9 @@ struct MobileSyncPreferencesView: View {
         .task {
             await controller.refreshPreferencesOnOpen()
         }
-        .task(id: controller.sharingAvailable) {
+        .task(id: showsTransferProgress) {
             transferProgress = nil
-            guard controller.sharingAvailable else { return }
+            guard showsTransferProgress else { return }
             while !Task.isCancelled {
                 let progress = await controller.helper.readTransferProgress()
                 guard !Task.isCancelled else { return }

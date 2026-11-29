@@ -186,6 +186,7 @@ public actor LANHTTPSListener: HTTPSListening {
         let total = Int64(response.count)
         let transfer = await SyncTransfers.shared.begin(isUpload: true, total: total)
         do {
+            // Preserve one HTTP response and close TLS only after its final bytes.
             for offset in stride(from: 0, to: response.count, by: chunkSize) {
                 let end = min(offset + chunkSize, response.count)
                 try await send(response.subdata(in: offset..<end), on: connection, isFinal: end == response.count)

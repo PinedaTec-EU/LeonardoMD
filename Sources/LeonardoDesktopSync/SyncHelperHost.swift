@@ -96,14 +96,16 @@ public actor SyncHelperHost {
     }
 
     public func perform(_ command: SyncHelperCommand) async throws -> Data {
-        try await reload()
         switch command {
-        case .status:
-            let transferProgress = await SyncTransfers.shared.current
+        case .transferProgress: break
+        default: try await reload()
+        }
+        switch command {
+        case .status, .reload:
             return try encode(SyncHelperStatus(enabled: lastSettings?.helperEnabled == true, sharing: sharing,
-                error: failure, buildIdentity: buildIdentity, transferProgress: transferProgress))
-        case .reload:
-            return try encode(SyncHelperStatus(enabled: lastSettings?.helperEnabled == true, sharing: sharing, error: failure, buildIdentity: buildIdentity))
+                error: failure, buildIdentity: buildIdentity, supportsTransferProgress: true))
+        case .transferProgress:
+            return try await encode(SyncTransfers.shared.current)
         case .stopSharing:
             try await runtime.stop(); sharing = nil; lastSettings = nil
             return try encode(true)
