@@ -11,3 +11,7 @@ Validated on November 29, 2026 with macOS 27.2.1 and a packaged LeonardoMD 0.5.2
 
 - Pre-existing PID 74503 was closed normally with owner authorization after the window reported no edited tab and no attached sheet. Its exit was verified.
 - Preliminary QA PID 11460 started at 08:04:07 Europe/Madrid from `leonardo-native-qa-otzjfhsf/LeonardoMDQA.app/Contents/MacOS/LeonardoMD`. Both QA PIDs were closed normally and verified absent. The previous session restoration file and clipboard contents were restored. No Device Hub sessions or test devices were started.
+
+## Icon refinement
+
+[Updated Spanish alert](alert-icon-es.png) ([capture metadata](alert-icon-es.json)) from packaged source `42f9235c77e29361258633386e7e8dd147eb0d0a`. The folio uses the Leonardo Classic accent for the paper outline, Vitruvian drawing and unavailable mark. Chapter 1's recovery instructions still describe both actions. Repeated clipboard and Finder checks and dismissed the sheet with Aceptar. QA PID 24029 started at 08:12:59 Europe/Madrid from `leonardo-native-qa-z1xkb_vs/LeonardoMDQA.app/Contents/MacOS/LeonardoMD`, closed normally and was verified absent. The preceding session file and clipboard were restored. No device session was started.
