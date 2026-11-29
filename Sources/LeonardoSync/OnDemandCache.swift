@@ -26,7 +26,11 @@ public struct CachedRemoteProject: Codable, Equatable, Sendable, Identifiable {
     private func directlyKeeps(_ path: String) -> Bool {
         retention.filter { $0.contains(path) }.max { $0.path.count < $1.path.count }?.keep ?? false
     }
-    public func keepsFolder(_ path: String) -> Bool { directlyKeeps(path.isEmpty ? "offline.md" : path + "/offline.md") }
+    public func keepsFolder(_ path: String) -> Bool {
+        retention.filter {
+            $0.isFolder && ($0.path == path || $0.contains(path))
+        }.max { $0.path.count < $1.path.count }?.keep ?? false
+    }
     public func isDownloaded(_ entry: RemoteFileEntry) -> Bool { downloads[entry.path]?.revision == entry.revision }
     public func isAvailableOffline(_ entry: RemoteFileEntry) -> Bool {
         guard keeps(entry.path), !(deniedPaths ?? []).contains(entry.path), isDownloaded(entry) else { return false }
