@@ -287,14 +287,14 @@ private struct MobileSharedProjectTreeRow: View {
     }
 
     private var projectStatus: String {
-        guard let cached else { return "Solo remoto" }
+        guard let cached else { return (spanish ? "Solo remoto" : "Remote only") }
         let entries = cached.catalogue.files
-        guard !entries.isEmpty else { return "Sin ficheros" }
+        guard !entries.isEmpty else { return (spanish ? "Sin ficheros" : "No files") }
         let downloaded = entries.filter { cached.isDownloaded($0) }.count
         let active = entries.filter {
             library.downloads.downloading.contains(DownloadLibrary.key(id: descriptor.id, path: $0.path))
         }.count
-        if active > 0 { return "Descargando \(active) de \(entries.count) ficheros" }
+        if active > 0 { return spanish ? "Descargando \(active) de \(entries.count) ficheros" : "Downloading \(active) of \(entries.count) files" }
         let failed = entries.contains {
             library.downloads.failures[DownloadLibrary.key(id: descriptor.id, path: $0.path)] != nil
         }
@@ -319,7 +319,8 @@ private struct MobileSharedProjectTreeRow: View {
                 ? "Disponible sin conexión · \(availableCount)/\(entries.count) ficheros"
                 : "Available offline · \(availableCount)/\(entries.count) files"
         }
-        return downloaded == 0 ? "Solo remoto" : "En caché · \(downloaded)/\(entries.count) ficheros"
+        if downloaded == 0 { return spanish ? "Solo remoto" : "Remote only" }
+        return spanish ? "En caché · \(downloaded)/\(entries.count) ficheros" : "Cached · \(downloaded)/\(entries.count) files"
     }
 
     @ViewBuilder
@@ -392,12 +393,12 @@ private struct MobileSharedProjectTreeRow: View {
                 }
             }
             .disabled(library.connecting)
-            Button("Liberar espacio local", systemImage: "externaldrive.badge.minus") {
+            Button((spanish ? "Liberar espacio local" : "Release local space"), systemImage: "externaldrive.badge.minus") {
                 Task { await library.releaseSharedContent(id: descriptor.id, path: path, isFolder: true) }
             }
             .disabled(!canRelease || library.connecting)
             if hasRetainedFiles {
-                Text("Los ficheros fijados se conservan. Deja de mantenerlos sin conexión para liberarlos.")
+                Text((spanish ? "Los ficheros fijados se conservan. Deja de mantenerlos sin conexión para liberarlos." : "Files kept offline are protected. Stop keeping them offline before releasing local space."))
             }
         } label: {
             Image(systemName: "ellipsis")
@@ -428,12 +429,12 @@ private struct MobileSharedProjectTreeRow: View {
                         .foregroundStyle(MobileClassic.heading)
                         .lineLimit(1)
                     if isNew {
-                        Label("Archivo nuevo", systemImage: "sparkle")
+                        Label((spanish ? "Archivo nuevo" : "New file"), systemImage: "sparkle")
                             .font(.caption2).foregroundStyle(MobileClassic.accent)
                     }
                     switch sharedFileStatus(project: project, entry: entry) {
                     case .downloading:
-                        ProgressView("Descargando")
+                        ProgressView((spanish ? "Descargando" : "Downloading"))
                             .font(.caption2).tint(MobileClassic.heading)
                             .accessibilityIdentifier("remote-file-downloading-\(descriptor.id)-\(entry.path)")
                     case .failed:
@@ -455,7 +456,7 @@ private struct MobileSharedProjectTreeRow: View {
             .buttonStyle(.plain)
             .accessibilityIdentifier("shared-file-\(descriptor.id)-\(entry.path)")
             Menu {
-                Button("Abrir", systemImage: "doc.text") {
+                Button((spanish ? "Abrir" : "Open"), systemImage: "doc.text") {
                     if isNew {
                         library.dismissNewFile(connectionID: connection.connectionID,
                                                projectID: descriptor.id, path: entry.path)
@@ -471,16 +472,16 @@ private struct MobileSharedProjectTreeRow: View {
                     Task { await library.setSharedContentOffline(id: descriptor.id, path: entry.path,
                                                                  isFolder: false, keep: !retained) }
                 }
-                Button("Liberar espacio local", systemImage: "externaldrive.badge.minus") {
+                Button((spanish ? "Liberar espacio local" : "Release local space"), systemImage: "externaldrive.badge.minus") {
                     Task { await library.releaseSharedContent(id: descriptor.id, path: entry.path, isFolder: false) }
                 }
                 .disabled(!downloaded || retained || library.connecting)
                 if isNew {
-                    Button("Ignorar novedad", systemImage: "xmark.circle") {
+                    Button((spanish ? "Ignorar novedad" : "Ignore new item"), systemImage: "xmark.circle") {
                         library.dismissNewFile(connectionID: connection.connectionID,
                                                projectID: descriptor.id, path: entry.path)
                     }
-                    Text("No se descarga. Puedes abrirlo más adelante.")
+                    Text((spanish ? "No se descarga. Puedes abrirlo más adelante." : "The file stays remote and you can open it later."))
                 }
             } label: {
                 Image(systemName: "ellipsis")
@@ -509,12 +510,12 @@ private struct MobileSharedProjectTreeRow: View {
 
     private func fileStatus(_ status: MobileSharedFileStatus) -> String {
         switch status {
-        case .availableOffline: "Disponible sin conexión"
-        case .offlinePending: "Sin conexión pendiente"
-        case .cached: "En caché"
-        case .remote: "Solo remoto"
-        case .downloading: "Descargando"
-        case .failed: "Error de descarga · se reintentará"
+        case .availableOffline: (spanish ? "Disponible sin conexión" : "Available offline")
+        case .offlinePending: (spanish ? "Sin conexión pendiente" : "Offline pending")
+        case .cached: (spanish ? "En caché" : "Cached")
+        case .remote: (spanish ? "Solo remoto" : "Remote only")
+        case .downloading: (spanish ? "Descargando" : "Downloading")
+        case .failed: (spanish ? "Error de descarga · se reintentará" : "Download failed · will retry")
         }
     }
 

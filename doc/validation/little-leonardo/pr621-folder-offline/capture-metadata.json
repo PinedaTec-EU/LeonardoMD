@@ -115,5 +115,14 @@
     "sha256": "b4964b21ac5e18b185f641491cb11d51a6dba3d4d74123e243360a45fb908f4c",
     "locale": "en",
     "source": "simctl io screenshot on iPhone 17 Pro simulator C23CDC88-AF9E-41B7-B168-7654DBF756C0; iOS 26.5"
+  },
+  {
+    "file": "16-release-local-space-en.png",
+    "timestamp_from_original_file": "2026-11-29T14:55:12.952333+01:00",
+    "width": 1206,
+    "height": 2622,
+    "sha256": "89765648db5add3abae15c696a04b76ad69562120f159b53c7c0869815398bd2",
+    "locale": "en",
+    "source": "simctl io screenshot on iPhone 17 Pro simulator C23CDC88-AF9E-41B7-B168-7654DBF756C0; iOS 26.5"
   }
 ]
