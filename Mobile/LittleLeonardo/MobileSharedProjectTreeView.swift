@@ -297,11 +297,15 @@ private struct MobileSharedProjectTreeRow: View {
                 spanish: MobileErrorNotice.isSpanishLanguage(Locale.preferredLanguages.first))
         }
         if isKeepingProjectOffline {
-            let availability = entries.allSatisfy { cached.isAvailableOffline($0) }
-                ? "Disponible sin conexión" : "Sin conexión pendiente"
-            let offlineCount = entries.filter { cached.keeps($0.path) }.count
-            if offlineCount < entries.count { return "Sin conexión parcial · \(offlineCount)/\(entries.count) ficheros" }
-            return "\(availability) · \(downloaded)/\(entries.count) ficheros"
+            let retained = entries.filter { cached.keeps($0.path) }
+            let availableCount = retained.filter { cached.isAvailableOffline($0) }.count
+            if availableCount < retained.count {
+                return "Sin conexión pendiente · \(availableCount)/\(retained.count) ficheros seleccionados"
+            }
+            if retained.count < entries.count {
+                return "Sin conexión parcial · \(availableCount)/\(entries.count) ficheros"
+            }
+            return "Disponible sin conexión · \(availableCount)/\(entries.count) ficheros"
         }
         return downloaded == 0 ? "Solo remoto" : "En caché · \(downloaded)/\(entries.count) ficheros"
     }
