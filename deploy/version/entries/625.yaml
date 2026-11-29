@@ -1,6 +1,6 @@
 {
   "delta": {
-    "build": 3
+    "build": 4
   },
   "summary": "Read multilingual MDLZ documents in Leonardo and Little Leonardo, with automatic language selection and an option to switch languages."
 }
