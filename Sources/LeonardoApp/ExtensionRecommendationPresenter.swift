@@ -9,7 +9,7 @@ struct ExtensionRecommendationPresenter: ViewModifier {
     private var eligible: Bool {
         isActiveTab && session.initialized && !session.busy && !session.stopped && !session.isClosing
             && !session.isSyncSuspended && !session.showPreferences && !session.showGit
-            && session.pendingExternalURL == nil && session.errorMessage == nil
+            && session.pendingExternalURL == nil && session.errorMessage == nil && session.unavailableDocument == nil
     }
     private struct ObservationKey: Hashable {
         let document: URL?
