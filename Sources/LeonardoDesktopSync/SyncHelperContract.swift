@@ -70,20 +70,24 @@ public struct SyncHelperStatus: Codable, Sendable {
     /// not send this key and therefore remains incapable of rubric capture.
     public let supportsRubricExchange: Bool
     public let buildIdentity: SyncHelperBuildIdentity?
+    public let transferProgress: SyncTransferProgress?
     public init(enabled: Bool, sharing: RunningDirectService?, error: String? = nil,
-                supportsRubricExchange: Bool = true, buildIdentity: SyncHelperBuildIdentity? = nil) {
+                supportsRubricExchange: Bool = true, buildIdentity: SyncHelperBuildIdentity? = nil,
+                transferProgress: SyncTransferProgress? = nil) {
         self.enabled = enabled
         self.sharing = sharing; self.error = error
         self.supportsRubricExchange = supportsRubricExchange
         self.buildIdentity = buildIdentity
+        self.transferProgress = transferProgress
     }
-    private enum CodingKeys: String, CodingKey { case enabled, sharing, error, supportsRubricExchange, buildIdentity }
+    private enum CodingKeys: String, CodingKey { case enabled, sharing, error, supportsRubricExchange, buildIdentity, transferProgress }
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         enabled = try container.decode(Bool.self, forKey: .enabled)
         sharing = try container.decodeIfPresent(RunningDirectService.self, forKey: .sharing)
         error = try container.decodeIfPresent(String.self, forKey: .error)
         buildIdentity = try container.decodeIfPresent(SyncHelperBuildIdentity.self, forKey: .buildIdentity)
+        transferProgress = try container.decodeIfPresent(SyncTransferProgress.self, forKey: .transferProgress)
         // Missing on helpers from before #341: do not target them with a new
         // command that their XPC enum cannot decode.
         supportsRubricExchange = try container.decodeIfPresent(Bool.self, forKey: .supportsRubricExchange) ?? false

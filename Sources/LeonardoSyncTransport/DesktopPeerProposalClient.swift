@@ -50,7 +50,26 @@ public struct DesktopPeerProposalClient: Sendable {
         let base = "/v1/devices/\(deviceID.uuidString)/projects/\(proposal.projectID.uuidString)/proposals/"
         let started = try await client.request(method: "POST", path: base + "begin", credential: credential,
             body: encoder.encode(upload))
-        var offset = try progress(started, expectedStatus: 200, upload: upload).receivedBytes
+        let offset = try progress(started, expectedStatus: 200, upload: upload).receivedBytes
+        let transfer = await SyncTransfers.shared.begin(isUpload: true, total: Int64(bytes.count))
+        do {
+            try await sendRemaining(bytes, from: offset, upload: upload, base: base, credential: credential,
+                                    encoder: encoder, transfer: transfer)
+        } catch {
+            await SyncTransfers.shared.finish(transfer)
+            throw error
+        }
+        await SyncTransfers.shared.finish(transfer)
+        let submitted = try await client.request(method: "POST", path: base + "submit", credential: credential,
+            body: encoder.encode(upload))
+        let completed = try progress(submitted, expectedStatus: 202, upload: upload)
+        guard completed.submitted, completed.receivedBytes == bytes.count else { throw TransportError.unexpectedResponse }
+    }
+
+    private func sendRemaining(_ bytes: Data, from initialOffset: Int, upload: DesktopPeerUpload,
+                               base: String, credential: String, encoder: JSONEncoder, transfer: UUID) async throws {
+        var offset = initialOffset
+        await SyncTransfers.shared.record(transfer, bytes: Int64(offset), total: Int64(bytes.count))
         while offset < bytes.count {
             try Task.checkCancellation()
             let end = min(bytes.count, offset + DesktopPeerUpload.maximumChunkBytes)
@@ -60,12 +79,10 @@ public struct DesktopPeerProposalClient: Sendable {
             let next = try progress(response, expectedStatus: 200, upload: upload)
             guard next.receivedBytes == end else { throw TransportError.unexpectedResponse }
             offset = next.receivedBytes
+            await SyncTransfers.shared.record(transfer, bytes: Int64(offset), total: Int64(bytes.count))
         }
-        let submitted = try await client.request(method: "POST", path: base + "submit", credential: credential,
-            body: encoder.encode(upload))
-        let completed = try progress(submitted, expectedStatus: 202, upload: upload)
-        guard completed.submitted, completed.receivedBytes == bytes.count else { throw TransportError.unexpectedResponse }
     }
+
     private func progress(_ response: HTTPResponse, expectedStatus: Int, upload: DesktopPeerUpload) throws -> DesktopPeerUploadProgress {
         if response.status == 409 { throw SyncError.publicationPending }
         if response.status == 403 { throw DesktopPeerProposalTransportError.accessDenied }

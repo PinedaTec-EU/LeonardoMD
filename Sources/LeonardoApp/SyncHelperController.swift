@@ -3,6 +3,7 @@ import Observation
 import OSLog
 import ServiceManagement
 import LeonardoCore
+import LeonardoSync
 import LeonardoDesktopSync
 
 @MainActor @Observable
@@ -95,6 +96,11 @@ final class SyncHelperController {
     var displayedSharing: RunningDirectService? { sharingBeforeRefresh }
     var showsApprovalAction: Bool { displayedState == .approvalRequired }
     var statusText: String { displayedState.diagnosticLabel }
+
+    func readTransferProgress() async -> SyncTransferProgress? {
+        guard online else { return nil }
+        return try? await client.status().transferProgress
+    }
 
     func refresh() async {
         guard !busy, !installation.blocksOperations else { return }

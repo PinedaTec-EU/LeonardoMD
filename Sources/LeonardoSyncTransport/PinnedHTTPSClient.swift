@@ -51,29 +51,57 @@ public final class PinnedHTTPSClient: NSObject, URLSessionDelegate, URLSessionTa
         let session = URLSession(configuration: configuration, delegate: self, delegateQueue: nil)
         defer { session.invalidateAndCancel() }
         let operation = HTTPSFailureDiagnostics.Operation(path: path)
+        let endpointName = url.lastPathComponent
+        let reportsDownload = HTTPRequest.transfersSharedContent(path)
+        let reportsUpload = ["form-completion", "responses"].contains(endpointName)
+        let upload = reportsUpload ? await SyncTransfers.shared.begin(isUpload: true, total: body.map { Int64($0.count) }) : nil
+        let taskDelegate: any URLSessionTaskDelegate
+        if let upload {
+            taskDelegate = TransferUploadDelegate(client: self, transferID: upload)
+        } else {
+            taskDelegate = self
+        }
+
         let (bytes, response): (URLSession.AsyncBytes, URLResponse)
         do {
-            (bytes, response) = try await session.bytes(for: request, delegate: self)
+            (bytes, response) = try await session.bytes(for: request, delegate: taskDelegate)
         } catch {
+            if let upload { await SyncTransfers.shared.finish(upload) }
             throw HTTPSFailureDiagnostics.annotate(error, operation: operation, httpStatusCode: nil,
                                                    receivedBodyBytes: 0, expectedBodyBytes: nil)
         }
+        if let upload { await SyncTransfers.shared.finish(upload) }
         guard let response = response as? HTTPURLResponse, response.url == url else { throw TransportError.unexpectedResponse }
         if returnWithoutReadingBodyForStatuses.contains(response.statusCode) {
             return HTTPResponse(status: response.statusCode, body: Data())
         }
         guard response.expectedContentLength <= maximumResponseBytes else { throw TransportError.responseTooLarge }
         let expectedBodyBytes = response.expectedContentLength >= 0 ? response.expectedContentLength : nil
+        let download = reportsDownload && (200..<300).contains(response.statusCode)
+            ? await SyncTransfers.shared.begin(isUpload: false, total: expectedBodyBytes) : nil
+
         var data = Data()
+        var nextSample = 1
+        var lastSampleTime = 0.0
         do {
             for try await byte in bytes {
                 guard data.count < maximumResponseBytes else { throw TransportError.responseTooLarge }
                 data.append(byte)
+                if let download, data.count == nextSample {
+                    nextSample += 16 * 1_024
+                    let now = ProcessInfo.processInfo.systemUptime
+                    if now - lastSampleTime >= 0.25 {
+                        lastSampleTime = now
+                        await SyncTransfers.shared.record(download, bytes: Int64(data.count), total: expectedBodyBytes)
+                    }
+                }
             }
         } catch {
+            if let download { await SyncTransfers.shared.finish(download) }
             throw HTTPSFailureDiagnostics.annotate(error, operation: operation, httpStatusCode: response.statusCode,
                                                    receivedBodyBytes: data.count, expectedBodyBytes: expectedBodyBytes)
         }
+        if let download { await SyncTransfers.shared.finish(download) }
         return HTTPResponse(status: response.statusCode, body: data)
     }
 
@@ -102,5 +130,34 @@ public final class PinnedHTTPSClient: NSObject, URLSessionDelegate, URLSessionTa
               SecTrustSetPolicies(trust, SecPolicyCreateBasicX509()) == errSecSuccess,
               SecTrustEvaluateWithError(trust, nil) else { completionHandler(.cancelAuthenticationChallenge, nil); return }
         completionHandler(.useCredential, URLCredential(trust: trust))
+    }
+}
+
+private final class TransferUploadDelegate: NSObject, URLSessionTaskDelegate, Sendable {
+    let client: PinnedHTTPSClient
+    let transferID: UUID
+
+    init(client: PinnedHTTPSClient, transferID: UUID) {
+        self.client = client
+        self.transferID = transferID
+    }
+
+    func urlSession(_ session: URLSession, task: URLSessionTask, didSendBodyData bytesSent: Int64,
+                    totalBytesSent: Int64, totalBytesExpectedToSend: Int64) {
+        Task {
+            await SyncTransfers.shared.record(transferID, bytes: totalBytesSent,
+                total: totalBytesExpectedToSend > 0 ? totalBytesExpectedToSend : nil)
+        }
+    }
+
+    func urlSession(_ session: URLSession, task: URLSessionTask, didReceive challenge: URLAuthenticationChallenge,
+                    completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void) {
+        client.urlSession(session, task: task, didReceive: challenge, completionHandler: completionHandler)
+    }
+
+    func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+                    newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
+        client.urlSession(session, task: task, willPerformHTTPRedirection: response, newRequest: request,
+                          completionHandler: completionHandler)
     }
 }

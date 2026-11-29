@@ -138,6 +138,7 @@ struct MobileLibraryView: View {
     var body: some View {
         NavigationStack {
             List {
+                SyncTransferProgressView(spanish: spanishErrors)
                 Section("Mac conectados") {
                     let activeConnections = library.connections.filter { !$0.revoked }
                     if activeConnections.isEmpty {

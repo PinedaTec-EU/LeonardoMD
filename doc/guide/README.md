@@ -1,10 +1,14 @@
 # Bundled user guide
 
-The macOS app ships `Guide-v168-en.mdlz` and `Guide-v168-es.mdlz`. Help and Welcome
+The macOS app ships `Guide-v169-en.mdlz` and `Guide-v169-es.mdlz`. Help and Welcome
 open a user-owned copy in
-`~/Library/Application Support/LeonardoMD/User Guides/v168/<language>/` through
+`~/Library/Application Support/LeonardoMD/User Guides/v169/<language>/` through
 normal document tabs in package mode. Ordinary package-opening preferences
 remain unchanged. Existing guide copies and practice answers are never overwritten.
+
+Guide v169 documents synchronization progress and speed in Leonardo and Little Leonardo.
+Guide v169 EN SHA-256: `4f882b94093f4fda681deedff635b8d1431f2b70d3b4ee3bd3771efb068444e4`
+and ES SHA-256: `3e4f7d1f9a55738fd655c5c3339d0242c5993f08f034af330136450690412d52`.
 
 Guide v168 adds unavailable Home items, retry and local relocation in both
 languages. It retains the project transfer, preview, rubric, mobile, Finder

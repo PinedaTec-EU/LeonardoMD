@@ -99,7 +99,9 @@ public actor SyncHelperHost {
         try await reload()
         switch command {
         case .status:
-            return try encode(SyncHelperStatus(enabled: lastSettings?.helperEnabled == true, sharing: sharing, error: failure, buildIdentity: buildIdentity))
+            let transferProgress = await SyncTransfers.shared.current
+            return try encode(SyncHelperStatus(enabled: lastSettings?.helperEnabled == true, sharing: sharing,
+                error: failure, buildIdentity: buildIdentity, transferProgress: transferProgress))
         case .reload:
             return try encode(SyncHelperStatus(enabled: lastSettings?.helperEnabled == true, sharing: sharing, error: failure, buildIdentity: buildIdentity))
         case .stopSharing:

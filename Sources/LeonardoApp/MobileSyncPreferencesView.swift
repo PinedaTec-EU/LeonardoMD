@@ -1,6 +1,7 @@
 import SwiftUI
 import CoreImage.CIFilterBuiltins
 import LeonardoSync
+import LeonardoSyncUI
 import LeonardoCore
 
 struct MobileSyncPreferencesView: View {
@@ -8,6 +9,7 @@ struct MobileSyncPreferencesView: View {
     @Bindable var controller: DesktopSyncController
     @State private var approving: PairingRequest?
     @State private var selectingContent = false
+    @State private var transferProgress: SyncTransferProgress?
     var body: some View {
         Form {
             Text(L10n.text("Choose saved content from this Mac for Little Leonardo and other computers. Connecting to another computer does not require sharing your own files."))
@@ -31,6 +33,10 @@ struct MobileSyncPreferencesView: View {
                 Text(L10n.text("Automatic")).tag("")
                 ForEach(controller.addresses, id: \.self) { Text($0).tag($0) }
             }
+            if controller.sharingAvailable, let transferProgress {
+                SyncTransferProgressView(spanish: LanguageSettings.shared.language == .spanish,
+                                         remoteProgress: transferProgress)
+            }
             sharedContent
             invitation
             pendingConnections
@@ -39,6 +45,17 @@ struct MobileSyncPreferencesView: View {
         }.formStyle(.grouped).toggleStyle(PremiumSwitchStyle()).disabled(controller.busy)
         .task {
             await controller.refreshPreferencesOnOpen()
+        }
+        .task(id: controller.sharingAvailable) {
+            transferProgress = nil
+            guard controller.sharingAvailable else { return }
+            while !Task.isCancelled {
+                let progress = await controller.helper.readTransferProgress()
+                guard !Task.isCancelled else { return }
+                transferProgress = progress
+                do { try await Task.sleep(for: .milliseconds(500)) }
+                catch { return }
+            }
         }
         .sheet(item: $controller.reviewing) { value in DesktopSourceReviewView(controller: controller, value: value) }
         .sheet(item: $approving) { request in PairingConsentView(controller: controller, request: request) }

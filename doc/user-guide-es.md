@@ -963,6 +963,8 @@ Si no se puede confirmar la parada segura, se aplaza la instalación en vez de t
 
 ## 15. Conectarme a otros equipos y copias sin conexión
 
+Durante las transferencias de catálogos y archivos, Little Leonardo muestra una barra en **Biblioteca** y en la vista previa del documento remoto. En el Mac, aparece en **Sincronización → Remoto**, en el explorador de archivos remotos o en la vista previa al descargar, y en **Sincronización → Compartir** al enviar contenido compartido. La barra sigue la transferencia activa. Muestra actividad si no se conoce el tamaño total y la velocidad medida cuando ya hay datos suficientes. El indicador desaparece al terminar la transferencia.
+
 ![Remoto en las preferencias de Sincronización](guide/es/assets/sync-connections-v130.png)
 
 Los botones ilustrados **Compartir** y **Remoto** cambian de vista. En **Remoto**, despliega un Mac para revisar sus proyectos y archivos nuevos, o abre su menú para cambiarle el nombre.

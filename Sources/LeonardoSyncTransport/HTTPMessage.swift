@@ -9,6 +9,11 @@ public struct HTTPRequest: Sendable {
     public let path: String
     public let headers: [String: String]
     public let body: Data
+
+    static func transfersSharedContent(_ path: String) -> Bool {
+        guard let endpoint = path.split(separator: "/").last else { return false }
+        return ["catalogue", "snapshot", "file"].contains(endpoint)
+    }
 }
 
 public struct HTTPResponse: Sendable {
