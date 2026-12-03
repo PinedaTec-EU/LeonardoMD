@@ -1,0 +1,128 @@
+[
+  {
+    "file": "01-notes.png",
+    "timestamp_from_original_file": "2026-11-29T12:16:26.223546+01:00",
+    "width": 1206,
+    "height": 2622,
+    "sha256": "09d6baa673897002e3895f8a10d96acd45a89d680dabbaf4f2609409ad45617c",
+    "locale": "es",
+    "source": "simctl io screenshot, physical viewport of iPhone 17 Pro simulator C23CDC88-AF9E-41B7-B168-7654DBF756C0; iOS 26.5"
+  },
+  {
+    "file": "02-reference.png",
+    "timestamp_from_original_file": "2026-11-29T12:17:01.596400+01:00",
+    "width": 1206,
+    "height": 2622,
+    "sha256": "39021acbc28f4ab65747b6a918b5396779aabee785c5b6023ae0da9155d6717c",
+    "locale": "es",
+    "source": "simctl io screenshot, physical viewport of iPhone 17 Pro simulator C23CDC88-AF9E-41B7-B168-7654DBF756C0; iOS 26.5"
+  },
+  {
+    "file": "03-project-offline.png",
+    "timestamp_from_original_file": "2026-11-29T12:17:18.240391+01:00",
+    "width": 1206,
+    "height": 2622,
+    "sha256": "178be9156adc6afbddcedcd4bd8ae0b99b210ec079f1690418e04f50effbbde2",
+    "locale": "es",
+    "source": "simctl io screenshot, physical viewport of iPhone 17 Pro simulator C23CDC88-AF9E-41B7-B168-7654DBF756C0; iOS 26.5"
+  },
+  {
+    "file": "04-folder-excluded.png",
+    "timestamp_from_original_file": "2026-11-29T12:17:24.437489+01:00",
+    "width": 1206,
+    "height": 2622,
+    "sha256": "47939ed7141fb688c8aac12d2bceb8c794d9544dd0f644a032ca5f537faa6f2a",
+    "locale": "es",
+    "source": "simctl io screenshot, physical viewport of iPhone 17 Pro simulator C23CDC88-AF9E-41B7-B168-7654DBF756C0; iOS 26.5"
+  },
+  {
+    "file": "05-file-exception.png",
+    "timestamp_from_original_file": "2026-11-29T12:17:54.102765+01:00",
+    "width": 1206,
+    "height": 2622,
+    "sha256": "d7b3d55f2f489e5f9bbd0c99522dfc749d7fafaa1704b135692ecfe7e7b8d5b9",
+    "locale": "es",
+    "source": "simctl io screenshot, physical viewport of iPhone 17 Pro simulator C23CDC88-AF9E-41B7-B168-7654DBF756C0; iOS 26.5"
+  },
+  {
+    "file": "06-folder-only.png",
+    "timestamp_from_original_file": "2026-11-29T12:18:12.212910+01:00",
+    "width": 1206,
+    "height": 2622,
+    "sha256": "ddcef6d06becd7337971f994ae2a808a67c5ee1930fc5b4080149ef193de15cb",
+    "locale": "es",
+    "source": "simctl io screenshot, physical viewport of iPhone 17 Pro simulator C23CDC88-AF9E-41B7-B168-7654DBF756C0; iOS 26.5"
+  },
+  {
+    "file": "07-offline-reader.png",
+    "timestamp_from_original_file": "2026-11-29T12:18:30.009027+01:00",
+    "width": 1206,
+    "height": 2622,
+    "sha256": "4ecf5331b514798d78c13215617efd0af564c1ecff8782f69de31a4faba43190",
+    "locale": "es",
+    "source": "simctl io screenshot, physical viewport of iPhone 17 Pro simulator C23CDC88-AF9E-41B7-B168-7654DBF756C0; iOS 26.5"
+  },
+  {
+    "file": "08-empty-en.png",
+    "timestamp_from_original_file": "2026-11-29T14:08:14.516083+01:00",
+    "width": 1206,
+    "height": 2622,
+    "sha256": "a1765dce26c42a0c2498a1d15191d43f9027b41817feb39f41ac96bf5fd04def",
+    "locale": "en",
+    "source": "simctl io screenshot, physical viewport of iPhone 17 Pro simulator C23CDC88-AF9E-41B7-B168-7654DBF756C0; iOS 26.5"
+  },
+  {
+    "file": "10-hidden-es.png",
+    "timestamp_from_original_file": "2026-11-29T14:09:29.220960+01:00",
+    "width": 1206,
+    "height": 2622,
+    "sha256": "8124a80cec534bc129bfdcdcd71a4ea7833da4d4712f558fe7f1eb3faee6aa92",
+    "locale": "es",
+    "source": "simctl io screenshot, physical viewport of iPhone 17 Pro simulator C23CDC88-AF9E-41B7-B168-7654DBF756C0; iOS 26.5"
+  },
+  {
+    "file": "11-empty-es.png",
+    "timestamp_from_original_file": "2026-11-29T14:09:34.706461+01:00",
+    "width": 1206,
+    "height": 2622,
+    "sha256": "ddd36d52f9a4a1df981588acfadfdf8cc7db0489fb45469415d69879381739fc",
+    "locale": "es",
+    "source": "simctl io screenshot, physical viewport of iPhone 17 Pro simulator C23CDC88-AF9E-41B7-B168-7654DBF756C0; iOS 26.5"
+  },
+  {
+    "file": "13-project-menu-en.png",
+    "timestamp_from_original_file": "2026-11-29T14:33:22.329564+01:00",
+    "width": 1206,
+    "height": 2622,
+    "sha256": "b6b440af17e231b809b694d1b132cffa3f105db64654b6c560b853fcc7a4c266",
+    "locale": "en",
+    "source": "simctl io screenshot on iPhone 17 Pro simulator C23CDC88-AF9E-41B7-B168-7654DBF756C0; iOS 26.5"
+  },
+  {
+    "file": "14-folder-menu-en.png",
+    "timestamp_from_original_file": "2026-11-29T14:33:30.795934+01:00",
+    "width": 1206,
+    "height": 2622,
+    "sha256": "97f91cf5d2738243baeec170f2ddc7cb2b856035cda33307861ced5572d30070",
+    "locale": "en",
+    "source": "simctl io screenshot on iPhone 17 Pro simulator C23CDC88-AF9E-41B7-B168-7654DBF756C0; iOS 26.5"
+  },
+  {
+    "file": "15-file-menu-en.png",
+    "timestamp_from_original_file": "2026-11-29T14:33:49.064099+01:00",
+    "width": 1206,
+    "height": 2622,
+    "sha256": "b4964b21ac5e18b185f641491cb11d51a6dba3d4d74123e243360a45fb908f4c",
+    "locale": "en",
+    "source": "simctl io screenshot on iPhone 17 Pro simulator C23CDC88-AF9E-41B7-B168-7654DBF756C0; iOS 26.5"
+  },
+  {
+    "file": "16-release-local-space-en.png",
+    "timestamp_from_original_file": "2026-11-29T14:57:20.242564+01:00",
+    "width": 1206,
+    "height": 2622,
+    "sha256": "5790435fab06a7c161c5f2986955e91dac75d429e5477082fbe0a014b7a414d1",
+    "locale": "en",
+    "source": "simctl io screenshot on iPhone 17 Pro simulator C23CDC88-AF9E-41B7-B168-7654DBF756C0; iOS 26.5"
+  }
+]

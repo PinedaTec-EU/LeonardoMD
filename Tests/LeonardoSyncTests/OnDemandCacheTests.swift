@@ -65,6 +65,27 @@ final class OnDemandCacheTests: XCTestCase {
         XCTAssertNil(removed)
     }
 
+    func testFolderRetentionIgnoresFileNamedOffline() async throws {
+        let (root, cache, descriptor, _) = try fixture()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let entry = RemoteFileEntry(file: CorpusFile(path: "docs/offline.md", content: Data()))
+        let catalogue = RemoteProjectCatalogue(files: [entry], directories: ["docs/archive"])
+        try await cache.update(id: descriptor.id, descriptor: descriptor, catalogue: catalogue)
+        try await cache.setRetained(id: descriptor.id, path: "", isFolder: true, keep: true)
+        try await cache.setRetained(id: descriptor.id, path: entry.path, isFolder: false, keep: false)
+        var project = try await cache.project(id: descriptor.id)
+        XCTAssertEqual(project?.keepsFolder("docs"), true)
+        XCTAssertEqual(project?.keeps(entry.path), false)
+
+        try await cache.setRetained(id: descriptor.id, path: "docs", isFolder: true, keep: false)
+        try await cache.setRetained(id: descriptor.id, path: entry.path, isFolder: false, keep: true)
+        project = try await cache.project(id: descriptor.id)
+        XCTAssertEqual(project?.keepsFolder(""), true)
+        XCTAssertEqual(project?.keepsFolder("docs"), false)
+        XCTAssertEqual(project?.keepsFolder("docs/archive"), false)
+        XCTAssertEqual(project?.keeps(entry.path), true)
+    }
+
     func testProjectRootRetentionAndReleasePreserveRetainedFiles() async throws {
         let (root, cache, descriptor, files) = try fixture(2)
         defer { try? FileManager.default.removeItem(at: root) }
