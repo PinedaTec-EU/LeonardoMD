@@ -99,6 +99,9 @@ public struct RemoteDocumentPreview: View {
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("remote-download-warning")
             }
+            if SyncTransfers.shared.current != nil {
+                SyncTransferProgressView(spanish: spanish).padding()
+            }
             content
         }.navigationTitle((entry.path as NSString).lastPathComponent)
         .toolbar { Button(source ? t("Show document", "Ver documento") : t("Show source", "Ver texto")) { source.toggle() } }
@@ -141,7 +144,9 @@ public struct RemoteDocumentPreview: View {
                     }
                 }
             } else if file != nil { Text(t("File downloaded", "Archivo descargado")) }
-            else if failure == nil { ProgressView(t("Downloading…", "Descargando…")) }
+            else if failure == nil && SyncTransfers.shared.current == nil {
+                ProgressView(t("Downloading…", "Descargando…"))
+            }
         }
     }
     private func load() async {

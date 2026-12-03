@@ -22,6 +22,7 @@ struct DesktopDownloadBrowser: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             header
+            if selected == nil { SyncTransferProgressView(spanish: spanish) }
             NavigationStack {
                 SyncCatalogueView(library: library, projectID: projectID, spanish: spanish,
                                   showNonDocumentFiles: showNonDocumentFiles, showsTable: true) { selected = $0 }

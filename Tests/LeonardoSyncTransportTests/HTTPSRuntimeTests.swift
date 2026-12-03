@@ -200,6 +200,70 @@ final class HTTPSRuntimeTests: XCTestCase {
         }
     }
 
+    func testPinnedHTTPSReportsUploadBytesBeforeTheServerReplies() async throws {
+        guard #available(macOS 15, *) else { throw XCTSkip("Fixture identity import requires memory-only Security import") }
+        let identity = try makeIdentity()
+        let sent = expectation(description: "Upload bytes reported before acknowledgement")
+        sent.assertForOverFulfill = false
+        let acknowledgement = AsyncStream<Void>.makeStream()
+        let server = LANHTTPSListener(identity: identity) { _ in
+            for await _ in acknowledgement.stream { break }
+            return HTTPResponse(status: 200)
+        }
+        let port = try await server.start(host: "127.0.0.1")
+        let client = try PinnedHTTPSClient(endpoint: URL(string: "https://127.0.0.1:\(port)")!,
+                                           certificateFingerprint: identity.certificateFingerprint)
+        let body = Data(repeating: 0x41, count: 20 * 1_024)
+        let task = Task {
+            try await client.request(method: "POST", path: "/v1/chunk", credential: nil, body: body,
+                uploadProgress: { bytes, _ in
+                    if bytes > 0 { sent.fulfill() }
+                })
+        }
+        await fulfillment(of: [sent], timeout: 5)
+        acknowledgement.continuation.finish()
+        do {
+            let response = try await task.value
+            XCTAssertEqual(response.status, 200)
+            await server.stop()
+        } catch {
+            await server.stop()
+            throw error
+        }
+    }
+
+    func testPopulatedAndPendingProposalReceiptsKeepTheirPinnedHTTPSContract() async throws {
+        guard #available(macOS 15, *) else { throw XCTSkip("Fixture identity import requires memory-only Security import") }
+        let identity = try makeIdentity()
+        let projectID = UUID(), deviceID = UUID(), proposalID = UUID()
+        let file = CorpusFile(path: "notes.md", content: Data(repeating: 0x41, count: 12 * 1_024))
+        let receipt = try DesktopPeerProposalReceipt(proposalID: proposalID, projectID: projectID,
+            accepted: CorpusSnapshot(revision: "accepted", files: [file]))
+        let encoded = try JSONEncoder().encode(receipt)
+        let server = LANHTTPSListener(identity: identity) { request in
+            request.path.hasSuffix("/\(proposalID.uuidString)/receipt")
+                ? HTTPResponse(status: 200, body: encoded) : HTTPResponse(status: 404)
+        }
+        let port = try await server.start(host: "127.0.0.1")
+        do {
+            let client = try DesktopPeerProposalClient(
+                endpoint: URL(string: "https://127.0.0.1:\(port)")!,
+                certificateFingerprint: identity.certificateFingerprint)
+            let selection = try CorpusSelection(folders: [""], documents: [])
+            let credential = String(repeating: "a", count: 64)
+            let received = try await client.receipt(proposalID: proposalID, projectID: projectID,
+                selection: selection, deviceID: deviceID, credential: credential)
+            XCTAssertEqual(received, receipt)
+            let pending = try await client.receipt(proposalID: UUID(), projectID: projectID,
+                selection: selection, deviceID: deviceID, credential: credential)
+            XCTAssertNil(pending)
+            await server.stop()
+        } catch {
+            await server.stop()
+            throw error
+        }
+    }
+
     func testPinnedHTTPSLargeResponseSurvivesConstrainedTCPWindow() async throws {
         guard #available(macOS 15, *) else { throw XCTSkip("Fixture identity import requires memory-only Security import") }
         let identity = try makeIdentity()
