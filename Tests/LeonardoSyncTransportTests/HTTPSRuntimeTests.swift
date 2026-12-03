@@ -200,6 +200,38 @@ final class HTTPSRuntimeTests: XCTestCase {
         }
     }
 
+    func testPinnedHTTPSReportsUploadBytesBeforeTheServerReplies() async throws {
+        guard #available(macOS 15, *) else { throw XCTSkip("Fixture identity import requires memory-only Security import") }
+        let identity = try makeIdentity()
+        let sent = expectation(description: "Upload bytes reported before acknowledgement")
+        sent.assertForOverFulfill = false
+        let acknowledgement = AsyncStream<Void>.makeStream()
+        let server = LANHTTPSListener(identity: identity) { _ in
+            for await _ in acknowledgement.stream { break }
+            return HTTPResponse(status: 200)
+        }
+        let port = try await server.start(host: "127.0.0.1")
+        let client = try PinnedHTTPSClient(endpoint: URL(string: "https://127.0.0.1:\(port)")!,
+                                           certificateFingerprint: identity.certificateFingerprint)
+        let body = Data(repeating: 0x41, count: 20 * 1_024)
+        let task = Task {
+            try await client.request(method: "POST", path: "/v1/chunk", credential: nil, body: body,
+                uploadProgress: { bytes, _ in
+                    if bytes > 0 { sent.fulfill() }
+                })
+        }
+        await fulfillment(of: [sent], timeout: 5)
+        acknowledgement.continuation.finish()
+        do {
+            let response = try await task.value
+            XCTAssertEqual(response.status, 200)
+            await server.stop()
+        } catch {
+            await server.stop()
+            throw error
+        }
+    }
+
     func testPopulatedAndPendingProposalReceiptsKeepTheirPinnedHTTPSContract() async throws {
         guard #available(macOS 15, *) else { throw XCTSkip("Fixture identity import requires memory-only Security import") }
         let identity = try makeIdentity()

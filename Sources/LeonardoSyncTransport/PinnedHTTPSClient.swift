@@ -25,6 +25,15 @@ public final class PinnedHTTPSClient: NSObject, URLSessionDelegate, URLSessionTa
     public func request(method: String, path: String, credential: String? = nil, body: Data? = nil,
                         supportsReadOnlyLeonardoFormats: Bool = false,
                         returnWithoutReadingBodyForStatuses: Set<Int> = []) async throws -> HTTPResponse {
+        try await request(method: method, path: path, credential: credential, body: body,
+                          supportsReadOnlyLeonardoFormats: supportsReadOnlyLeonardoFormats,
+                          returnWithoutReadingBodyForStatuses: returnWithoutReadingBodyForStatuses, uploadProgress: nil)
+    }
+
+    func request(method: String, path: String, credential: String?, body: Data?,
+                 supportsReadOnlyLeonardoFormats: Bool = false,
+                 returnWithoutReadingBodyForStatuses: Set<Int> = [],
+                 uploadProgress: (@Sendable (Int64, Int64) async -> Void)?) async throws -> HTTPResponse {
         guard ["GET", "POST"].contains(method), path.hasPrefix("/v1/"), !path.contains("?"), !path.contains("#"),
               !path.contains(".."), !path.contains("%"), (body?.count ?? 0) <= HTTPRequestParser.maximumBodyBytes else {
             throw TransportError.malformedRequest
@@ -55,8 +64,12 @@ public final class PinnedHTTPSClient: NSObject, URLSessionDelegate, URLSessionTa
         let reportsUpload = ["form-completion", "responses"].contains(endpointName)
         let upload = reportsUpload ? await SyncTransfers.shared.begin(isUpload: true, total: body.map { Int64($0.count) }) : nil
         let taskDelegate: any URLSessionTaskDelegate
-        if let upload {
-            taskDelegate = TransferUploadDelegate(client: self, transferID: upload)
+        if let uploadProgress {
+            taskDelegate = TransferUploadDelegate(client: self, report: uploadProgress)
+        } else if let upload {
+            taskDelegate = TransferUploadDelegate(client: self) { sent, expected in
+                await SyncTransfers.shared.record(upload, bytes: sent, total: expected > 0 ? expected : nil)
+            }
         } else {
             taskDelegate = self
         }
@@ -129,19 +142,16 @@ public final class PinnedHTTPSClient: NSObject, URLSessionDelegate, URLSessionTa
 
 private final class TransferUploadDelegate: NSObject, URLSessionTaskDelegate, Sendable {
     let client: PinnedHTTPSClient
-    let transferID: UUID
+    let report: @Sendable (Int64, Int64) async -> Void
 
-    init(client: PinnedHTTPSClient, transferID: UUID) {
+    init(client: PinnedHTTPSClient, report: @escaping @Sendable (Int64, Int64) async -> Void) {
         self.client = client
-        self.transferID = transferID
+        self.report = report
     }
 
     func urlSession(_ session: URLSession, task: URLSessionTask, didSendBodyData bytesSent: Int64,
                     totalBytesSent: Int64, totalBytesExpectedToSend: Int64) {
-        Task {
-            await SyncTransfers.shared.record(transferID, bytes: totalBytesSent,
-                total: totalBytesExpectedToSend > 0 ? totalBytesExpectedToSend : nil)
-        }
+        Task { await report(totalBytesSent, totalBytesExpectedToSend) }
     }
 
     func urlSession(_ session: URLSession, task: URLSessionTask, didReceive challenge: URLAuthenticationChallenge,

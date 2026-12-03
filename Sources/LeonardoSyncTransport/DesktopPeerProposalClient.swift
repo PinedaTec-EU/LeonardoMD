@@ -73,13 +73,27 @@ public struct DesktopPeerProposalClient: Sendable {
             try Task.checkCancellation()
             let end = min(bytes.count, offset + DesktopPeerUpload.maximumChunkBytes)
             let chunk = DesktopPeerUploadChunk(upload: upload, offset: offset, bytes: bytes.subdata(in: offset..<end))
+            let body = try encoder.encode(chunk)
+            let chunkOffset = Int64(offset)
+            let chunkBytes = Int64(end - offset)
+            let totalBytes = Int64(bytes.count)
             let response = try await client.request(method: "POST", path: base + "chunk", credential: credential,
-                body: encoder.encode(chunk))
+                body: body, uploadProgress: { sent, _ in
+                    let transferred = Self.proposalBytesSent(chunkOffset: chunkOffset, chunkBytes: chunkBytes,
+                        encodedBytes: Int64(body.count), sent: sent)
+                    await SyncTransfers.shared.record(transfer, bytes: transferred, total: totalBytes)
+                })
             let next = try progress(response, expectedStatus: 200, upload: upload)
             guard next.receivedBytes == end else { throw TransportError.unexpectedResponse }
             offset = next.receivedBytes
             await SyncTransfers.shared.record(transfer, bytes: Int64(offset), total: Int64(bytes.count))
         }
+    }
+
+    // URLSession reports the JSON request body. Scale that measured fraction to
+    // the proposal payload so resumed offsets and the total use the same units.
+    static func proposalBytesSent(chunkOffset: Int64, chunkBytes: Int64, encodedBytes: Int64, sent: Int64) -> Int64 {
+        chunkOffset + chunkBytes * min(max(0, sent), encodedBytes) / encodedBytes
     }
 
     private func progress(_ response: HTTPResponse, expectedStatus: Int, upload: DesktopPeerUpload) throws -> DesktopPeerUploadProgress {

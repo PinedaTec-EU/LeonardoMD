@@ -144,7 +144,9 @@ public struct RemoteDocumentPreview: View {
                     }
                 }
             } else if file != nil { Text(t("File downloaded", "Archivo descargado")) }
-            else if failure == nil { ProgressView(t("Downloading…", "Descargando…")) }
+            else if failure == nil && SyncTransfers.shared.current == nil {
+                ProgressView(t("Downloading…", "Descargando…"))
+            }
         }
     }
     private func load() async {
