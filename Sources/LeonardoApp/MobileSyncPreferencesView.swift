@@ -53,12 +53,9 @@ struct MobileSyncPreferencesView: View {
         .task(id: showsTransferProgress) {
             transferProgress = nil
             guard showsTransferProgress else { return }
-            while !Task.isCancelled {
-                let progress = await controller.helper.readTransferProgress()
+            await controller.helper.observeTransferProgress { progress in
                 guard !Task.isCancelled else { return }
                 transferProgress = progress
-                do { try await Task.sleep(for: .milliseconds(500)) }
-                catch { return }
             }
         }
         .sheet(item: $controller.reviewing) { value in DesktopSourceReviewView(controller: controller, value: value) }

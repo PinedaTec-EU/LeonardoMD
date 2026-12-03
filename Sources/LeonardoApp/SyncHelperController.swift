@@ -98,9 +98,9 @@ final class SyncHelperController {
     var showsApprovalAction: Bool { displayedState == .approvalRequired }
     var statusText: String { displayedState.diagnosticLabel }
 
-    func readTransferProgress() async -> SyncTransferProgress? {
-        guard online, supportsTransferProgress else { return nil }
-        return try? await client.transferProgress()
+    func observeTransferProgress(_ update: @escaping @MainActor @Sendable (SyncTransferProgress?) -> Void) async {
+        guard online, supportsTransferProgress else { return }
+        await client.observeTransferProgress(update)
     }
 
     func refresh() async {

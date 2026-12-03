@@ -5,11 +5,11 @@ import LeonardoSync
 public protocol SyncHelperControlAccess: Sendable {
     func status() async throws -> SyncHelperStatus
     func reload() async throws -> SyncHelperStatus
-    func transferProgress() async throws -> SyncTransferProgress?
+    func observeTransferProgress(_ update: @escaping @MainActor @Sendable (SyncTransferProgress?) -> Void) async
 }
 
 public extension SyncHelperControlAccess {
-    func transferProgress() async throws -> SyncTransferProgress? { nil }
+    func observeTransferProgress(_ update: @escaping @MainActor @Sendable (SyncTransferProgress?) -> Void) async {}
 }
 
 public struct SyncHelperClient: SyncHelperControlAccess, DesktopSyncRuntimeAccess {
@@ -17,16 +17,27 @@ public struct SyncHelperClient: SyncHelperControlAccess, DesktopSyncRuntimeAcces
     public init(bundleURL: URL = Bundle.main.bundleURL) { self.bundleURL = bundleURL }
 
     public func request<T: Decodable & Sendable>(_ command: SyncHelperCommand, as: T.Type = T.self) async throws -> T {
+        let connection = try openConnection()
+        defer { connection.invalidate() }
+        return try await Self.request(command, on: connection, as: T.self)
+    }
+
+    private func openConnection() throws -> NSXPCConnection {
         let executable = bundleURL.appendingPathComponent("Contents/MacOS/" + SyncHelperContract.executableName)
         let requirement = try SyncHelperSigning.requirement(for: executable, identifier: SyncHelperContract.serviceName, matching: bundleURL)
         let connection = NSXPCConnection(machServiceName: SyncHelperContract.serviceName)
         connection.remoteObjectInterface = NSXPCInterface(with: SyncHelperXPC.self)
         connection.setCodeSigningRequirement(requirement)
+        connection.resume()
+        return connection
+    }
+
+    private static func request<T: Decodable & Sendable>(_ command: SyncHelperCommand, on connection: NSXPCConnection,
+                                                         as: T.Type = T.self, timeout: TimeInterval = 30) async throws -> T {
         let pending = SyncHelperReply()
         connection.invalidationHandler = { pending.finish(.failure(SyncHelperFailure("Sync helper is offline."))) }
         connection.interruptionHandler = { pending.finish(.failure(SyncHelperFailure("Sync helper disconnected."))) }
-        connection.resume()
-        defer { connection.invalidate() }
+        defer { connection.invalidationHandler = nil; connection.interruptionHandler = nil }
         let request = try JSONEncoder().encode(command)
         let response: Data = try await withCheckedThrowingContinuation { continuation in
             pending.install(continuation)
@@ -45,7 +56,7 @@ public struct SyncHelperClient: SyncHelperControlAccess, DesktopSyncRuntimeAcces
                 if let data { pending.finish(.success(data)) }
                 else { pending.finish(.failure(SyncHelperFailure(error ?? "Sync helper request failed."))) }
             }
-            DispatchQueue.global().asyncAfter(deadline: .now() + 30) {
+            DispatchQueue.global().asyncAfter(deadline: .now() + timeout) {
                 pending.finish(.failure(SyncHelperFailure("Sync helper did not respond.")))
             }
         }
@@ -54,7 +65,11 @@ public struct SyncHelperClient: SyncHelperControlAccess, DesktopSyncRuntimeAcces
 
     public func status() async throws -> SyncHelperStatus { try await request(.status) }
     public func reload() async throws -> SyncHelperStatus { try await request(.reload) }
-    public func transferProgress() async throws -> SyncTransferProgress? { try await request(.transferProgress) }
+    public func observeTransferProgress(_ update: @escaping @MainActor @Sendable (SyncTransferProgress?) -> Void) async {
+        await SyncHelperTransferPolling.run(connect: openConnection, read: { connection in
+            try await Self.request(.transferProgress, on: connection, timeout: 2)
+        }, disconnect: { $0.invalidate() }, update: update)
+    }
     public func start(host: String, port: UInt16, projects: [SharedProjectSource], allowPrivateOverlay: Bool) async throws -> RunningDirectService {
         let status: SyncHelperStatus = try await request(.reload)
         guard let sharing = status.sharing else { throw DesktopRuntimeError.notRunning }

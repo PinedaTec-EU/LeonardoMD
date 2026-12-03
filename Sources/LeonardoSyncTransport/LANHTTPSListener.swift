@@ -124,7 +124,8 @@ public actor LANHTTPSListener: HTTPSListening {
             self.diagnostics[id]?.bodyBytes = response.body.count
             self.diagnostics[id]?.encodedBytes = encoded.count
             self.diagnostics[id]?.phase = .sending
-            if (200..<300).contains(response.status), HTTPRequest.transfersSharedContent(request.path) {
+            if HTTPResponse.reportsTransfer(path: request.path, status: response.status,
+                                            expectedBodyBytes: Int64(response.body.count)) {
                 try await Self.sendSharedContent(encoded, on: connection)
             } else {
                 try await Self.send(encoded, on: connection)
@@ -178,11 +179,7 @@ public actor LANHTTPSListener: HTTPSListening {
     }
 
     private static func sendSharedContent(_ response: Data, on connection: NWConnection) async throws {
-        let chunkSize = 128 * 1_024
-        guard response.count > chunkSize else {
-            try await send(response, on: connection)
-            return
-        }
+        let chunkSize = response.count <= 128 * 1_024 ? 4 * 1_024 : 128 * 1_024
         let total = Int64(response.count)
         let transfer = await SyncTransfers.shared.begin(isUpload: true, total: total)
         do {

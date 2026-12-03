@@ -52,7 +52,6 @@ public final class PinnedHTTPSClient: NSObject, URLSessionDelegate, URLSessionTa
         defer { session.invalidateAndCancel() }
         let operation = HTTPSFailureDiagnostics.Operation(path: path)
         let endpointName = url.lastPathComponent
-        let reportsDownload = HTTPRequest.transfersSharedContent(path)
         let reportsUpload = ["form-completion", "responses"].contains(endpointName)
         let upload = reportsUpload ? await SyncTransfers.shared.begin(isUpload: true, total: body.map { Int64($0.count) }) : nil
         let taskDelegate: any URLSessionTaskDelegate
@@ -77,23 +76,18 @@ public final class PinnedHTTPSClient: NSObject, URLSessionDelegate, URLSessionTa
         }
         guard response.expectedContentLength <= maximumResponseBytes else { throw TransportError.responseTooLarge }
         let expectedBodyBytes = response.expectedContentLength >= 0 ? response.expectedContentLength : nil
-        let download = reportsDownload && (200..<300).contains(response.statusCode)
-            ? await SyncTransfers.shared.begin(isUpload: false, total: expectedBodyBytes) : nil
+        let reportsDownload = HTTPResponse.reportsTransfer(path: path, status: response.statusCode,
+                                                           expectedBodyBytes: expectedBodyBytes)
+        let download = reportsDownload ? await SyncTransfers.shared.begin(isUpload: false, total: expectedBodyBytes) : nil
 
         var data = Data()
-        var nextSample = 1
-        var lastSampleTime = 0.0
+        var progressSampler = HTTPSDownloadProgressSampler()
         do {
             for try await byte in bytes {
                 guard data.count < maximumResponseBytes else { throw TransportError.responseTooLarge }
                 data.append(byte)
-                if let download, data.count == nextSample {
-                    nextSample += 16 * 1_024
-                    let now = ProcessInfo.processInfo.systemUptime
-                    if now - lastSampleTime >= 0.25 {
-                        lastSampleTime = now
-                        await SyncTransfers.shared.record(download, bytes: Int64(data.count), total: expectedBodyBytes)
-                    }
+                if let download, progressSampler.shouldSample(bytes: data.count) {
+                    await SyncTransfers.shared.record(download, bytes: Int64(data.count), total: expectedBodyBytes)
                 }
             }
         } catch {

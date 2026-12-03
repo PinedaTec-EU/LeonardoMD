@@ -10,16 +10,18 @@ public struct HTTPRequest: Sendable {
     public let headers: [String: String]
     public let body: Data
 
-    static func transfersSharedContent(_ path: String) -> Bool {
-        guard let endpoint = path.split(separator: "/").last else { return false }
-        return ["catalogue", "snapshot", "file"].contains(endpoint)
-    }
 }
 
 public struct HTTPResponse: Sendable {
     public let status: Int
     public let body: Data
     public init(status: Int, body: Data = Data()) { self.status = status; self.body = body }
+
+    static func reportsTransfer(path: String, status: Int, expectedBodyBytes: Int64?) -> Bool {
+        guard (200..<300).contains(status), expectedBodyBytes != 0,
+              let endpoint = path.split(separator: "/").last else { return false }
+        return ["catalogue", "snapshot", "file", "receipt"].contains(endpoint)
+    }
 
     func encoded() -> Data {
         let reason = [200: "OK", 202: "Accepted", 400: "Bad Request", 401: "Unauthorized",
