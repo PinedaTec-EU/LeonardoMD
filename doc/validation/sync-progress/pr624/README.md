@@ -14,3 +14,13 @@ The review images are crops of the native captures to omit existing project name
 Help opened `Guide-v171-en.mdlz` through the packaged Mac app. Its personal copy SHA-256 matched the bundled resource. Both guide packages passed deterministic packaging tests. A separate live Spanish Help-menu check was not performed.
 
 The task-owned macOS app (PID 12201), helper (PID 12216), iOS app (PID 10339, `eu.pinedatec.LittleLeonardo`) and simulator (D47189EA-6EDE-4066-99E0-B56BA4993025) stopped. The synthetic device was revoked and its project removed. All original sync preferences, including the three shared projects, matched their pre-test state. The installed Leonardo 0.5.2512 was restored to the original project and its installed sync helper was verified listening again (PID 21077).
+
+## Corrective validation
+
+The corrective product source `e5c9fbfef99fd481e3d9a5f53ef34df092600272` built for macOS and iOS. The focused suites passed for rate sampling on small responses, receipt classification, populated and pending receipts over pinned HTTPS, concurrent and interrupted HTTPS, progress teardown and idle XPC connection reuse.
+
+[Little Leonardo slow transfer](ios-slow-small.png) ([capture metadata](ios-slow-small.json)) shows the unchanged Library bar and 4 KB/s while transferring a 12,490-byte synthetic Markdown file. The signed iOS candidate used a fresh iPhone 17 Pro simulator and the production HTTPS transport in the isolated on-demand fixture. A TLS-opaque relay applied a 4 KiB/s limit. The fixture recorded two fetches for the sample and no snapshot download. The indicator cleared and the Library showed all six files available offline after retrying the deliberately delayed fixture response.
+
+The Mac Share capture above demonstrates the unchanged presentation on a prior candidate. The December change uses one signing-checked XPC connection for successive polls. The focused test verifies reuse and closure on task cancellation. The paired Mac visual check was not repeated for the corrective source because the workstation was locked.
+
+The corrective Little Leonardo process (PID 33711) exited and its simulator (9B35D1E1-EFAB-49FB-A1CE-08877188FD06) shut down. The isolated fixture and relay stopped. The installed Mac app and helper remained running against their existing configuration during this round.
