@@ -9,6 +9,40 @@ final class OnDemandCacheTests: XCTestCase {
         return (root, OnDemandCache(root: root), descriptor, files)
     }
 
+    @MainActor
+    func testLocalExclusionInheritsAndPersistsWithoutRemovingExplicitException() async throws {
+        let (root, cache, descriptor, files) = try fixture()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let entries = files.map(RemoteFileEntry.init)
+        try await cache.update(id: descriptor.id, descriptor: descriptor, catalogue: RemoteProjectCatalogue(files: entries))
+        for (entry, file) in zip(entries, files) {
+            try await cache.store(id: descriptor.id, entry: entry, file: file)
+        }
+
+        try await cache.setLocalSyncPolicies(id: descriptor.id, changes: [
+            .init(path: "docs", isFolder: true, policy: .excluded),
+            .init(path: entries[1].path, isFolder: false, policy: .offline)
+        ])
+        let restored = OnDemandCache(root: root)
+        let storedProject = try await restored.project(id: descriptor.id)
+        let project = try XCTUnwrap(storedProject)
+        XCTAssertEqual(project.catalogue.files, entries)
+        XCTAssertEqual(project.effectivePolicy(entries[0].path), .excluded)
+        XCTAssertNil(project.downloads[entries[0].path])
+        XCTAssertTrue(project.isAvailableOffline(entries[1]))
+        do {
+            try await restored.store(id: descriptor.id, entry: entries[0], file: files[0])
+            XCTFail("An excluded file must not be stored by a late transfer.")
+        } catch LocalSyncPolicyError.excluded {}
+
+        try await restored.setLocalSyncPolicies(id: descriptor.id, changes: [
+            .init(path: entries[1].path, isFolder: false, policy: .inherit)
+        ])
+        let inherited = try await restored.project(id: descriptor.id)
+        XCTAssertEqual(inherited?.effectivePolicy(entries[1].path), .excluded)
+        XCTAssertNil(inherited?.downloads[entries[1].path])
+    }
+
     func testThousandFileIndexDoesNotStoreContent() async throws {
         let (root, cache, descriptor, files) = try fixture(1_000)
         defer { try? FileManager.default.removeItem(at: root) }

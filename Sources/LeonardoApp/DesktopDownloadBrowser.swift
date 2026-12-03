@@ -23,15 +23,22 @@ struct DesktopDownloadBrowser: View {
         VStack(alignment: .leading, spacing: 16) {
             header
             NavigationStack {
-                SyncCatalogueView(library: library, projectID: projectID, spanish: spanish,
-                                  showNonDocumentFiles: showNonDocumentFiles, showsTable: true) { selected = $0 }
+                Group {
+                    if let project = library.projects.first(where: { $0.id == projectID }) {
+                        DesktopLocalSyncInspector(project: project, library: library,
+                                                  showNonDocumentFiles: showNonDocumentFiles,
+                                                  open: { selected = $0 }, close: { dismiss() })
+                    } else {
+                        Text(L10n.text("Project unavailable"))
+                    }
+                }
                     .navigationDestination(item: $selected) { entry in
                         RemoteDocumentPreview(library: library, projectID: projectID, entry: entry, spanish: spanish)
                     }
             }
         }
         .padding(24)
-        .frame(width: selected == nil ? 530 : 720, height: selected == nil ? 330 : 520)
+        .frame(width: 780, height: 490)
     }
 
     private var header: some View {
@@ -42,9 +49,11 @@ struct DesktopDownloadBrowser: View {
                     .accessibilityAddTraits(.isHeader)
             }
             Spacer()
-            Button(L10n.text("Done")) { dismiss() }
-                .buttonStyle(PremiumButtonStyle())
-                .keyboardShortcut(.cancelAction)
+            if selected != nil || !library.projects.contains(where: { $0.id == projectID }) {
+                Button(L10n.text("Done")) { dismiss() }
+                    .buttonStyle(PremiumButtonStyle())
+                    .keyboardShortcut(.cancelAction)
+            }
         }
     }
 }

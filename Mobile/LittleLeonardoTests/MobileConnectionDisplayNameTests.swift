@@ -187,6 +187,10 @@ private actor ReloadGateDownloadCache: RemoteDownloadCache {
         try await cache.store(id: id, entry: entry, file: file)
     }
 
+    func setLocalSyncPolicies(id: UUID, changes: [LocalSyncPolicyChange]) async throws {
+        try await cache.setLocalSyncPolicies(id: id, changes: changes)
+    }
+
     func setRetained(id: UUID, path: String, isFolder: Bool, keep: Bool) async throws {
         try await cache.setRetained(id: id, path: path, isFolder: isFolder, keep: keep)
     }

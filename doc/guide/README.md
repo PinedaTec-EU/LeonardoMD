@@ -1,10 +1,12 @@
 # Bundled user guide
 
-The macOS app ships `Guide-v172-en.mdlz` and `Guide-v172-es.mdlz`. Help and Welcome
+The macOS app ships `Guide-v175-en.mdlz` and `Guide-v175-es.mdlz`. Help and Welcome
 open a user-owned copy in
-`~/Library/Application Support/LeonardoMD/User Guides/v172/<language>/` through
+`~/Library/Application Support/LeonardoMD/User Guides/v175/<language>/` through
 normal document tabs in package mode. Ordinary package-opening preferences
 remain unchanged. Existing guide copies and practice answers are never overwritten.
+
+Guide v175 documents selective synchronization and inherited exceptions on the receiving Mac.
 
 Guide v172 adds Little Leonardo folder navigation and offline choices.
 
