@@ -43,6 +43,35 @@ final class OnDemandCacheTests: XCTestCase {
         XCTAssertNil(inherited?.downloads[entries[1].path])
     }
 
+    @MainActor
+    func testExcludedFileDoesNotFetchUntilLocalExceptionIsApplied() async throws {
+        let (root, cache, descriptor, files) = try fixture(1)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let library = DownloadLibrary(cache: cache)
+        let file = files[0]
+        let entry = RemoteFileEntry(file: file)
+        try await library.update(id: descriptor.id, descriptor: descriptor, catalogue: .init(files: [entry]))
+        var requests = 0
+        library.fetch = { _, _ in
+            requests += 1
+            return file
+        }
+        try await library.setLocalSyncPolicies(id: descriptor.id, changes: [
+            .init(path: "docs", isFolder: true, policy: .excluded)
+        ])
+        do {
+            _ = try await library.open(id: descriptor.id, path: file.path)
+            XCTFail("Opening an excluded remote file must not start a download.")
+        } catch LocalSyncPolicyError.excluded {}
+        XCTAssertEqual(requests, 0)
+        try await library.setLocalSyncPolicies(id: descriptor.id, changes: [
+            .init(path: file.path, isFolder: false, policy: .onDemand)
+        ])
+        let result = try await library.open(id: descriptor.id, path: file.path)
+        XCTAssertEqual(result, file)
+        XCTAssertEqual(requests, 1)
+    }
+
     func testThousandFileIndexDoesNotStoreContent() async throws {
         let (root, cache, descriptor, files) = try fixture(1_000)
         defer { try? FileManager.default.removeItem(at: root) }

@@ -14,18 +14,21 @@ struct DesktopLocalSyncInspector: View {
     let project: CachedRemoteProject
     let library: DownloadLibrary
     let showNonDocumentFiles: Bool
+    let initialPath: String?
     let open: (RemoteFileEntry) -> Void
     let close: () -> Void
+    @Environment(\.leonardoAccent) private var accent
     @State private var selected = Item.root
     @State private var expanded: Set<Item> = [.root]
     @State private var edits: [Item: LocalSyncPolicy] = [:]
     @State private var applying = false
     @State private var failure: String?
+    @State private var includesAllFiles = false
 
     private var folders: [Item] { project.catalogue.folders.map { Item(path: $0, isFolder: true) } }
     private var files: [Item] {
         project.catalogue.files.filter {
-            LeonardoProjectFileVisibility.shouldShowFile(at: $0.path, showNonDocumentFiles: showNonDocumentFiles, on: .macOS)
+            LeonardoProjectFileVisibility.shouldShowFile(at: $0.path, showNonDocumentFiles: showNonDocumentFiles || includesAllFiles, on: .macOS)
         }.map { Item(path: $0.path, isFolder: false) }
     }
     private var choice: Binding<LocalSyncPolicy> {
@@ -56,12 +59,18 @@ struct DesktopLocalSyncInspector: View {
                 Button(L10n.text(edits.isEmpty ? "Done" : "Cancel"), action: close)
                     .keyboardShortcut(.cancelAction)
                 Button(L10n.text("Apply")) { Task { await apply() } }
+                    .buttonStyle(PremiumButtonStyle(prominent: true))
                     .keyboardShortcut(.defaultAction)
                     .disabled(edits.isEmpty)
             }
             .buttonStyle(PremiumButtonStyle())
         }
         .disabled(applying)
+        .onAppear {
+            guard let initialPath, let item = files.first(where: { $0.path == initialPath }) else { return }
+            selected = item
+            expanded.formUnion(folders.filter { initialPath.hasPrefix($0.path + "/") })
+        }
         .onChange(of: project.catalogue) { _, _ in
             let current = Set(folders + files + [.root])
             edits = edits.filter { current.contains($0.key) }
@@ -72,15 +81,21 @@ struct DesktopLocalSyncInspector: View {
 
     private var tree: some View {
         let children = Dictionary(grouping: folders + files, by: \.parent)
-        return ScrollView {
-            LazyVStack(spacing: 0) {
-                row(.root, depth: 0)
-                if expanded.contains(.root) {
-                    rows(parent: "", depth: 1, children: children)
+        return VStack(alignment: .leading, spacing: 8) {
+            ScrollView {
+                LazyVStack(spacing: 0) {
+                    row(.root, depth: 0)
+                    if expanded.contains(.root) {
+                        rows(parent: "", depth: 1, children: children)
+                    }
                 }
             }
+            .background(.quaternary.opacity(0.15), in: .rect(cornerRadius: 8))
+            if !showNonDocumentFiles && files.count != project.catalogue.files.count && !includesAllFiles {
+                Button(L10n.text("Show non-document files")) { includesAllFiles = true }
+                    .controlSize(.small)
+            }
         }
-        .background(.quaternary.opacity(0.15), in: .rect(cornerRadius: 8))
         .frame(maxWidth: .infinity)
     }
 
@@ -124,7 +139,7 @@ struct DesktopLocalSyncInspector: View {
         }
         .padding(.leading, CGFloat(depth) * 12 + 6)
         .padding(.trailing, 6)
-        .background(selected == item ? Color.accentColor.opacity(0.15) : .clear, in: .rect(cornerRadius: 5))
+        .background(selected == item ? accent.opacity(0.15) : .clear, in: .rect(cornerRadius: 5))
     }
 
     private func availability(_ item: Item) -> String {
@@ -137,6 +152,10 @@ struct DesktopLocalSyncInspector: View {
             if available > 0 { return "\(available)/\(entries.count) " + L10n.text("Available offline") }
             if excluded > 0 { return L10n.text("Some items excluded") }
         } else if let file = project.catalogue.files.first(where: { $0.path == item.path }) {
+            let key = DownloadLibrary.key(id: project.id, path: file.path)
+            if project.effectivePolicy(file.path) == .excluded { return L10n.text("Excluded on this Mac") }
+            if library.downloading.contains(key) { return L10n.text("Downloading") }
+            if library.failures[key] != nil { return L10n.text("Download failed") }
             if project.isAvailableOffline(file) { return L10n.text("Available offline") }
             if project.keeps(file.path) { return L10n.text("Offline pending") }
             if project.isDownloaded(file) { return L10n.text("Cached") }

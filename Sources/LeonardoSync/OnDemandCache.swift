@@ -49,15 +49,18 @@ public struct CachedRemoteProject: Codable, Equatable, Sendable, Identifiable {
     }
 
     public func effectivePolicy(_ path: String, isFolder: Bool = false) -> LocalSyncPolicy {
+        resolvedPolicy(path, isFolder: isFolder) ?? .onDemand
+    }
+
+    private func resolvedPolicy(_ path: String, isFolder: Bool) -> LocalSyncPolicy? {
         retention.filter { rule in
             (rule.path == path && rule.isFolder == isFolder) || (rule.isFolder && rule.contains(path))
-        }.max { $0.path.count < $1.path.count }?.policy ?? .onDemand
+        }.max { $0.path.count < $1.path.count }?.policy
     }
 
     public func keeps(_ path: String) -> Bool {
-        let policy = effectivePolicy(path)
-        guard policy != .excluded else { return false }
-        return policy == .offline || dependencies.contains {
+        if let policy = resolvedPolicy(path, isFolder: false) { return policy == .offline }
+        return dependencies.contains {
             effectivePolicy($0.key) == .offline && $0.value.contains(path)
         }
     }
@@ -216,10 +219,10 @@ public actor OnDemandCache: RemoteDownloadCache {
     public func read(id: UUID, entry: RemoteFileEntry, allowStale: Bool = false) throws -> CorpusFile? {
         var next = try load()
         guard let index = next.projects.firstIndex(where: { $0.id == id }),
-              next.projects[index].catalogue.files.contains(entry),
-              !(try loadDeniedPathState().paths[id, default: []].contains(entry.path)),
+              next.projects[index].catalogue.files.contains(entry) else { return nil }
+        guard next.projects[index].effectivePolicy(entry.path) != .excluded else { throw LocalSyncPolicyError.excluded }
+        guard !(try loadDeniedPathState().paths[id, default: []].contains(entry.path)),
               !(next.projects[index].deniedPaths ?? []).contains(entry.path),
-              next.projects[index].effectivePolicy(entry.path) != .excluded,
               let record = next.projects[index].downloads[entry.path],
               next.projects[index].isDownloaded(entry) || allowStale else { return nil }
         let url = try blob(id: id, revision: record.revision)
