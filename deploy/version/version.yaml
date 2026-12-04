@@ -1511,9 +1511,19 @@
       "pr": 630,
       "summary": "Edit folders and documents in an existing share, set folders or the project to read-only, and clear withdrawn downloads on linked devices when access is refreshed.",
       "to_version": "0.5.2543"
+    },
+    {
+      "delta": {
+        "build": 7
+      },
+      "from_version": "0.5.2543",
+      "merge_sha": "a5cc641ca1221f48373094fc385fa46af105d9f9",
+      "pr": 632,
+      "summary": "Choose which shared files and folders LeonardoMD downloads on this Mac, with inherited settings and per-item exceptions.",
+      "to_version": "0.5.2550"
     }
   ],
-  "current_version": "0.5.2543",
+  "current_version": "0.5.2550",
   "initial_version": "0.1.56",
   "schema_version": 1,
   "segments": [
