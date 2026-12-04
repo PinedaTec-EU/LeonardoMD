@@ -68,15 +68,8 @@ struct DesktopLocalSyncInspector: View {
     }
 
     private func availability(_ item: Item) -> String {
-        if item.isFolder {
-            let prefix = item.path.isEmpty ? "" : item.path + "/"
-            let entries = project.catalogue.files.filter { $0.path.hasPrefix(prefix) }
-            let available = entries.filter(project.isAvailableOffline).count
-            let excluded = entries.filter { project.effectivePolicy($0.path) == .excluded }.count
-            if !entries.isEmpty && excluded == entries.count { return L10n.text("Excluded on this Mac") }
-            if available > 0 { return "\(available)/\(entries.count) " + L10n.text("Available offline") }
-            if excluded > 0 { return L10n.text("Some items excluded") }
-        } else if let file = project.catalogue.files.first(where: { $0.path == item.path }) {
+        if item.isFolder { return Self.folderAvailability(item.path, project: project) }
+        if let file = project.catalogue.files.first(where: { $0.path == item.path }) {
             let key = DownloadLibrary.key(id: project.id, path: file.path)
             if project.effectivePolicy(file.path) == .excluded { return L10n.text("Excluded on this Mac") }
             if library.downloading.contains(key) { return L10n.text("Downloading") }
@@ -91,6 +84,24 @@ struct DesktopLocalSyncInspector: View {
         case .excluded: return L10n.text("Excluded on this Mac")
         default: return L10n.text("On demand")
         }
+    }
+
+    static func folderAvailability(_ path: String, project: CachedRemoteProject) -> String {
+        let prefix = path.isEmpty ? "" : path + "/"
+        let entries = project.catalogue.files.filter { $0.path.hasPrefix(prefix) }
+        if entries.isEmpty {
+            switch project.effectivePolicy(path, isFolder: true) {
+            case .excluded: return L10n.text("Excluded on this Mac")
+            case .offline: return L10n.text("Offline pending")
+            default: return L10n.text("On demand")
+            }
+        }
+        let excluded = entries.filter { project.effectivePolicy($0.path) == .excluded }.count
+        if excluded == entries.count { return L10n.text("Excluded on this Mac") }
+        if excluded > 0 { return L10n.text("Some items excluded") }
+        let available = entries.filter(project.isAvailableOffline).count
+        if available > 0 { return "\(available)/\(entries.count) " + L10n.text("Available offline") }
+        return L10n.text(entries.contains { project.keeps($0.path) } ? "Offline pending" : "On demand")
     }
 
     private var inspector: some View {
