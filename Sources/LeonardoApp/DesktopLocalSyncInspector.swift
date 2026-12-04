@@ -3,13 +3,7 @@ import LeonardoCore
 import LeonardoSync
 
 struct DesktopLocalSyncInspector: View {
-    private struct Item: Hashable {
-        let path: String
-        let isFolder: Bool
-        var name: String { (path as NSString).lastPathComponent }
-        var parent: String { (path as NSString).deletingLastPathComponent }
-        static let root = Item(path: "", isFolder: true)
-    }
+    private typealias Item = ProjectPolicyItem
 
     let project: CachedRemoteProject
     let library: DownloadLibrary
@@ -17,9 +11,7 @@ struct DesktopLocalSyncInspector: View {
     let initialPath: String?
     let open: (RemoteFileEntry) -> Void
     let close: () -> Void
-    @Environment(\.leonardoAccent) private var accent
     @State private var selected = Item.root
-    @State private var expanded: Set<Item> = [.root]
     @State private var edits: [Item: LocalSyncPolicy] = [:]
     @State private var applying = false
     @State private var failure: String?
@@ -40,16 +32,14 @@ struct DesktopLocalSyncInspector: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text(L10n.text("Name")).frame(maxWidth: .infinity, alignment: .leading)
-                Text(L10n.text("Availability")).frame(width: 158, alignment: .leading)
-                Spacer().frame(width: 238)
-            }
-            .font(.subheadline.weight(.semibold))
-            HStack(alignment: .top, spacing: 16) {
-                tree
-                Divider()
-                inspector.frame(width: 205, alignment: .leading)
+            ProjectPolicyBrowser(projectName: project.descriptor.name, columnTitle: L10n.text("Availability"),
+                                 items: folders + files, selected: $selected, status: availability) {
+                inspector
+            } treeAccessory: {
+                if !showNonDocumentFiles && files.count != project.catalogue.files.count && !includesAllFiles {
+                    Button(L10n.text("Show non-document files")) { includesAllFiles = true }
+                        .controlSize(.small)
+                }
             }
             Divider()
             HStack {
@@ -69,77 +59,12 @@ struct DesktopLocalSyncInspector: View {
         .onAppear {
             guard let initialPath, let item = files.first(where: { $0.path == initialPath }) else { return }
             selected = item
-            expanded.formUnion(folders.filter { initialPath.hasPrefix($0.path + "/") })
         }
         .onChange(of: project.catalogue) { _, _ in
             let current = Set(folders + files + [.root])
             edits = edits.filter { current.contains($0.key) }
-            expanded.formIntersection(current)
             if !current.contains(selected) { selected = .root }
         }
-    }
-
-    private var tree: some View {
-        let children = Dictionary(grouping: folders + files, by: \.parent)
-        return VStack(alignment: .leading, spacing: 8) {
-            ScrollView {
-                LazyVStack(spacing: 0) {
-                    row(.root, depth: 0)
-                    if expanded.contains(.root) {
-                        rows(parent: "", depth: 1, children: children)
-                    }
-                }
-            }
-            .background(.quaternary.opacity(0.15), in: .rect(cornerRadius: 8))
-            if !showNonDocumentFiles && files.count != project.catalogue.files.count && !includesAllFiles {
-                Button(L10n.text("Show non-document files")) { includesAllFiles = true }
-                    .controlSize(.small)
-            }
-        }
-        .frame(maxWidth: .infinity)
-    }
-
-    private func rows(parent: String, depth: Int, children: [String: [Item]]) -> AnyView {
-        AnyView(ForEach(children[parent] ?? [], id: \.self) { item in
-            row(item, depth: depth)
-            if item.isFolder && expanded.contains(item) {
-                rows(parent: item.path, depth: depth + 1, children: children)
-            }
-        })
-    }
-
-    private func row(_ item: Item, depth: Int) -> some View {
-        HStack(spacing: 6) {
-            if item.isFolder {
-                Button {
-                    if expanded.remove(item) == nil { expanded.insert(item) }
-                } label: {
-                    Image(systemName: expanded.contains(item) ? "chevron.down" : "chevron.right")
-                        .frame(width: 16)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(L10n.text(expanded.contains(item) ? "Collapse folder" : "Expand folder"))
-            } else {
-                Spacer().frame(width: 16)
-            }
-            Button { selected = item } label: {
-                HStack {
-                    Label(item == .root ? project.descriptor.name : item.name,
-                          systemImage: item.isFolder ? "folder" : "doc")
-                        .lineLimit(1).truncationMode(.middle)
-                    Spacer()
-                    Text(availability(item)).font(.caption).foregroundStyle(.secondary)
-                        .frame(width: 158, alignment: .leading)
-                }
-                .frame(minHeight: 30)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityAddTraits(selected == item ? .isSelected : [])
-        }
-        .padding(.leading, CGFloat(depth) * 12 + 6)
-        .padding(.trailing, 6)
-        .background(selected == item ? accent.opacity(0.15) : .clear, in: .rect(cornerRadius: 5))
     }
 
     private func availability(_ item: Item) -> String {
@@ -170,13 +95,6 @@ struct DesktopLocalSyncInspector: View {
 
     private var inspector: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Label(selected == .root ? project.descriptor.name : selected.name,
-                  systemImage: selected.isFolder ? "folder" : "doc")
-                .font(.headline)
-            if !selected.parent.isEmpty {
-                Text(selected.parent).font(.caption).foregroundStyle(.secondary)
-            }
-            Divider()
             Text(L10n.text("Sync on this Mac")).font(.headline)
             Picker(L10n.text("Sync on this Mac"), selection: choice) {
                 ForEach(LocalSyncPolicy.allCases, id: \.self) { policy in
