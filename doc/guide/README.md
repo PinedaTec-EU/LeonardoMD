@@ -1,10 +1,12 @@
 # Bundled user guide
 
-The macOS app ships `Guide-v176-en.mdlz` and `Guide-v176-es.mdlz`. Help and Welcome
+The macOS app ships `Guide-v177-en.mdlz` and `Guide-v177-es.mdlz`. Help and Welcome
 open a user-owned copy in
-`~/Library/Application Support/LeonardoMD/User Guides/v176/<language>/` through
+`~/Library/Application Support/LeonardoMD/User Guides/v177/<language>/` through
 normal document tabs in package mode. Ordinary package-opening preferences
 remain unchanged. Existing guide copies and practice answers are never overwritten.
+
+Guide v177 combines the permissions editor and the receiving-Mac synchronization inspector in both languages.
 
 Guide v176 documents the host sharing tree and permissions inspector.
 

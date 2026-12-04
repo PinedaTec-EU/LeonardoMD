@@ -46,7 +46,19 @@ public struct SyncCacheSettingsView: View {
                               systemImage: rule.isFolder ? "folder" : "doc")
                         Spacer()
                         Button(t("Stop keeping offline", "Dejar de mantener sin conexión")) {
-                            Task { await library.retain(id: project.id, path: rule.path, isFolder: rule.isFolder, keep: false) }
+                            Task {
+                                #if os(macOS)
+                                do {
+                                    try await library.setLocalSyncPolicies(id: project.id, changes: [
+                                        .init(path: rule.path, isFolder: rule.isFolder, policy: .onDemand)
+                                    ])
+                                } catch {
+                                    library.error = error.localizedDescription
+                                }
+                                #else
+                                await library.retain(id: project.id, path: rule.path, isFolder: rule.isFolder, keep: false)
+                                #endif
+                            }
                         }
                     }
                 }

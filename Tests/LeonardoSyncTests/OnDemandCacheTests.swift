@@ -9,6 +9,69 @@ final class OnDemandCacheTests: XCTestCase {
         return (root, OnDemandCache(root: root), descriptor, files)
     }
 
+    @MainActor
+    func testLocalExclusionInheritsAndPersistsWithoutRemovingExplicitException() async throws {
+        let (root, cache, descriptor, files) = try fixture()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let entries = files.map(RemoteFileEntry.init)
+        try await cache.update(id: descriptor.id, descriptor: descriptor, catalogue: RemoteProjectCatalogue(files: entries))
+        for (entry, file) in zip(entries, files) {
+            try await cache.store(id: descriptor.id, entry: entry, file: file)
+        }
+
+        try await cache.setLocalSyncPolicies(id: descriptor.id, changes: [
+            .init(path: "docs", isFolder: true, policy: .excluded),
+            .init(path: entries[1].path, isFolder: false, policy: .offline)
+        ])
+        let restored = OnDemandCache(root: root)
+        let storedProject = try await restored.project(id: descriptor.id)
+        let project = try XCTUnwrap(storedProject)
+        XCTAssertEqual(project.catalogue.files, entries)
+        XCTAssertEqual(project.effectivePolicy(entries[0].path), .excluded)
+        XCTAssertNil(project.downloads[entries[0].path])
+        XCTAssertTrue(project.isAvailableOffline(entries[1]))
+        do {
+            try await restored.store(id: descriptor.id, entry: entries[0], file: files[0])
+            XCTFail("An excluded file must not be stored by a late transfer.")
+        } catch LocalSyncPolicyError.excluded {}
+
+        try await restored.setLocalSyncPolicies(id: descriptor.id, changes: [
+            .init(path: entries[1].path, isFolder: false, policy: .inherit)
+        ])
+        let inherited = try await restored.project(id: descriptor.id)
+        XCTAssertEqual(inherited?.effectivePolicy(entries[1].path), .excluded)
+        XCTAssertNil(inherited?.downloads[entries[1].path])
+    }
+
+    @MainActor
+    func testExcludedFileDoesNotFetchUntilLocalExceptionIsApplied() async throws {
+        let (root, cache, descriptor, files) = try fixture(1)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let library = DownloadLibrary(cache: cache)
+        let file = files[0]
+        let entry = RemoteFileEntry(file: file)
+        try await library.update(id: descriptor.id, descriptor: descriptor, catalogue: .init(files: [entry]))
+        var requests = 0
+        library.fetch = { _, _ in
+            requests += 1
+            return file
+        }
+        try await library.setLocalSyncPolicies(id: descriptor.id, changes: [
+            .init(path: "docs", isFolder: true, policy: .excluded)
+        ])
+        do {
+            _ = try await library.open(id: descriptor.id, path: file.path)
+            XCTFail("Opening an excluded remote file must not start a download.")
+        } catch LocalSyncPolicyError.excluded {}
+        XCTAssertEqual(requests, 0)
+        try await library.setLocalSyncPolicies(id: descriptor.id, changes: [
+            .init(path: file.path, isFolder: false, policy: .onDemand)
+        ])
+        let result = try await library.open(id: descriptor.id, path: file.path)
+        XCTAssertEqual(result, file)
+        XCTAssertEqual(requests, 1)
+    }
+
     func testThousandFileIndexDoesNotStoreContent() async throws {
         let (root, cache, descriptor, files) = try fixture(1_000)
         defer { try? FileManager.default.removeItem(at: root) }

@@ -1348,6 +1348,10 @@ private actor GatedDownloadCache: RemoteDownloadCache {
             await gate.hold()
         }
     }
+    func setLocalSyncPolicies(id: UUID, changes: [LocalSyncPolicyChange]) async throws {
+        try await base.setLocalSyncPolicies(id: id, changes: changes)
+    }
+
     func setRetained(id: UUID, path: String, isFolder: Bool, keep: Bool) async throws {
         try await base.setRetained(id: id, path: path, isFolder: isFolder, keep: keep)
     }

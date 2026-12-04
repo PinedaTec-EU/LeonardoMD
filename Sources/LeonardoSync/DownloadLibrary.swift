@@ -277,6 +277,7 @@ public final class DownloadLibrary {
         guard allowed.contains(id), !authorizationRequired.contains(id), authorizations[id] != nil,
               let project = projects.first(where: { $0.id == id }),
               let entry = project.catalogue.files.first(where: { $0.path == path }) else { throw SyncError.revoked }
+        guard project.effectivePolicy(path) != .excluded else { throw LocalSyncPolicyError.excluded }
         let generation = generations[id, default: 0]
         let key = Self.key(id: id, path: path)
         let pathGeneration = pathGenerations[key, default: 0]
@@ -484,9 +485,11 @@ public final class DownloadLibrary {
         guard pathGenerations[Self.key(id: id, path: entry.path), default: 0] == pathGeneration else {
             throw SyncError.revoked
         }
-        guard projects.first(where: { $0.id == id })?.catalogue.files.first(where: { $0.path == entry.path }) == entry else {
+        guard let project = projects.first(where: { $0.id == id }),
+              project.catalogue.files.first(where: { $0.path == entry.path }) == entry else {
             throw SyncError.publicationPending
         }
+        guard project.effectivePolicy(entry.path) != .excluded else { throw LocalSyncPolicyError.excluded }
     }
 
     @discardableResult
@@ -501,6 +504,20 @@ public final class DownloadLibrary {
 
     private func hasCurrentAuthorization(for id: UUID) -> Bool {
         allowed.contains(id) && !authorizationRequired.contains(id) && authorizations[id] != nil
+    }
+
+    public func setLocalSyncPolicies(id: UUID, changes: [LocalSyncPolicyChange]) async throws {
+        guard hasCurrentAuthorization(for: id) else { throw SyncError.revoked }
+        try await cache.setLocalSyncPolicies(id: id, changes: changes)
+        try await refreshAll()
+        if let project = projects.first(where: { $0.id == id }) {
+            for (key, active) in tasks where key == Self.key(id: id, path: active.entry.path)
+                && project.effectivePolicy(active.entry.path) == .excluded {
+                pathGenerations[key, default: 0] &+= 1
+                active.task.cancel()
+            }
+        }
+        Task { await downloadRetained(id: id) }
     }
 
     public func retain(id: UUID, path: String, isFolder: Bool, keep: Bool) async {

@@ -113,7 +113,13 @@ struct WelcomeRemoteItemsView: View {
             Button(L10n.text(keptOffline ? "Stop keeping project offline" : "Keep project offline"),
                    systemImage: keptOffline ? "pin.slash" : "pin") {
                 updateProjectCache {
-                    await controller.downloads.retain(id: project.id, path: "", isFolder: true, keep: !keptOffline)
+                    do {
+                        try await controller.downloads.setLocalSyncPolicies(id: project.id, changes: [
+                            .init(path: "", isFolder: true, policy: keptOffline ? .onDemand : .offline)
+                        ])
+                    } catch {
+                        controller.downloads.error = error.localizedDescription
+                    }
                 }
             }
             Button(L10n.text("Release temporary project downloads"), systemImage: "cloud") {

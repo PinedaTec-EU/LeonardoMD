@@ -15,6 +15,7 @@ struct DesktopPeerRemoteProjectsView: View {
     @State private var detailsExpanded = true
     @State private var browsingID: UUID?
     @State private var browsingPath: String?
+    @State private var browsingSource: String?
     @State private var renamingConnection: DesktopPeerConnection?
     @State private var hostNameDraft = ""
 
@@ -50,10 +51,10 @@ struct DesktopPeerRemoteProjectsView: View {
                 }
             }
         }
-        .sheet(isPresented: Binding(get: { browsingID != nil }, set: { if !$0 { browsingID = nil; browsingPath = nil } })) {
+        .sheet(isPresented: Binding(get: { browsingID != nil }, set: { if !$0 { browsingID = nil; browsingPath = nil; browsingSource = nil } })) {
             if let id = browsingID {
                 DesktopDownloadBrowser(library: controller.downloads, projectID: id, initialPath: browsingPath,
-                                       showNonDocumentFiles: showNonDocumentFiles)
+                                       showNonDocumentFiles: showNonDocumentFiles, sourceName: browsingSource)
             }
         }
         .sheet(item: $renamingConnection) { connection in
@@ -240,6 +241,7 @@ struct DesktopPeerRemoteProjectsView: View {
                         Spacer(minLength: 8)
                         HStack(spacing: 8) {
                             Button(L10n.text("Open")) {
+                                browsingSource = controller.reviewStore.hostName(for: connection)
                                 browsingID = notice.downloadID
                                 browsingPath = notice.entry.path
                                 controller.dismissNewFile(connectionID: connection.id, projectID: notice.projectID,
@@ -289,8 +291,11 @@ struct DesktopPeerRemoteProjectsView: View {
                         }
                         Spacer(minLength: 8)
                         HStack(spacing: 8) {
-                            Button(L10n.text("Browse files")) { browsingID = downloadID }
-                                .disabled(cached == nil)
+                            Button(L10n.text("Browse files")) {
+                                browsingSource = controller.reviewStore.hostName(for: connection)
+                                browsingID = downloadID
+                            }
+                            .disabled(cached == nil)
                             Button(L10n.text("Create editable copy")) {
                                 Task { await controller.importProject(connectionID: connection.id, projectID: descriptor.id) }
                             }.disabled(!controller.helper.online || controller.busy)

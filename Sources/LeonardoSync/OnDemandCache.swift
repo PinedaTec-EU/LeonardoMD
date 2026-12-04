@@ -1,10 +1,34 @@
 import Foundation
 import OSLog
 
+public enum LocalSyncPolicy: String, CaseIterable, Sendable {
+    case inherit, offline, onDemand, excluded
+}
+
+public struct LocalSyncPolicyChange: Sendable {
+    public let path: String
+    public let isFolder: Bool
+    public let policy: LocalSyncPolicy
+
+    public init(path: String, isFolder: Bool, policy: LocalSyncPolicy) {
+        self.path = path
+        self.isFolder = isFolder
+        self.policy = policy
+    }
+}
+
+public enum LocalSyncPolicyError: LocalizedError {
+    case excluded
+    public var errorDescription: String? { "This item is excluded on this Mac." }
+}
+
 public struct OfflineRetentionRule: Codable, Equatable, Sendable, Identifiable {
     public let path: String
     public let isFolder: Bool
     public let keep: Bool
+    var excluded: Bool?
+
+    public var policy: LocalSyncPolicy { excluded == true ? .excluded : (keep ? .offline : .onDemand) }
     public var id: String { (isFolder ? "folder:" : "file:") + path }
     public func contains(_ value: String) -> Bool {
         isFolder ? path.isEmpty || value.hasPrefix(path + "/") : path == value
@@ -20,17 +44,28 @@ public struct CachedRemoteProject: Codable, Equatable, Sendable, Identifiable {
     public var dependencies: [String: [String]]
     public var deniedPaths: Set<String>? = nil
 
+    public func explicitPolicy(_ path: String, isFolder: Bool) -> LocalSyncPolicy {
+        retention.first { $0.path == path && $0.isFolder == isFolder }?.policy ?? .inherit
+    }
+
+    public func effectivePolicy(_ path: String, isFolder: Bool = false) -> LocalSyncPolicy {
+        resolvedPolicy(path, isFolder: isFolder) ?? .onDemand
+    }
+
+    private func resolvedPolicy(_ path: String, isFolder: Bool) -> LocalSyncPolicy? {
+        retention.filter { rule in
+            (rule.path == path && rule.isFolder == isFolder) || (rule.isFolder && rule.contains(path))
+        }.max { $0.path.count < $1.path.count }?.policy
+    }
+
     public func keeps(_ path: String) -> Bool {
-        directlyKeeps(path) || dependencies.contains { directlyKeeps($0.key) && $0.value.contains(path) }
+        if let policy = resolvedPolicy(path, isFolder: false) { return policy == .offline }
+        return dependencies.contains {
+            effectivePolicy($0.key) == .offline && $0.value.contains(path)
+        }
     }
-    private func directlyKeeps(_ path: String) -> Bool {
-        retention.filter { $0.contains(path) }.max { $0.path.count < $1.path.count }?.keep ?? false
-    }
-    public func keepsFolder(_ path: String) -> Bool {
-        retention.filter {
-            $0.isFolder && ($0.path == path || $0.contains(path))
-        }.max { $0.path.count < $1.path.count }?.keep ?? false
-    }
+
+    public func keepsFolder(_ path: String) -> Bool { effectivePolicy(path, isFolder: true) == .offline }
     public func isDownloaded(_ entry: RemoteFileEntry) -> Bool { downloads[entry.path]?.revision == entry.revision }
     public func isAvailableOffline(_ entry: RemoteFileEntry) -> Bool {
         guard keeps(entry.path), !(deniedPaths ?? []).contains(entry.path), isDownloaded(entry) else { return false }
@@ -154,6 +189,26 @@ public actor OnDemandCache: RemoteDownloadCache {
         try commit(evict(next))
     }
 
+    public func setLocalSyncPolicies(id: UUID, changes: [LocalSyncPolicyChange]) throws {
+        var next = try load()
+        guard let index = next.projects.firstIndex(where: { $0.id == id }) else { throw SyncError.revoked }
+        var project = next.projects[index]
+        let folders = Set(project.catalogue.folders)
+        let files = Set(project.catalogue.files.map(\.path))
+        for change in changes {
+            let exists = change.isFolder ? change.path.isEmpty || folders.contains(change.path)
+                : files.contains(change.path)
+            guard exists else { throw SyncError.invalidPath }
+            let rule = OfflineRetentionRule(path: change.path, isFolder: change.isFolder, keep: change.policy == .offline,
+                                            excluded: change.policy == .excluded ? true : nil)
+            project.retention.removeAll { $0.id == rule.id }
+            if change.policy != .inherit { project.retention.append(rule) }
+        }
+        next.projects[index] = project
+        try commit(evict(next))
+        logger.info("local_sync_policy_updated changes=\(changes.count, privacy: .public)")
+    }
+
     public func removeRetentionRule(id: UUID, ruleID: String) throws {
         var next = try load()
         guard let index = next.projects.firstIndex(where: { $0.id == id }) else { return }
@@ -164,8 +219,9 @@ public actor OnDemandCache: RemoteDownloadCache {
     public func read(id: UUID, entry: RemoteFileEntry, allowStale: Bool = false) throws -> CorpusFile? {
         var next = try load()
         guard let index = next.projects.firstIndex(where: { $0.id == id }),
-              next.projects[index].catalogue.files.contains(entry),
-              !(try loadDeniedPathState().paths[id, default: []].contains(entry.path)),
+              next.projects[index].catalogue.files.contains(entry) else { return nil }
+        guard next.projects[index].effectivePolicy(entry.path) != .excluded else { throw LocalSyncPolicyError.excluded }
+        guard !(try loadDeniedPathState().paths[id, default: []].contains(entry.path)),
               !(next.projects[index].deniedPaths ?? []).contains(entry.path),
               let record = next.projects[index].downloads[entry.path],
               next.projects[index].isDownloaded(entry) || allowStale else { return nil }
@@ -186,6 +242,7 @@ public actor OnDemandCache: RemoteDownloadCache {
         var next = try load()
         guard let index = next.projects.firstIndex(where: { $0.id == id }),
               next.projects[index].catalogue.files.contains(entry) else { throw SyncError.invalidSnapshot }
+        guard next.projects[index].effectivePolicy(entry.path) != .excluded else { throw LocalSyncPolicyError.excluded }
         let url = try blob(id: id, revision: entry.revision)
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try file.content.write(to: url, options: .atomic)
@@ -258,7 +315,8 @@ public actor OnDemandCache: RemoteDownloadCache {
             // A stale version is a valid fallback only while retained. It must not
             // become an invalid temporary record when its retention is removed.
             let downloads = project.downloads.filter {
-                project.keeps($0.key) || revisions[$0.key] == $0.value.revision
+                project.effectivePolicy($0.key) != .excluded &&
+                    (project.keeps($0.key) || revisions[$0.key] == $0.value.revision)
             }
             next.projects[index].downloads = downloads
             for (path, file) in downloads where !project.keeps(path) { candidates.append((index, path, file)) }
