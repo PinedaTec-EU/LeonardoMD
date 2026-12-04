@@ -438,6 +438,76 @@ final class MobileRevocationTests: XCTestCase {
     }
 
     @MainActor
+    func testReconnectPurgesOnlyWithdrawnSubtreeAndReshareRestoresAccess() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let support = root.appendingPathComponent("LittleLeonardo", isDirectory: true)
+        let corpusRoot = support.appendingPathComponent("Corpus", isDirectory: true)
+        let projectID = UUID()
+        let scope = try CorpusScope(folder: "")
+        let original = SharedProjectDescriptor(id: projectID, name: "Synthetic share", scope: scope,
+            selection: try CorpusSelection(folders: ["docs"], documents: []))
+        let narrowed = SharedProjectDescriptor(id: projectID, name: original.name, scope: scope,
+            selection: try CorpusSelection(folders: ["docs"], documents: [],
+                                           excludedFolders: ["docs/private"], readOnlyFolders: ["docs"]))
+        let retained = CorpusFile(path: "docs/public.md", content: Data("retained".utf8))
+        let withdrawn = CorpusFile(path: "docs/private/private.md", content: Data("withdrawn".utf8))
+        let retainedEntry = RemoteFileEntry(file: retained)
+        let withdrawnEntry = RemoteFileEntry(file: withdrawn)
+        let catalogue = RemoteProjectCatalogue(files: [retainedEntry, withdrawnEntry])
+        let connection = MobileDirectConnection(connectionID: connectionID, deviceID: deviceID,
+            endpoint: URL(string: "https://127.0.0.1:9")!, fingerprint: Data(repeating: 7, count: 32),
+            projectIDs: [projectID], comparisonCode: nil, capabilities: [], projectDescriptors: [original],
+            acceptedProjectIDs: [projectID])
+        try MobileDirectConnectionStore(url: support.appendingPathComponent("connections.json")).save([connection])
+        let cachedProject = try OfflineProject(id: projectID, name: original.name, mode: .direct,
+            scope: scope, snapshot: CorpusSnapshot(revision: "catalogue", files: []))
+        try await OfflineCorpusStore(root: corpusRoot).save(cachedProject)
+        let cache = OnDemandCache(root: support.appendingPathComponent("Downloads", isDirectory: true))
+        try await cache.update(id: projectID, descriptor: original, catalogue: catalogue)
+        try await cache.store(id: projectID, entry: retainedEntry, file: retained)
+        try await cache.store(id: projectID, entry: withdrawnEntry, file: withdrawn)
+        let phase = LockedCounter()
+        let library = MobileLibrary(rootURL: corpusRoot,
+            credentials: TestCredentials(values: [deviceID: "credential"], failRemove: false),
+            statusRequest: { _, _, _ in
+                if phase.value == 1 { throw RevocationTestFailure.offline }
+                return DirectDeviceStatus(access: .authorized, projects: [phase.value == 2 ? narrowed : original])
+            },
+            catalogueRequest: { _, descriptor, _, _ in
+                if descriptor == narrowed { throw RevocationTestFailure.offline }
+                return catalogue
+            },
+            fileRequest: { _, _, _, _, _ in withdrawn })
+        await library.reload()
+
+        phase.increment()
+        let current = try XCTUnwrap(library.connections.first)
+        do {
+            _ = try await library.withAuthenticatedConnection(current) { _ in true }
+            XCTFail("An offline client cannot refresh its authorization")
+        } catch RevocationTestFailure.offline {}
+        let offline = try await cache.project(id: projectID)
+        XCTAssertNotNil(offline?.downloads[withdrawn.path])
+
+        phase.increment()
+        let reconnecting = try XCTUnwrap(library.connections.first)
+        _ = try await library.withAuthenticatedConnection(reconnecting) { _ in true }
+        let restricted = try await cache.project(id: projectID)
+        XCTAssertNil(restricted?.downloads[withdrawn.path])
+        XCTAssertNotNil(restricted?.downloads[retained.path])
+        XCTAssertFalse(restricted?.catalogue.files.contains(withdrawnEntry) ?? true)
+
+        phase.increment()
+        let reshared = try XCTUnwrap(library.connections.first)
+        _ = try await library.withAuthenticatedConnection(reshared) { _ in true }
+        let restored = try XCTUnwrap(library.downloads.projects.first { $0.id == projectID })
+        XCTAssertTrue(restored.catalogue.files.contains(withdrawnEntry))
+        XCTAssertNil(restored.downloads[withdrawn.path], "Restoration must not revive obsolete cache bytes")
+        XCTAssertNoThrow(try restored.descriptor.selection?.validateWrite(retained.path))
+    }
+
+    @MainActor
     func testSameAuthorizedGrantsRestoreQuarantinedProjectAfterCatalogueRetry() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }

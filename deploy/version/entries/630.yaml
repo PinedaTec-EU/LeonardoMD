@@ -1,6 +1,6 @@
 {
   "delta": {
-    "build": 9
+    "build": 11
   },
   "summary": "Edit folders and documents in an existing share, set folders or the project to read-only, and clear withdrawn downloads on linked devices when access is refreshed."
 }
