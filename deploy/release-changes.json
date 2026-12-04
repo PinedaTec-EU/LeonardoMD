@@ -1501,6 +1501,16 @@
       "pr": 621,
       "summary": "Little Leonardo shows connected Mac projects by folder and lets you keep the entire project, selected folders or individual files offline.",
       "to_version": "0.5.2532"
+    },
+    {
+      "delta": {
+        "build": 11
+      },
+      "from_version": "0.5.2532",
+      "merge_sha": "372b7c7823ada16a3c0daa4c4268b3ada8911a0d",
+      "pr": 630,
+      "summary": "Edit folders and documents in an existing share, set folders or the project to read-only, and clear withdrawn downloads on linked devices when access is refreshed.",
+      "to_version": "0.5.2543"
     }
   ],
   "initial_version": "0.1.56",
@@ -1511,5 +1521,5 @@
     "feature",
     "build"
   ],
-  "version": "0.5.2532"
+  "version": "0.5.2543"
 }
