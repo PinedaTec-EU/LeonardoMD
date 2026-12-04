@@ -29,7 +29,7 @@ public actor ProjectCorpusReader {
         let scope = try CorpusScope(folder: "")
         var files: [String: CorpusFile] = [:]
         var byteCount = 0
-        for folder in selection.folders {
+        for folder in selection.folders where folder.isEmpty || selection.includesDirectory(folder) {
             var start = normalized
             var missing = false
             for component in folder.split(separator: "/") {
@@ -55,7 +55,9 @@ public actor ProjectCorpusReader {
                 if metadata.isSymbolicLink == true { enumerator.skipDescendants(); continue }
                 let path = url.standardizedFileURL.pathComponents.dropFirst(normalized.pathComponents.count).joined(separator: "/")
                 if metadata.isDirectory == true {
-                    if (try? scope.validate(path + "/corpus.md")) == nil { enumerator.skipDescendants() }
+                    if (try? scope.validate(path + "/corpus.md")) == nil || !selection.includesDirectory(path) {
+                        enumerator.skipDescendants()
+                    }
                     continue
                 }
                 guard (try? selection.validate(path)) != nil else { continue }
@@ -63,7 +65,7 @@ public actor ProjectCorpusReader {
                 try read(path: path, root: normalized, files: &files, byteCount: &byteCount)
             }
         }
-        for path in selection.documents {
+        for path in selection.documents where selection.contains(path) {
             guard !excluded.contains((path as NSString).pathExtension.lowercased()) else { continue }
             let url = try scope.fileURL(for: path, under: normalized)
             // A removed selected document is represented by its absence, not by a broadened grant.

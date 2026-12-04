@@ -8,6 +8,7 @@ struct MobileSyncPreferencesView: View {
     @Bindable var controller: DesktopSyncController
     @State private var approving: PairingRequest?
     @State private var selectingContent = false
+    @State private var editingProject: MobileSharedProject?
     var body: some View {
         Form {
             Text(L10n.text("Choose saved content from this Mac for Little Leonardo and other computers. Connecting to another computer does not require sharing your own files."))
@@ -45,6 +46,9 @@ struct MobileSyncPreferencesView: View {
         .sheet(isPresented: $selectingContent) {
             if let root = session.projectURL { SharedProjectSelectionView(root: root, controller: controller) }
         }
+        .sheet(item: $editingProject) { project in
+            SharedProjectSelectionView(root: project.rootURL, controller: controller, editing: project)
+        }
         .alert(L10n.text("Synchronization error"), isPresented: Binding(
             get: { controller.error != nil },
             set: { if !$0 { controller.acknowledgeDisplayedError() } }
@@ -55,11 +59,12 @@ struct MobileSyncPreferencesView: View {
 
     @ViewBuilder private var sharedContent: some View {
         Section(L10n.text("Content shared from this Mac")) {
-            if session.projectURL != nil {
+            if let root = session.projectURL,
+               !controller.settings.projects.contains(where: { $0.rootURL == root.standardizedFileURL.resolvingSymlinksInPath() }) {
                 Button(L10n.text("Share current project")) { selectingContent = true }
             }
             ForEach(controller.settings.projects) { project in
-                SharedProjectRow(project: project, controller: controller)
+                SharedProjectRow(project: project, controller: controller) { editingProject = project }
             }
     }
     if controller.settings.projects.isEmpty {
@@ -242,6 +247,7 @@ struct PairingConsentActions: View {
 struct SharedProjectRow: View {
     let project: MobileSharedProject
     @Bindable var controller: DesktopSyncController
+    let edit: () -> Void
 
     var body: some View {
         HStack {
@@ -255,6 +261,7 @@ struct SharedProjectRow: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
+            Button(L10n.text("Edit sharing"), action: edit)
             Button(L10n.text("Remove")) { Task { await controller.unshare(project.id) } }
         }
     }

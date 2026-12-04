@@ -258,7 +258,9 @@ final class DesktopSyncController {
             updated.mobileSync.host = nil
         }
         for project in updated.mobileSync.projects {
-            _ = try CorpusSelection(folders: project.folders, documents: project.documents)
+            _ = try CorpusSelection(folders: project.folders, documents: project.documents,
+                                                  excludedFolders: project.excludedFolders,
+                                                  readOnlyFolders: project.readOnlyFolders)
             if let pending = try InstancePathOwnership.shared.reservePending(project.rootURL) {
                 pendingClaims.append(pending)
             }
@@ -314,7 +316,9 @@ final class DesktopSyncController {
             return DesktopSyncUpdateResult(outcome: .notPersisted, persistedGlobalPreferences: nil)
         }
         let replacement = MobileSharedProject(id: project.id, rootURL: destination, name: project.name,
-                                              folders: project.folders, documents: project.documents)
+                                              folders: project.folders, documents: project.documents,
+                                                  excludedFolders: project.excludedFolders,
+                                                  readOnlyFolders: project.readOnlyFolders)
         var updated = settings
         updated.projects[index] = replacement
         let expectedProjects = baseline?.mobileSync.projects ?? settings.projects
@@ -364,8 +368,20 @@ final class DesktopSyncController {
         let root = root.standardizedFileURL.resolvingSymlinksInPath()
         guard !updated.projects.contains(where: { $0.rootURL == root }) else { return }
         updated.projects.append(MobileSharedProject(rootURL: root, name: root.lastPathComponent,
-            folders: selection?.folders ?? [""], documents: selection?.documents ?? []))
+            folders: selection?.folders ?? [""], documents: selection?.documents ?? [],
+            excludedFolders: selection?.excludedFolders ?? [], readOnlyFolders: selection?.readOnlyFolders ?? []))
         await update(updated)
+    }
+
+    func editShare(_ project: MobileSharedProject, selection: CorpusSelection) async -> Bool {
+        let expectedProjects = settings.projects
+        guard let index = expectedProjects.firstIndex(of: project) else { return false }
+        var updated = settings
+        updated.projects[index] = MobileSharedProject(id: project.id, rootURL: project.rootURL, name: project.name,
+            folders: selection.folders, documents: selection.documents,
+            excludedFolders: selection.excludedFolders, readOnlyFolders: selection.readOnlyFolders)
+        let result = await updateResultWithPreferences(updated) { $0.mobileSync.projects == expectedProjects }
+        return result.outcome != .notPersisted
     }
 
     func unshare(_ id: UUID) async {
@@ -559,7 +575,9 @@ final class DesktopSyncController {
         busy = true; error = nil
         defer { busy = false }
         do {
-            let grantSelection = try CorpusSelection(folders: project.folders, documents: project.documents)
+            let grantSelection = try CorpusSelection(folders: project.folders, documents: project.documents,
+                                                  excludedFolders: project.excludedFolders,
+                                                  readOnlyFolders: project.readOnlyFolders)
             let view = value.item.view ?? value.review.view
             guard grantSelection.covers(view.grantSelection),
                   grantSelection.covers(view.selection),

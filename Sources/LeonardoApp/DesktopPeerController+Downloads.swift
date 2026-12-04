@@ -159,8 +159,10 @@ extension DesktopPeerController {
                                                   error: DesktopPeerLibraryError.unauthorizedProject)
                 return
             }
+            let downloadID = Self.downloadID(connectionID: connection.id, projectID: projectID)
+            try await downloads.restrict(id: downloadID, authorizedBy: descriptor)
             let catalogue = try await library.catalogue(connectionID: connection.id, projectID: projectID)
-            try await downloads.update(id: Self.downloadID(connectionID: connection.id, projectID: projectID),
+            try await downloads.update(id: downloadID,
                                        descriptor: descriptor, catalogue: catalogue)
         } catch {
             await invalidateDeniedDownloads(for: connection, projectID: projectID, error: error)

@@ -145,6 +145,7 @@ public actor FileDesktopPeerUploadStore: DesktopPeerUploadStore {
               saved.view.grantSelection.covers(proposal.selection) else { throw SyncError.invalidSnapshot }
         try proposal.selection.validate(proposal.base)
         try proposal.selection.validate(proposal.proposed)
+        try view.grantSelection.validateWrites(from: proposal.base, to: proposal.proposed)
         try Self.validate(proposal.base, excludingExtensions: saved.view.excludedExtensions)
         try Self.validate(proposal.proposed, excludingExtensions: saved.view.excludedExtensions)
         return proposal

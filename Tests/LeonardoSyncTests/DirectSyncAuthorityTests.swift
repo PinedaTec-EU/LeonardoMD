@@ -259,6 +259,32 @@ final class DirectSyncAuthorityTests: XCTestCase {
         XCTAssertEqual(host.invocationCount, 1)
     }
 
+    func testReadOnlyFolderRejectsSharedFormAcquisitionBeforeCallingHost() async throws {
+        var registry = PairingRegistry()
+        registry.setEnabled(true)
+        let credential = String(repeating: "b", count: 64)
+        let now = Date(timeIntervalSince1970: 1_000)
+        let fingerprint = Data(repeating: 2, count: 32)
+        let project = SharedProjectDescriptor(id: UUID(), name: "Forms", scope: try CorpusScope(folder: ""),
+            selection: try CorpusSelection(folders: ["forms"], documents: [], readOnlyFolders: ["forms"]))
+        let reader = try registry.requestPairing(deviceName: "Synthetic iPhone", credential: credential,
+            serverFingerprint: fingerprint, now: now)
+        _ = try registry.approve(requestID: reader.id, comparisonCode: reader.comparisonCode,
+            projects: [project.id], now: now)
+        let host = FormCompletionTestHost()
+        let authority = try formCompletionAuthority(registry: registry, project: project,
+            fingerprint: fingerprint, host: host)
+
+        do {
+            _ = try await authority.completeForm(deviceID: reader.id, credential: credential,
+                projectID: project.id, command: formCompletionCommand())
+            XCTFail("Read-only form must reject acquisition")
+        } catch {
+            XCTAssertEqual(error as? SyncError, .readOnly)
+        }
+        XCTAssertEqual(host.invocationCount, 0)
+    }
+
     func testOwnerApplicationBlocksConsentChangesAndServiceReadsUntilItFinishes() async throws {
         var registry = PairingRegistry(); registry.setEnabled(true)
         let credential = String(repeating: "a", count: 64), now = Date()
