@@ -470,6 +470,7 @@ final class MobileRevocationTests: XCTestCase {
         let phase = LockedCounter()
         let library = MobileLibrary(rootURL: corpusRoot,
             credentials: TestCredentials(values: [deviceID: "credential"], failRemove: false),
+            downloadCache: cache,
             statusRequest: { _, _, _ in
                 if phase.value == 1 { throw RevocationTestFailure.offline }
                 return DirectDeviceStatus(access: .authorized, projects: [phase.value == 2 ? narrowed : original])
