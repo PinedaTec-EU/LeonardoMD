@@ -3,6 +3,18 @@
     <channel>
         <title>LeonardoMD</title>
         <item leonardo:channel="beta">
+            <title>0.5.2543</title>
+            <pubDate>Fri, 04 Dec 2026 15:15:43 +0100</pubDate>
+            <sparkle:channel>beta</sparkle:channel>
+            <sparkle:version>2543</sparkle:version>
+            <sparkle:shortVersionString>0.5.2543</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
+            <description sparkle:format="markdown">Edit folders and documents in an existing share, set folders or the project to read-only, and clear withdrawn downloads on linked devices when access is refreshed.
+</description>
+            <enclosure url="https://github.com/PinedaTec-EU/LeonardoMD/releases/download/v0.5.2543/LeonardoMD-0.5.2543.zip" length="30503486" type="application/octet-stream" sparkle:edSignature="ZV0Sc+2d29MDrbKNc/3Ar46TmZiI29LuMpXE5kfPcJIAnWpeTtEUUk1iOJlM/hLHzJEm3n0wwc7MSJekO85EBQ==" />
+        </item>
+    <item leonardo:channel="beta">
             <title>0.5.2512</title>
             <pubDate>Thu, 26 Nov 2026 15:48:38 +0100</pubDate>
             <sparkle:channel>beta</sparkle:channel>
