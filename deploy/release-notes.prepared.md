@@ -2,6 +2,14 @@
 
 These versions are materialized. Publication or deployment is not claimed.
 
+## 0.5.2543
+
+- #627 Fixed: edit shared project grants and purge withdrawn downloads ([#630](https://github.com/PinedaTec-EU/LeonardoMD/pull/630))
+
+<p>Edit folders and documents in an existing share, set folders or the project to read-only, and clear withdrawn downloads on linked devices when access is refreshed.</p>
+
+Source: `372b7c7823ada16a3c0daa4c4268b3ada8911a0d`. Delta: `{"build": 11}`.
+
 ## 0.5.2532
 
 - #620 Fixed: show shared folders and offline controls in Little Leonardo ([#621](https://github.com/PinedaTec-EU/LeonardoMD/pull/621))
