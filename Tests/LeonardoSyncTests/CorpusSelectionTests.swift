@@ -23,6 +23,32 @@ final class CorpusSelectionTests: XCTestCase {
         XCTAssertTrue(root.documents.isEmpty)
     }
 
+    func testSubtreeExclusionAndReadOnlyRemainDistinctAcrossTheWire() throws {
+        let original = try CorpusSelection(folders: [""], documents: [])
+        let edited = try CorpusSelection(folders: [""], documents: [],
+            excludedFolders: ["private"], readOnlyFolders: ["reference"])
+        let restored = try JSONDecoder().decode(CorpusSelection.self, from: JSONEncoder().encode(edited))
+        XCTAssertEqual(restored, edited)
+        XCTAssertTrue(original.covers(restored))
+        XCTAssertFalse(restored.covers(original))
+        XCTAssertTrue(restored.contains("reference/sub/guide.md"))
+        XCTAssertFalse(restored.contains("private/sub/notes.md"))
+        XCTAssertFalse(restored.includesDirectory("private/sub"))
+        XCTAssertNoThrow(try restored.validateWrite("reference-other/notes.md"))
+        XCTAssertThrowsError(try restored.validateWrite("reference/sub/guide.md")) {
+            XCTAssertEqual($0 as? SyncError, .readOnly)
+        }
+        let originalFile = CorpusFile(path: "reference/guide.md", content: Data("original".utf8))
+        let writableFile = CorpusFile(path: "notes.md", content: Data("new".utf8))
+        let before = CorpusSnapshot(revision: "before", files: [originalFile])
+        XCTAssertNoThrow(try restored.validateWrites(from: before,
+            to: CorpusSnapshot(revision: "sibling-change", files: [originalFile, writableFile])))
+        XCTAssertThrowsError(try restored.validateWrites(from: before,
+            to: CorpusSnapshot(revision: "protected-removal", files: [writableFile])))
+        let projectReadOnly = try CorpusSelection(folders: [""], documents: [], readOnlyFolders: [""])
+        XCTAssertThrowsError(try projectReadOnly.validateWrite("notes.md"))
+    }
+
     func testReaderTransfersOnlySelectedFoldersAndDocumentsAndAppliesCombinedBounds() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }

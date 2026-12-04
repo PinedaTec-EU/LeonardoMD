@@ -12,6 +12,56 @@ import LeonardoDesktopSync
 /// It does not launch another packaged process or claim physical VPN coverage.
 @MainActor
 final class DesktopPeerNativeAcceptanceTests: XCTestCase {
+    func testEditingExistingShareWithdrawsAndRestoresCachedFilesOverHTTPS() async throws {
+        let fixture = try NativePeerAcceptanceFixture()
+        addTeardownBlock { @MainActor in await fixture.cleanup() }
+        try fixture.write(fixture.source, "docs/private/note.md", "withdrawn")
+        await fixture.owner.initialize()
+        await fixture.owner.update(fixture.enabledSettings)
+        let first = try XCTUnwrap(fixture.owner.running)
+        var fixedSettings = fixture.enabledSettings
+        fixedSettings.port = try XCTUnwrap(first.endpoint.port.flatMap(UInt16.init(exactly:)))
+        await fixture.owner.update(fixedSettings)
+        let endpoint = try XCTUnwrap(fixture.owner.running).endpoint
+
+        await fixture.peer.initialize()
+        let enrolled = await fixture.peer.enroll(address: endpoint.absoluteString, name: "Synthetic MacBook")
+        XCTAssertTrue(enrolled, fixture.peer.error ?? "Enrollment failed")
+        let connection = try XCTUnwrap(fixture.peer.connections.first)
+        await fixture.owner.refreshConsent()
+        let request = try XCTUnwrap(fixture.owner.consent.requests.first)
+        await fixture.owner.approve(request, projects: [fixture.shared.id])
+        await fixture.peer.refresh(connection.id)
+        await fixture.peer.addRemoteProject(connectionID: connection.id, projectID: fixture.shared.id)
+        let downloadID = DesktopPeerController.downloadID(connectionID: connection.id, projectID: fixture.shared.id)
+        let withdrawn = "docs/private/note.md"
+        _ = try await fixture.peer.downloads.open(id: downloadID, path: withdrawn)
+
+        let narrower = try CorpusSelection(folders: ["docs"], documents: ["loose.md"],
+                                           excludedFolders: ["docs/private"], readOnlyFolders: ["docs"])
+        let saved = await fixture.owner.editShare(fixture.shared, selection: narrower)
+        XCTAssertTrue(saved, fixture.owner.error ?? "Sharing update failed")
+        let updated = try XCTUnwrap(fixture.owner.settings.projects.first)
+        XCTAssertEqual(updated.id, fixture.shared.id)
+        await fixture.peer.refresh(connection.id)
+        let project = try XCTUnwrap(fixture.peer.downloads.projects.first { $0.id == downloadID })
+        XCTAssertFalse(project.catalogue.files.contains { $0.path == withdrawn })
+        XCTAssertNil(project.downloads[withdrawn])
+        XCTAssertTrue(project.catalogue.files.contains { $0.path == "docs/note.md" })
+        let receivedSelection = try XCTUnwrap(project.descriptor.selection)
+        XCTAssertThrowsError(try receivedSelection.validateWrite("docs/note.md")) {
+            XCTAssertEqual($0 as? SyncError, .readOnly)
+        }
+        XCTAssertNoThrow(try receivedSelection.validateWrite("loose.md"))
+
+        let restored = try CorpusSelection(folders: ["docs"], documents: ["loose.md"])
+        let restoredShare = await fixture.owner.editShare(updated, selection: restored)
+        XCTAssertTrue(restoredShare, fixture.owner.error ?? "Sharing restoration failed")
+        await fixture.peer.refresh(connection.id)
+        let reopened = try await fixture.peer.downloads.open(id: downloadID, path: withdrawn)
+        XCTAssertEqual(reopened.content, Data("withdrawn".utf8))
+    }
+
     func testStaleAddProjectDisplaysLocalizedAuthorizationRecovery() async throws {
         let fixture = try NativePeerAcceptanceFixture()
         addTeardownBlock { @MainActor in await fixture.cleanup() }

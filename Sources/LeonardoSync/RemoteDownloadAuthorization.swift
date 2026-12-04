@@ -37,12 +37,6 @@ public struct RemoteDownloadAuthorization: Sendable {
 
     private func allowsDirectory(_ path: String) -> Bool {
         if let scope, (try? scope.validate(path + "/scope.md")) == nil { return false }
-        guard let selection else { return true }
-        if selection.folders.contains("") { return true }
-        let isRelatedFolder = selection.folders.contains {
-            $0 == path || $0.hasPrefix(path + "/") || path.hasPrefix($0 + "/")
-        }
-        let containsSelectedDocument = selection.documents.contains { $0.hasPrefix(path + "/") }
-        return isRelatedFolder || containsSelectedDocument
+        return selection?.includesDirectory(path) ?? true
     }
 }
