@@ -3,6 +3,18 @@
     <channel>
         <title>LeonardoMD</title>
         <item leonardo:channel="beta">
+            <title>0.5.2550</title>
+            <pubDate>Sat, 05 Dec 2026 00:32:57 +0100</pubDate>
+            <sparkle:channel>beta</sparkle:channel>
+            <sparkle:version>2550</sparkle:version>
+            <sparkle:shortVersionString>0.5.2550</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
+            <description sparkle:format="markdown">Choose which shared files and folders LeonardoMD downloads on this Mac, with inherited settings and per-item exceptions.
+</description>
+            <enclosure url="https://github.com/PinedaTec-EU/LeonardoMD/releases/download/v0.5.2550/LeonardoMD-0.5.2550.zip" length="30561962" type="application/octet-stream" sparkle:edSignature="0Ins+KWJVaSh328Z+8ISrkLkn38Fzg2sZpeIa/fmkn6TVN3fBkmcWcE5SEYiqkYSYi/9Ufz6RSIbC+zUohFMCg==" />
+        </item>
+    <item leonardo:channel="beta">
             <title>0.5.2543</title>
             <pubDate>Fri, 04 Dec 2026 15:15:43 +0100</pubDate>
             <sparkle:channel>beta</sparkle:channel>
