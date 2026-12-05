@@ -543,4 +543,10 @@
 - [#630](https://github.com/PinedaTec-EU/LeonardoMD/pull/630) — #627 Fixed: edit shared project grants and purge withdrawn downloads — build +11
   <p>Edit folders and documents in an existing share, set folders or the project to read-only, and clear withdrawn downloads on linked devices when access is refreshed.</p>
 - Accepted evidence: [verified event](https://github.com/PinedaTec-EU/LeonardoMD/releases/tag/v0.5.2543)
+
+<!-- release-ledger:event:v1:eyJhY2NlcHRlZF9hdCI6IjIwMjYtMTItMDRUMjM6MzQ6MzNaIiwiYWNjZXB0ZWRfZXZlbnRfcmVwb3NpdG9yeSI6IlBpbmVkYVRlYy1FVS9MZW9uYXJkb01EIiwiY2hhbmdlcyI6W3siZGVsdGEiOnsiYnVpbGQiOjd9LCJmcm9tX3ZlcnNpb24iOiIwLjUuMjU0MyIsImtpbmQiOiJwdWxsX3JlcXVlc3QiLCJtZXJnZV9zaGEiOiJhNWNjNjQxY2ExMjIxZjQ4MzczMDk0ZmMzODVmYTQ2YWYxMDVkOWY5IiwibnVtYmVyIjo2MzIsInN1bW1hcnkiOiJDaG9vc2Ugd2hpY2ggc2hhcmVkIGZpbGVzIGFuZCBmb2xkZXJzIExlb25hcmRvTUQgZG93bmxvYWRzIG9uIHRoaXMgTWFjLCB3aXRoIGluaGVyaXRlZCBzZXR0aW5ncyBhbmQgcGVyLWl0ZW0gZXhjZXB0aW9ucy4iLCJ0aXRsZSI6IiM2MzEgQWRkZWQ6IGNvbmZpZ3VyZSBzZWxlY3RpdmUgc3luY2hyb25pemF0aW9uIG9uIE1hYyIsInRvX3ZlcnNpb24iOiIwLjUuMjU1MCJ9XSwiZW52aXJvbm1lbnQiOiJyZWxlYXNlIiwiZXZlbnRfaWQiOiJnaXRodWJfcmVsZWFzZTo0Njk4MzgyNTQiLCJldmVudF9raW5kIjoiZ2l0aHViX3JlbGVhc2UiLCJldmlkZW5jZV91cmwiOiJodHRwczovL2dpdGh1Yi5jb20vUGluZWRhVGVjLUVVL0xlb25hcmRvTUQvcmVsZWFzZXMvdGFnL3YwLjUuMjU1MCIsInJlcG9zaXRvcnkiOiJQaW5lZGFUZWMtRVUvTGVvbmFyZG9NRCIsInNvdXJjZV9yZWYiOiJ2MC41LjI1NTAiLCJzb3VyY2Vfc2hhIjoiYzdkMDU0YjIzNTBhN2U3YTJmODlkZmZjMjAwMTZhZDA3ZDZmZjI5NyIsInRhcmdldCI6IlBpbmVkYVRlYy1FVS9MZW9uYXJkb01EIiwidmVyc2lvbiI6IjAuNS4yNTUwIn0 -->
+### 0.5.2550
+- [#632](https://github.com/PinedaTec-EU/LeonardoMD/pull/632) — #631 Added: configure selective synchronization on Mac — build +7
+  <p>Choose which shared files and folders LeonardoMD downloads on this Mac, with inherited settings and per-item exceptions.</p>
+- Accepted evidence: [verified event](https://github.com/PinedaTec-EU/LeonardoMD/releases/tag/v0.5.2550)
 <!-- release-ledger:end -->
