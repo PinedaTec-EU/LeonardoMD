@@ -1,6 +1,6 @@
 {
   "delta": {
-    "build": 3
+    "build": 4
   },
   "summary": "Little Leonardo refreshes shared catalogues when network connectivity returns while the app is active, preserves the open folder and records automatic refresh failures in the local log."
 }
