@@ -83,6 +83,22 @@ final class MobileDemoStoreTests: XCTestCase {
         XCTAssertTrue(restored.isDeleted(projectID))
     }
 
+    @MainActor func testRemovingDemoWhileConnectingPersistsAcrossReload() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let corpus = root.appendingPathComponent("Corpus")
+        let library = MobileLibrary(rootURL: corpus)
+        XCTAssertTrue(library.libraryProjects.contains { $0.id == "bundled-demo" })
+        library.connecting = true
+
+        await library.deleteLibraryProject(.demo)
+
+        XCTAssertFalse(library.libraryProjects.contains { $0.id == "bundled-demo" })
+        let reopened = MobileLibrary(rootURL: corpus)
+        try reopened.projectLifecycle.reload()
+        XCTAssertFalse(reopened.projectLifecycle.demoIsVisible)
+    }
+
     @MainActor func testDemoRecoveryPreservesSavedAnswers() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
