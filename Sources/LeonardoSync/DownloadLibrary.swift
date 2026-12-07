@@ -175,6 +175,7 @@ public final class DownloadLibrary {
     public func restrict(id: UUID, authorizedBy descriptor: SharedProjectDescriptor,
                          recoveringAuthorization: Bool = false) async throws {
         guard allowed.contains(id) || recoveringAuthorization else { return }
+        if !recoveringAuthorization, authorizations[id]?.descriptor == descriptor { return }
         let authorizationRevision = requireAuthorization(for: id)
         let cached = try await cache.projects().first { $0.id == id }
         guard authorizationRevisions[id] == authorizationRevision else { throw SyncError.revoked }
@@ -192,7 +193,8 @@ public final class DownloadLibrary {
 
     public func update(id: UUID, descriptor: SharedProjectDescriptor, catalogue: RemoteProjectCatalogue) async throws {
         allowed.insert(id)
-        let authorizationRevision = requireAuthorization(for: id)
+        // Keep the authorized snapshot visible until an in-place catalogue update commits.
+        let authorizationRevision = requireAuthorization(for: id, preserving: descriptor)
         try await cache.update(id: id, descriptor: descriptor, catalogue: catalogue)
         guard allowed.contains(id), self.authorizationRevisions[id] == authorizationRevision else {
             if !allowed.contains(id) { try await cache.remove(id: id) }
@@ -493,10 +495,12 @@ public final class DownloadLibrary {
     }
 
     @discardableResult
-    private func requireAuthorization(for id: UUID) -> UInt64 {
-        authorizationRequired.insert(id)
-        authorizations[id] = nil
-        projects.removeAll { $0.id == id }
+    private func requireAuthorization(for id: UUID, preserving descriptor: SharedProjectDescriptor? = nil) -> UInt64 {
+        if descriptor == nil || authorizations[id]?.descriptor != descriptor {
+            authorizationRequired.insert(id)
+            authorizations[id] = nil
+            projects.removeAll { $0.id == id }
+        }
         authorizationRevisions[id, default: 0] &+= 1
         restoreRevision &+= 1
         return authorizationRevisions[id, default: 0]

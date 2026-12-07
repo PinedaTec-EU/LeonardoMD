@@ -3,6 +3,28 @@ import XCTest
 @testable import LeonardoSync
 
 @MainActor final class DownloadLibraryRevocationTests: XCTestCase {
+    func testCatalogueRefreshKeepsVisibleProjectUntilReplacementIsReady() async throws {
+        let fixture = try Fixture()
+        defer { fixture.removeFiles() }
+        let library = DownloadLibrary(cache: fixture.cache)
+        let id = fixture.project.id
+        try await library.update(id: id, descriptor: fixture.project, catalogue: fixture.catalogue)
+        let added = CorpusFile(path: "Published/new.md", content: Data("new article".utf8))
+        let replacement = RemoteProjectCatalogue(files: fixture.catalogue.files + [RemoteFileEntry(file: added)])
+
+        let gate = CacheReadGate()
+        await fixture.cache.holdNextProjects(at: gate)
+        let refresh = Task {
+            try await library.update(id: id, descriptor: fixture.project, catalogue: replacement)
+        }
+        await gate.waitUntilEntered()
+        XCTAssertEqual(library.projects.first?.catalogue, fixture.catalogue)
+        await gate.release()
+        try await refresh.value
+
+        XCTAssertEqual(library.projects.first?.catalogue, replacement)
+    }
+
     func testConfirmedNarrowerGrantPurgesRetainedFilesWithoutReplacementCatalogue() async throws {
         let fixture = try Fixture()
         defer { fixture.removeFiles() }
