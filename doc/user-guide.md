@@ -831,7 +831,7 @@ explicit actions; a blocked, submitted or frozen retry draft cannot be edited.
 
 In Little Leonardo, open **Sync settings → Document extensions** to enable Mermaid, Math (KaTeX), Charts (Vega-Lite), Citations or Markdown extras. These switches are global to Little Leonardo on this device and stay in its local preferences; they are not sent to the Mac. They apply to received documents whether a file is opened on demand or retained for offline reading. The files stay read-only. The bundled Demo also follows these preferences and offers the same consent choice for detected disabled extensions. Its current content revision demonstrates all five extensions with bundled local data and images; its practice copy and answers stay on this device.
 
-The **Frequency** section in Sync settings offers **Manual only** or **Every 1, 5, 15, 30 or 60 min**. This choice is saved on this device. The interval controls repeated refreshes while Little Leonardo stays active; the app also synchronizes once when it becomes active.
+The **Frequency** section in Sync settings offers **Manual only** or **Every 1, 5, 15, 30 or 60 min**. This choice is saved on this device. The interval controls repeated refreshes while Little Leonardo stays active; the app also refreshes on activation and when the device regains network connectivity. The shared folder stays open while it remains available.
 
 When Preview finds a supported extension that is disabled, Little Leonardo offers only the built-ins detected in that document, including the bundled Demo. Select the extensions you want and choose **Enable selected**, or choose **Not now** to dismiss the recommendation for the current opening. **Do not show this warning again** hides later recommendations. Use **Sync settings → Document extensions → Reset extension warnings** to show them again; resetting does not change the enabled extensions. The mobile reader keeps remote images blocked and loads only authorized local project images.
 
@@ -839,7 +839,7 @@ The examples in [chapter 12](#12-the-five-built-in-extensions) show what each ex
 
 ### If mobile synchronization is interrupted
 
-For a network failure, the alert shows a short message, a unique reference code
+Automatic refresh failures appear in the log. If a manual refresh fails, the alert shows a short message, a unique reference code
 such as `LL-0123456789AB`, and one **OK** action. Open **Sync settings → View log**
 (**Ajustes de sincronización → Ver log** in Spanish) to inspect recent local
 error entries. The same reference code marks the matching entry; a network

@@ -562,7 +562,7 @@ public final class DownloadLibrary {
     }
     private func refreshAll() async throws {
         let values = try await cache.projects()
-        projects = values.compactMap { value in
+        let visibleProjects: [CachedRemoteProject] = values.compactMap { value in
             guard hasCurrentAuthorization(for: value.id),
                   let authorization = authorizations[value.id] else { return nil }
             var projection = value
@@ -570,6 +570,7 @@ public final class DownloadLibrary {
             projection.catalogue = authorization.filter(value.catalogue)
             return projection
         }
+        if projects != visibleProjects { projects = visibleProjects }
         try await refreshUsage()
     }
     private func refreshUsage() async throws {

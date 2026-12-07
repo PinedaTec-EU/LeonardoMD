@@ -276,7 +276,8 @@ private struct MobileSharedProjectTreeRow: View {
         }
         .listRowBackground(MobileClassic.paper)
         .onChange(of: cached?.catalogue) { _, catalogue in
-            let folders = Set(catalogue?.folders ?? [])
+            guard let catalogue else { return }
+            let folders = Set(catalogue.folders)
             while !currentFolder.isEmpty && !folders.contains(currentFolder) {
                 currentFolder = parentPath(currentFolder) ?? ""
             }
