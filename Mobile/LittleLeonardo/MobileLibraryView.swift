@@ -510,7 +510,7 @@ private struct MobileLocalLibraryProjectRow: View {
             Button("Eliminar / Delete", role: .destructive) {
                 Task { await library.deleteLibraryProject(project) }
             }
-            .disabled(library.connecting)
+            .disabled(removalDisabled)
             .accessibilityIdentifier(project.id == "bundled-demo" ? "delete-demo-project" : "delete-project-\(project.id)")
         }
     }
@@ -520,6 +520,11 @@ private struct MobileLocalLibraryProjectRow: View {
         case .demo: MobileDemoProjectView()
         case .downloaded(let cached): MobileProjectView(library: library, projectID: cached.id)
         }
+    }
+
+    private var removalDisabled: Bool {
+        if case .demo = project { return false }
+        return library.connecting
     }
 
     private var isRecoveryArchive: Bool {
