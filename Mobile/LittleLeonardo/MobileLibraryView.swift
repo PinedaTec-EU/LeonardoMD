@@ -1,4 +1,5 @@
 import SwiftUI
+import Network
 import LeonardoCore
 
 import LeonardoSync
@@ -116,6 +117,7 @@ struct MobileProjectIdentityLabel: View {
 
 struct MobileLibraryView: View {
     @Bindable var library: MobileLibrary
+    var libraryLoaded = true
     @State private var presentedSheet: MobileLibrarySheet?
     @State private var qrURL = ""
     @State private var scanning = false
@@ -194,7 +196,7 @@ struct MobileLibraryView: View {
                         return notice.inlineMessage
                     }).classicSurface()
             }
-            .refreshable { await library.synchronize(); await library.reload() }
+            .refreshable { await library.synchronize() }
             .toolbar { libraryToolbar }
             .safeAreaInset(edge: .bottom) { bottomAccessory }
             .sheet(item: $presentedSheet) { destination in
@@ -231,14 +233,17 @@ struct MobileLibraryView: View {
         }
         .task(id: "\(syncInterval)-\(scenePhase)") {
             guard scenePhase == .active else { return }
-            await library.synchronize()
             guard [1, 5, 15, 30, 60].contains(syncInterval) else { return }
             while !Task.isCancelled {
                 do { try await Task.sleep(for: .seconds(syncInterval * 60)) }
                 catch { return }
                 guard !Task.isCancelled else { return }
-                await library.synchronize()
+                await library.synchronize(automatically: true)
             }
+        }
+        .task(id: libraryLoaded && scenePhase == .active) {
+            guard libraryLoaded, scenePhase == .active else { return }
+            await synchronizeWhenNetworkChanges()
         }
         .task(id: "rubric-\(scenePhase)") {
             guard scenePhase == .active else { return }
@@ -253,6 +258,26 @@ struct MobileLibraryView: View {
             Button(MobileErrorNotice.acceptLabel(spanish: spanishErrors)) { library.error = nil }
         } message: { Text(library.error?.localizedAlertMessage(spanish: spanishErrors) ?? "") }
     }
+    private func synchronizeWhenNetworkChanges() async {
+        let monitor = NWPathMonitor()
+        let (paths, updates) = AsyncStream<Bool>.makeStream(bufferingPolicy: .bufferingNewest(1))
+        monitor.pathUpdateHandler = { path in updates.yield(path.status == .satisfied) }
+        monitor.start(queue: DispatchQueue(label: "LittleLeonardo.network-path"))
+        defer {
+            monitor.cancel()
+            updates.finish()
+        }
+
+        for await reachable in paths where reachable {
+            while library.connecting {
+                do { try await Task.sleep(for: .milliseconds(200)) }
+                catch { return }
+            }
+            guard !Task.isCancelled else { return }
+            await library.synchronize(automatically: true)
+        }
+    }
+
     private var directConnectionSheet: some View {
         NavigationStack {
             Form {
@@ -346,8 +371,8 @@ struct MobileLibraryView: View {
             }
             .accessibilityIdentifier("sync-frequency-picker")
             Text(spanishErrors
-                 ? "La sincronización automática funciona mientras la app está activa."
-                 : "Automatic synchronization runs while the app is active.")
+                 ? "Mientras la app está activa, también se sincroniza al recuperar la conexión de red."
+                 : "While the app is active, it also syncs when network connectivity returns.")
                 .font(.caption)
                 .accessibilityIdentifier("sync-frequency-note")
         }

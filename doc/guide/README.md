@@ -1,10 +1,12 @@
 # Bundled user guide
 
-The macOS app ships `Guide-v181-en.mdlz` and `Guide-v181-es.mdlz`. Help and Welcome
+The macOS app ships `Guide-v182-en.mdlz` and `Guide-v182-es.mdlz`. Help and Welcome
 open a user-owned copy in
-`~/Library/Application Support/LeonardoMD/User Guides/v181/<language>/` through
+`~/Library/Application Support/LeonardoMD/User Guides/v182/<language>/` through
 normal document tabs in package mode. Ordinary package-opening preferences
 remain unchanged. Existing guide copies and practice answers are never overwritten.
+
+Guide v182 describes automatic refresh and preserves the shared project removal instructions.
 
 Guide v181 documents the trash icon and confirmation for removing shared projects in Little Leonardo.
 

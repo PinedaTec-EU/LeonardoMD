@@ -858,7 +858,7 @@ borrador bloqueado, enviado o pendiente de reintento no permite seguir dibujando
 
 En Little Leonardo, abre **Ajustes de sincronización → Extensiones de documentos** para activar Mermaid, Matemáticas (KaTeX), Gráficos (Vega-Lite), Citas o Extras Markdown. Estos interruptores son globales para Little Leonardo en este dispositivo y se guardan en sus preferencias locales; no se envían al Mac. Se aplican a los documentos recibidos tanto si se abren bajo demanda como si se conservan para leer sin conexión. Los archivos siguen siendo de solo lectura. La Demo incluida también usa estas preferencias y muestra el mismo aviso de consentimiento para las extensiones detectadas desactivadas. Su revisión actual del contenido demuestra las cinco extensiones con datos e imágenes locales; la copia de práctica y las respuestas permanecen en este dispositivo.
 
-La sección **Frecuencia** de Ajustes de sincronización ofrece **Solo manual** o **Cada 1, 5, 15, 30 o 60 min**. La elección se guarda en este dispositivo. El intervalo repite la sincronización mientras Little Leonardo sigue activa; la app también sincroniza una vez cuando vuelve a estar activa.
+La sección **Frecuencia** de Ajustes de sincronización ofrece **Solo manual** o **Cada 1, 5, 15, 30 o 60 min**. La elección se guarda en este dispositivo. El intervalo repite la sincronización mientras Little Leonardo sigue activa; la app también actualiza al activarse y cuando el dispositivo recupera la conexión de red. La carpeta compartida sigue abierta mientras esté disponible.
 
 Al mostrar la Vista previa, si detecta una extensión compatible desactivada, Little Leonardo recomienda solo las extensiones incluidas que encuentra en ese documento, también en la Demo incluida. Selecciona las que quieras y pulsa **Activar seleccionadas**, o **Ahora no** para cerrar el aviso durante esta apertura. **No volver a mostrar este aviso** oculta las recomendaciones posteriores. Para volver a verlas, abre **Ajustes de sincronización → Extensiones de documentos → Restablecer avisos de extensiones**; restablecer avisos no cambia las extensiones activadas. El lector móvil mantiene bloqueadas las imágenes remotas y carga solo imágenes locales de proyectos autorizados.
 
@@ -866,7 +866,7 @@ Los ejemplos del [capítulo 12](#12-las-cinco-extensiones-incluidas) muestran qu
 
 ### Si se interrumpe la sincronización móvil
 
-Ante un fallo, el aviso muestra un mensaje breve, un código de referencia único
+Los fallos del refresco automático quedan en el log. Si falla una sincronización manual, el aviso muestra un mensaje breve, un código de referencia único
 como `LL-0123456789AB` y una sola acción **Aceptar**. Abre **Ajustes de
 sincronización → Ver log** para consultar las entradas de error locales
 recientes. El mismo código identifica la entrada correspondiente; un error de
