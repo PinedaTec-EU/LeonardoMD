@@ -2,6 +2,14 @@
 
 These versions are materialized. Publication or deployment is not claimed.
 
+## 0.5.2570
+
+- #634 Added: synchronize and read shared Leonardo packages ([#642](https://github.com/PinedaTec-EU/LeonardoMD/pull/642))
+
+<p>With compatible Mac and iPhone versions, Little Leonardo opens shared MDLZ text and images, including offline copies. It keeps the last readable copy if a replacement is too large or damaged. Remote previews stay visible during refresh.</p>
+
+Source: `8c4547bd8142c7ef0340bc99b16cef34f995d9ed`. Delta: `{"build": 10}`.
+
 ## 0.5.2560
 
 - #634 Fixed: keep Little Leonardo shared folders current ([#635](https://github.com/PinedaTec-EU/LeonardoMD/pull/635))
