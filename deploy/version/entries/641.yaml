@@ -1,5 +1,6 @@
 {
   "delta": {
     "build": 2
-  }
+  },
+  "summary": "Little Leonardo can copy or share the entire error log and open a support email draft when Mail is configured."
 }
