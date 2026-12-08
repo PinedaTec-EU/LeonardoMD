@@ -133,10 +133,6 @@ extension MobileLibrary {
                 failures.append(error)
             }
         }
-        if !failures.isEmpty {
-            let notice = MobileErrorNotice.record(failures, operation: .synchronization)
-            if !automatically { error = notice }
-        }
         comparisonCode = connections.first(where: { $0.comparisonCode != nil })?.comparisonCode
         let sortedProjects = projects.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         if projects != sortedProjects { projects = sortedProjects }
@@ -155,6 +151,11 @@ extension MobileLibrary {
                 if succeeded { self.syncProgress?.downloaded += 1 }
                 else { self.syncProgress?.failed += 1 }
             }
+        }
+        guard !Task.isCancelled else { return }
+        if !failures.isEmpty {
+            let notice = MobileErrorNotice.record(failures, operation: .synchronization)
+            if !automatically { error = notice }
         }
     }
 
