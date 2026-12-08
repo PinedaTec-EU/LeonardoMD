@@ -2,6 +2,14 @@
 
 These versions are materialized. Publication or deployment is not claimed.
 
+## 0.5.2554
+
+- #637 Updated: confirm shared project removal from trash action ([#639](https://github.com/PinedaTec-EU/LeonardoMD/pull/639))
+
+<p>Little Leonardo uses a compact trash icon and asks for confirmation before removing a shared project from the device.</p>
+
+Source: `63e36dc751a10dddb57d6d56032567a3d65627d7`. Delta: `{"build": 4}`.
+
 ## 0.5.2550
 
 - #631 Added: configure selective synchronization on Mac ([#632](https://github.com/PinedaTec-EU/LeonardoMD/pull/632))

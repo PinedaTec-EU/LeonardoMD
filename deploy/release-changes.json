@@ -1521,6 +1521,16 @@
       "pr": 632,
       "summary": "Choose which shared files and folders LeonardoMD downloads on this Mac, with inherited settings and per-item exceptions.",
       "to_version": "0.5.2550"
+    },
+    {
+      "delta": {
+        "build": 4
+      },
+      "from_version": "0.5.2550",
+      "merge_sha": "63e36dc751a10dddb57d6d56032567a3d65627d7",
+      "pr": 639,
+      "summary": "Little Leonardo uses a compact trash icon and asks for confirmation before removing a shared project from the device.",
+      "to_version": "0.5.2554"
     }
   ],
   "initial_version": "0.1.56",
@@ -1531,5 +1541,5 @@
     "feature",
     "build"
   ],
-  "version": "0.5.2550"
+  "version": "0.5.2554"
 }
