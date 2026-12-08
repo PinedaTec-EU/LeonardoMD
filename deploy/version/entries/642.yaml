@@ -1,6 +1,6 @@
 {
   "delta": {
-    "build": 7
+    "build": 8
   },
   "summary": "With compatible Mac and iPhone versions, shared Leonardo packages appear in Little Leonardo and open as read-only documents with their bundled images. They can be kept for offline reading. Remote previews stay visible during view updates."
 }
