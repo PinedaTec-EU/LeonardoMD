@@ -856,8 +856,11 @@ Other app failures use fixed categories, for example
 
 The log stays on this device and is not sent automatically. It excludes the
 server address or path, pairing credentials, device/project identifiers, and
-document or image content. Select and copy a line only if you choose to share
-it when asking for help.
+document or image content. Tap **Refresh** to load the latest entries. Use
+**Copy all** to put the entire displayed log on the clipboard, or **Share**
+to open the iOS share sheet. If Mail is configured, **Email** opens a draft
+to `support@pinedatec.eu` with the full log for you to review and send. You can
+also select and copy an individual entry.
 It keeps up to 120 recent entries or 64 KiB, whichever limit is reached first.
 It is stored in the app's local cache, excluded from backups before writing;
 iOS may clear that cache to free space, so the log is for recent troubleshooting

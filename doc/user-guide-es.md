@@ -876,7 +876,11 @@ Otros fallos de la app usan categorías fijas, por ejemplo
 El registro permanece en este dispositivo y no se envía automáticamente. No
 incluye la dirección o ruta del servidor, credenciales de emparejamiento,
 identificadores de dispositivo/proyecto ni contenido de documentos o imágenes.
-Puedes seleccionar y copiar una línea si decides compartirla al pedir ayuda.
+Pulsa **Actualizar** para cargar las entradas más recientes. Usa **Copiar todo**
+para llevar el registro completo al portapapeles o **Compartir** para abrir las
+opciones de iOS. Si tienes Mail configurado, **Correo** abre un borrador para
+`support@pinedatec.eu` con todo el registro para que lo revises y envíes. También
+puedes seleccionar y copiar una entrada individual.
 El registro conserva como máximo 120 entradas recientes o 64 KiB, lo que se
 alcance primero. Se guarda en la caché local de la app, excluida de las copias
 de seguridad antes de escribir; iOS puede borrarla para liberar espacio, así que

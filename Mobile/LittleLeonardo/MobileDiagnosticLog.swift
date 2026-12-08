@@ -1,4 +1,6 @@
 import Foundation
+import MessageUI
+import UIKit
 import SwiftUI
 import LeonardoSync
 import LeonardoSyncTransport
@@ -358,6 +360,26 @@ enum MobileErrorLogCopy {
         spanish ? "Actualizar" : "Refresh"
     }
 
+    static func copyAll(spanish: Bool) -> String {
+        spanish ? "Copiar todo" : "Copy all"
+    }
+
+    static func copied(spanish: Bool) -> String {
+        spanish ? "Registro copiado." : "Log copied."
+    }
+
+    static func email(spanish: Bool) -> String {
+        spanish ? "Correo" : "Email"
+    }
+
+    static func share(spanish: Bool) -> String {
+        spanish ? "Compartir" : "Share"
+    }
+
+    static func subject(spanish: Bool) -> String {
+        spanish ? "Little Leonardo: registro de errores" : "Little Leonardo error log"
+    }
+
     static func close(spanish: Bool) -> String {
         spanish ? "Cerrar" : "Close"
     }
@@ -366,6 +388,13 @@ enum MobileErrorLogCopy {
 struct MobileErrorLogView: View {
     let spanish: Bool
     @State private var entries: [String] = []
+    @State private var copied = false
+    @State private var emailReport: MobileErrorLogReport?
+
+    private var report: MobileErrorLogReport {
+        MobileErrorLogReport(subject: MobileErrorLogCopy.subject(spanish: spanish),
+                             body: entries.joined(separator: "\n"))
+    }
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -409,14 +438,104 @@ struct MobileErrorLogView: View {
                 .accessibilityIdentifier("refresh-error-log")
             }
         }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if !entries.isEmpty {
+                exportBar
+            }
+        }
+        .sheet(item: $emailReport) { report in
+            MobileErrorLogMailComposer(report: report)
+        }
         .classicSurface()
         .navigationTitle(MobileErrorLogCopy.title(spanish: spanish))
         .navigationBarTitleDisplayMode(.inline)
         .accessibilityIdentifier("error-log-view")
     }
 
+    private var exportBar: some View {
+        VStack(spacing: 8) {
+            if copied {
+                Text(MobileErrorLogCopy.copied(spanish: spanish))
+                    .font(.footnote)
+                    .foregroundStyle(MobileClassic.secondary)
+            }
+
+            ViewThatFits(in: .horizontal) {
+                HStack { exportActions }
+                VStack { exportActions }
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity)
+        .background(.regularMaterial)
+    }
+
+    @ViewBuilder
+    private var exportActions: some View {
+        Button(MobileErrorLogCopy.copyAll(spanish: spanish), systemImage: "doc.on.doc") {
+            UIPasteboard.general.string = report.body
+            copied = true
+            AccessibilityNotification.Announcement(MobileErrorLogCopy.copied(spanish: spanish)).post()
+        }
+        .buttonStyle(.bordered)
+        .accessibilityIdentifier("copy-all-error-log")
+
+        if MFMailComposeViewController.canSendMail() {
+            Button(MobileErrorLogCopy.email(spanish: spanish), systemImage: "envelope") {
+                emailReport = report
+            }
+            .buttonStyle(.borderedProminent)
+            .accessibilityIdentifier("email-error-log")
+        }
+
+        ShareLink(item: report.body, subject: Text(report.subject)) {
+            Label(MobileErrorLogCopy.share(spanish: spanish), systemImage: "square.and.arrow.up")
+        }
+        .buttonStyle(.bordered)
+        .accessibilityIdentifier("share-error-log")
+    }
+
     private func reload() {
         entries = MobileDiagnosticLog.shared.recentEntries()
+        copied = false
+    }
+}
+
+private struct MobileErrorLogReport: Identifiable {
+    var id: String { body }
+    let subject: String
+    let body: String
+}
+
+@MainActor
+private struct MobileErrorLogMailComposer: UIViewControllerRepresentable {
+    let report: MobileErrorLogReport
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator()
+    }
+
+    func makeUIViewController(context: Context) -> MFMailComposeViewController {
+        let controller = MFMailComposeViewController()
+        controller.setToRecipients(["support@pinedatec.eu"])
+        controller.setSubject(report.subject)
+        controller.setMessageBody(report.body, isHTML: false)
+        controller.mailComposeDelegate = context.coordinator
+        return controller
+    }
+
+    func updateUIViewController(_ controller: MFMailComposeViewController, context: Context) {}
+
+    @MainActor
+    final class Coordinator: NSObject, @preconcurrency MFMailComposeViewControllerDelegate {
+        func mailComposeController(
+            _ controller: MFMailComposeViewController,
+            didFinishWith result: MFMailComposeResult,
+            error: Error?
+        ) {
+            controller.dismiss(animated: true)
+        }
     }
 }
 
