@@ -24,8 +24,7 @@ public final class PinnedHTTPSClient: NSObject, URLSessionDelegate, URLSessionTa
 
     public func request(method: String, path: String, credential: String? = nil, body: Data? = nil,
                         supportsReadOnlyLeonardoFormats: Bool = false, supportsReadOnlyPackages: Bool = false,
-                        supportsReadOnlyPackages: Bool = false,
-                 returnWithoutReadingBodyForStatuses: Set<Int> = [], fileTransferKey: String? = nil, fileTransferKey: String? = nil) async throws -> HTTPResponse {
+                        returnWithoutReadingBodyForStatuses: Set<Int> = [], fileTransferKey: String? = nil) async throws -> HTTPResponse {
         try await request(method: method, path: path, credential: credential, body: body,
                           supportsReadOnlyLeonardoFormats: supportsReadOnlyLeonardoFormats,
                           supportsReadOnlyPackages: supportsReadOnlyPackages,
@@ -34,8 +33,8 @@ public final class PinnedHTTPSClient: NSObject, URLSessionDelegate, URLSessionTa
     }
 
     func request(method: String, path: String, credential: String?, body: Data?,
-                 supportsReadOnlyLeonardoFormats: Bool = false,
-                 returnWithoutReadingBodyForStatuses: Set<Int> = [],
+                 supportsReadOnlyLeonardoFormats: Bool = false, supportsReadOnlyPackages: Bool = false,
+                 returnWithoutReadingBodyForStatuses: Set<Int> = [], fileTransferKey: String? = nil,
                  uploadProgress: (@Sendable (Int64, Int64) async -> Void)?) async throws -> HTTPResponse {
         guard ["GET", "POST"].contains(method), path.hasPrefix("/v1/"), !path.contains("?"), !path.contains("#"),
               !path.contains(".."), !path.contains("%"), (body?.count ?? 0) <= HTTPRequestParser.maximumBodyBytes else {
