@@ -107,7 +107,8 @@ struct MobileRevocationClient: Sendable {
                 throw PairingError.invalidCredential
             }
             let client = try DirectEnrollmentClient(endpoint: connection.endpoint,
-                                                     certificateFingerprint: connection.fingerprint)
+                                                     certificateFingerprint: connection.fingerprint,
+                                                     supportsReadOnlyPackages: true)
             let initialStatus = try await status(client, connection.deviceID, credential)
             statusAuthenticated = true
             var context = MobileAuthenticatedContext(connection: connection, credential: credential,

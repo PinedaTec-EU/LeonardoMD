@@ -77,6 +77,20 @@ public struct LeonardoPackageWorkspace: Sendable {
 }
 
 public enum LeonardoPackageTransport {
+    public struct ReadOnlyContent: Sendable {
+        public let source: String
+        public let assets: [String: Data]
+    }
+
+    /// Reads a bounded package without extracting files into a writable workspace.
+    public static func readOnlyContent(_ data: Data) throws -> ReadOnlyContent {
+        let entries = try LeonardoZIPArchive.read(data)
+        let document = try primaryDocument(entries)
+        let assets = Dictionary(uniqueKeysWithValues: entries.filter { $0.name != document.name }
+            .map { ($0.name, $0.data) })
+        return ReadOnlyContent(source: String(decoding: document.data, as: UTF8.self), assets: assets)
+    }
+
     public static func open(_ packageURL: URL, extractingTo destination: URL? = nil) throws -> LeonardoPackageWorkspace {
         try open(packageURL, extractingTo: destination, hooks: nil)
     }

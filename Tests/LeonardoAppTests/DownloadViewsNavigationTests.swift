@@ -41,7 +41,7 @@ final class DownloadViewsNavigationTests: XCTestCase {
         )
         XCTAssertEqual(
             SyncCatalogueView.visibleFiles(files, showNonDocumentFiles: false, on: .littleLeonardo).map(\.path),
-            ["notes/readme.md"]
+            ["notes/readme.md", "notes/package.mdlz"]
         )
         XCTAssertEqual(
             SyncCatalogueView.visibleFiles(files, showNonDocumentFiles: true, on: .littleLeonardo).map(\.path),

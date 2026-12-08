@@ -414,7 +414,7 @@ final class MobileLibrary {
         do {
             guard let url = URL(string: qrURL.trimmingCharacters(in: .whitespacesAndNewlines)) else { throw TransportError.invalidEndpoint }
             let qr = try DirectPairingQR.decode(url, now: now())
-            let client = try DirectEnrollmentClient(qr: qr)
+            let client = try DirectEnrollmentClient(qr: qr, supportsReadOnlyPackages: true)
             try await enroll(client: client, endpoint: qr.endpoint, fingerprint: qr.certificateFingerprint, deviceName: deviceName)
         } catch {
             presentError(error, operation: .pairing,
@@ -434,7 +434,7 @@ final class MobileLibrary {
             components.port = Int(port)
             guard let endpoint = components.url else { throw TransportError.invalidEndpoint }
             let fingerprint = try await ServerIdentityProbe.fingerprint(endpoint: endpoint)
-            let client = try DirectEnrollmentClient(endpoint: endpoint, certificateFingerprint: fingerprint)
+            let client = try DirectEnrollmentClient(endpoint: endpoint, certificateFingerprint: fingerprint, supportsReadOnlyPackages: true)
             try await enroll(client: client, endpoint: endpoint, fingerprint: fingerprint, deviceName: deviceName)
         } catch {
             presentError(error, operation: .pairing,

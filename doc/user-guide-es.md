@@ -850,6 +850,8 @@ borrador bloqueado, enviado o pendiente de reintento no permite seguir dibujando
 
 ![Lienzo de rúbrica a pantalla completa en horizontal, con los colores Leonardo Classic. Captura real del simulador con una solicitud sintética; miniatura reducida.](guide/es/assets/ios-rubric-classic-landscape.png)
 
+Little Leonardo puede descargar paquetes Leonardo (.mdlz) compartidos desde un Mac compatible. Pulsa un paquete en la carpeta compartida para leer el documento y sus imágenes incluidas. Elige **Mantener sin conexión** para leerlo después sin el Mac. Los paquetes son de solo lectura y tienen el mismo límite de transferencia de 20 MiB por archivo que los demás archivos compartidos. Si una nueva versión supera ese límite o está dañada, puedes seguir leyendo la copia anterior que mantuviste sin conexión mientras el Mac siga compartiendo el archivo. Actualiza ambas aplicaciones para que los paquetes aparezcan en el catálogo compartido.
+
 ### Extensiones incluidas en iPhone y iPad
 
 En Little Leonardo, abre **Ajustes de sincronización → Extensiones de documentos** para activar Mermaid, Matemáticas (KaTeX), Gráficos (Vega-Lite), Citas o Extras Markdown. Estos interruptores son globales para Little Leonardo en este dispositivo y se guardan en sus preferencias locales; no se envían al Mac. Se aplican a los documentos recibidos tanto si se abren bajo demanda como si se conservan para leer sin conexión. Los archivos siguen siendo de solo lectura. La Demo incluida también usa estas preferencias y muestra el mismo aviso de consentimiento para las extensiones detectadas desactivadas. Su revisión actual del contenido demuestra las cinco extensiones con datos e imágenes locales; la copia de práctica y las respuestas permanecen en este dispositivo.

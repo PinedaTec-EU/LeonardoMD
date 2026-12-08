@@ -5,8 +5,8 @@ import LeonardoRender
 
 /// A read-only preview never materializes an editable document in the evictable cache.
 public struct RemoteDocumentPreview: View {
-    private static let previewableDocumentExtensions: Set<String> = ["md", "markdown", "txt", "mdlf", "mdlr"]
-    private static let leonardoFormatExtensions: Set<String> = ["mdlf", "mdlr"]
+    private static let previewableDocumentExtensions: Set<String> = ["md", "markdown", "txt", "mdlf", "mdlr", "mdlz"]
+    private static let leonardoFormatExtensions: Set<String> = ["mdlf", "mdlr", "mdlz"]
     @Bindable var library: DownloadLibrary
     let projectID: UUID
     let entry: RemoteFileEntry
@@ -60,6 +60,16 @@ public struct RemoteDocumentPreview: View {
     }
     private var fileExtension: String { (entry.path as NSString).pathExtension.lowercased() }
     private var file: CorpusFile? { presentation.content(for: request) }
+    private var isPackage: Bool { fileExtension == DirectReadCapability.packageExtension }
+    private var package: LeonardoPackageTransport.ReadOnlyContent? { presentation.packageContent(for: request) }
+    private var documentText: String? {
+        if isPackage { return package?.source }
+        guard let file else { return nil }
+        return String(data: file.content, encoding: .utf8)
+    }
+    private var documentBaseURL: URL {
+        isPackage ? virtualRoot : virtualRoot.appendingPathComponent(entry.path).deletingLastPathComponent()
+    }
     private var failure: String? { presentation.error(for: request) }
     private var previewConfiguration: MarkdownPreviewConfiguration {
         let features = markdownFeatures ?? MarkdownFeatures(mermaidEnabled: true, mathEnabled: true)
@@ -68,7 +78,7 @@ public struct RemoteDocumentPreview: View {
             allowsCitations: features.citationsEnabled,
             allowsMarkdownExtensions: features.markdownExtensionsEnabled,
             externalLinkPolicy: .callbackOnly, appearance: appearance, localAssetRoot: virtualRoot,
-            memoryAssets: MarkdownMemoryAssets(files: authorizedImages), allowsRemoteImages: false)
+            memoryAssets: presentation.rendererAssets(for: request), allowsRemoteImages: false)
         value.allowsLeonardoFormat = Self.leonardoFormatExtensions.contains(fileExtension)
         value.compactFirstHeading = compactFirstHeading
         return value
@@ -79,10 +89,6 @@ public struct RemoteDocumentPreview: View {
 #else
         nil
 #endif
-    }
-    private var authorizedImages: [String: Data] {
-        let paths = Set(project?.catalogue.files.map(\.path) ?? [])
-        return presentation.assets(for: request).filter { paths.contains($0.key) }
     }
     private func t(_ en: String, _ es: String) -> String { spanish ? es : en }
     public var body: some View {
@@ -126,7 +132,7 @@ public struct RemoteDocumentPreview: View {
         Group {
             if project == nil { Text(t("Access removed", "Acceso retirado")) }
             else if currentEntry == nil { Text(t("Document no longer available", "Documento ya no disponible")) }
-            else if let file, let text = String(data: file.content, encoding: .utf8), Self.previewableDocumentExtensions.contains(fileExtension) {
+            else if let text = documentText, Self.previewableDocumentExtensions.contains(fileExtension) {
                 if source || fileExtension == "txt" {
                     ScrollView { Text(text).font(.system(.body, design: .monospaced)).textSelection(.enabled).padding() }
                 } else {
@@ -134,13 +140,13 @@ public struct RemoteDocumentPreview: View {
                         if let declaration = guidedSigningDeclaration(in: text) {
                             LeonardoGuidedSigningReadOnlyBanner(declaration: declaration, spanish: spanish)
                         }
-                        MarkdownPreview(content: text, baseURL: virtualRoot.appendingPathComponent(entry.path).deletingLastPathComponent(),
+                        MarkdownPreview(content: text, baseURL: documentBaseURL,
                             configuration: previewConfiguration,
                             controller: extensionDetectionController,
                             onLinkActivation: followLink)
                     }
                 }
-            } else if file != nil { Text(t("File downloaded", "Archivo descargado")) }
+            } else if file != nil && !isPackage { Text(t("File downloaded", "Archivo descargado")) }
             else if failure == nil { ProgressView(t("Downloading…", "Descargando…")) }
         }
     }
@@ -153,6 +159,15 @@ public struct RemoteDocumentPreview: View {
                                                      presentation: failurePresentation,
                                                      diagnosticPresentation: failureDiagnosticPresentation)
             guard !Task.isCancelled, self.project?.catalogue == expectedCatalogue, currentEntry != nil else { return }
+            if isPackage {
+                let content = try await Task.detached {
+                    try LeonardoPackageTransport.readOnlyContent(value.file.content)
+                }.value
+                guard !Task.isCancelled, self.project?.catalogue == expectedCatalogue, currentEntry != nil else { return }
+                presentation.receive(value, ticket: ticket)
+                presentation.receivePackage(content, ticket: ticket)
+                return
+            }
             presentation.receive(value, ticket: ticket)
             // The canonical Markdown renderer resolves local image requests only from memory.
             // Fetch only referenced, authorized image entries, never the complete corpus.
@@ -186,6 +201,9 @@ public struct RemoteDocumentPreview: View {
         if let failure = error as? RemoteDownloadFailure {
             return failure.displayMessage(using: failurePresentation)
         }
+        if isPackage, error is LeonardoPackageError, let failureDiagnosticPresentation {
+            return failureDiagnosticPresentation(error, UUID(), true)
+        }
         if let failurePresentation { return failurePresentation(error) }
         if let recorded = library.failures[DownloadLibrary.key(id: projectID, path: path)] { return recorded }
         return error.localizedDescription
@@ -198,7 +216,7 @@ public struct RemoteDocumentPreview: View {
     }
 
     private func followLink(_ url: URL) {
-        guard let path = RemoteDocumentResources.path(url: url, virtualRoot: virtualRoot),
+        guard !isPackage, let path = RemoteDocumentResources.path(url: url, virtualRoot: virtualRoot),
               let entry = project?.catalogue.files.first(where: { $0.path == path }),
               Self.previewableDocumentExtensions.contains((path as NSString).pathExtension.lowercased()) else { return }
         linked = entry

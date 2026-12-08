@@ -23,7 +23,7 @@ public final class PinnedHTTPSClient: NSObject, URLSessionDelegate, URLSessionTa
     }
 
     public func request(method: String, path: String, credential: String? = nil, body: Data? = nil,
-                        supportsReadOnlyLeonardoFormats: Bool = false,
+                        supportsReadOnlyLeonardoFormats: Bool = false, supportsReadOnlyPackages: Bool = false,
                         returnWithoutReadingBodyForStatuses: Set<Int> = []) async throws -> HTTPResponse {
         guard ["GET", "POST"].contains(method), path.hasPrefix("/v1/"), !path.contains("?"), !path.contains("#"),
               !path.contains(".."), !path.contains("%"), (body?.count ?? 0) <= HTTPRequestParser.maximumBodyBytes else {
@@ -40,6 +40,10 @@ public final class PinnedHTTPSClient: NSObject, URLSessionDelegate, URLSessionTa
         if supportsReadOnlyLeonardoFormats {
             request.setValue(DirectReadCapability.readOnlyLeonardoFormatsV1.rawValue,
                              forHTTPHeaderField: DirectReadCapability.headerName)
+        }
+        if supportsReadOnlyPackages {
+            request.setValue(DirectReadCapability.readOnlyPackagesV1,
+                             forHTTPHeaderField: DirectReadCapability.packageHeaderName)
         }
         if let credential {
             guard credential.count == 64, credential.allSatisfy(\.isHexDigit) else { throw TransportError.malformedRequest }
