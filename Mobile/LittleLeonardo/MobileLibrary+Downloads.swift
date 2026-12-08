@@ -152,8 +152,8 @@ extension MobileLibrary {
         for id in projectIDs {
             await downloads.downloadRetained(id: id) { entry, succeeded in
                 guard batch[id]?.contains(entry) == true else { return }
-                if succeeded { syncProgress?.downloaded += 1 }
-                else { syncProgress?.failed += 1 }
+                if succeeded { self.syncProgress?.downloaded += 1 }
+                else { self.syncProgress?.failed += 1 }
             }
         }
     }
