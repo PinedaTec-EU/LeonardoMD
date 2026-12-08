@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "collected_at": "2026-12-04T01:42:45.904523+00:00",
+  "capture": {
+    "captured_at": "2026-12-04T01:37:53.959226+00:00",
+    "route": "/help/en/chapter-15/on-demand",
+    "screen": "Native app receiving-Mac synchronization QA",
+    "browser_name": "LeonardoMD native macOS app",
+    "browser_version": "0.5.2532 QA",
+    "state": "English packaged Help. Local sync instructions in reading mode",
+    "viewport_css": {
+      "width": 1260,
+      "height": 850
+    },
+    "capture_mode": "viewport",
+    "data_provenance": "synthetic"
+  },
+  "image": {
+    "format": "png",
+    "width_px": 2520,
+    "height_px": 1700,
+    "sha256": "b1384ed22df864c0731bd4bba33060d679cdb52d36d0ca33580ad048f1ba1123"
+  },
+  "source": {
+    "revision_at_collection": "5cafa4ea4fcd2edc716795961d039ab52bbfb31d",
+    "tracked_changes_present": true,
+    "untracked_files_present": true
+  }
+}

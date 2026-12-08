@@ -55,7 +55,9 @@ public actor SyncHelperHost {
                 let host = selectedHost
                 guard let host else { throw TransportError.invalidEndpoint }
                 let projects = try settings.projects.map { project in
-                    let selection = try CorpusSelection(folders: project.folders, documents: project.documents)
+                    let selection = try CorpusSelection(folders: project.folders, documents: project.documents,
+                                                  excludedFolders: project.excludedFolders,
+                                                  readOnlyFolders: project.readOnlyFolders)
                     let descriptor = SharedProjectDescriptor(id: project.id, name: project.name,
                         scope: try CorpusScope(folder: ""), selection: selection)
                     let reader = ProjectCorpusReader()

@@ -33,7 +33,10 @@ extension MobileLibrary {
             .intersection(plan.updated.projectIDs)
             .intersection(plan.updated.acceptedProjectIDs)
         let projectIDsToPurge = plan.removedProjectIDs.union(quarantinedRemovedProjectIDs)
-        for id in plan.deniedProjectIDs { downloads.deny(id: id) }
+        for id in plan.deniedProjectIDs {
+            if plan.removedProjectIDs.contains(id) { downloads.deny(id: id) }
+            else { downloads.suspendAuthorization(id: id) }
+        }
         if let targetProjectID, let targetFilePath,
            let descriptor = descriptors.first(where: { $0.id == targetProjectID }),
            !RemoteDownloadAuthorization(descriptor: descriptor).allows(path: targetFilePath) {
@@ -117,12 +120,25 @@ extension MobileLibrary {
                                                  context: MobileAuthenticatedContext,
                                                  token: ConnectionToken,
                                                  recoveringProjectIDs: Set<UUID>) async throws -> MobileAuthenticatedContext? {
-        for descriptor in plan.updated.projectDescriptors where
-            (plan.refreshProjectIDs.contains(descriptor.id) || recoveringProjectIDs.contains(descriptor.id))
-            && plan.updated.acceptedProjectIDs.contains(descriptor.id) && !projectLifecycle.isDeleted(descriptor.id) {
+        let descriptors = plan.updated.projectDescriptors.filter {
+            (plan.refreshProjectIDs.contains($0.id) || recoveringProjectIDs.contains($0.id))
+                && plan.updated.acceptedProjectIDs.contains($0.id) && !projectLifecycle.isDeleted($0.id)
+        }
+        // Apply every confirmed denial before fetching any replacement catalogue.
+        for descriptor in descriptors {
             guard isCurrentCacheOperation(token) else { return nil }
             do {
-                try await downloads.restrict(id: descriptor.id, authorizedBy: descriptor)
+                try await downloads.restrict(id: descriptor.id, authorizedBy: descriptor,
+                                             recoveringAuthorization: recoveringProjectIDs.contains(descriptor.id))
+            } catch {
+                guard isCurrentCacheOperation(token) else { return nil }
+                try quarantineFailedReconciliation(context, plan: plan)
+                throw error
+            }
+        }
+        for descriptor in descriptors {
+            guard isCurrentCacheOperation(token) else { return nil }
+            do {
                 let catalogue = try await catalogueRequest(context.client, descriptor,
                     context.connection.deviceID, context.credential)
                 guard isCurrentCacheOperation(token) else { return nil }
@@ -132,7 +148,6 @@ extension MobileLibrary {
                 guard try await saveDirectProject(project, expected: token) else { return nil }
             } catch {
                 if recoveringProjectIDs.contains(descriptor.id) { throw error }
-                return authenticatedContext(for: context, expected: context.token)
             }
         }
         return authenticatedContext(for: context, expected: context.token)

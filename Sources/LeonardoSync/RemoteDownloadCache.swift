@@ -7,6 +7,7 @@ public protocol RemoteDownloadCache: Sendable {
     func setDeniedPath(id: UUID, path: String, denied: Bool) async throws
     func read(id: UUID, entry: RemoteFileEntry, allowStale: Bool) async throws -> CorpusFile?
     func store(id: UUID, entry: RemoteFileEntry, file: CorpusFile) async throws
+    func setLocalSyncPolicies(id: UUID, changes: [LocalSyncPolicyChange]) async throws
     func setRetained(id: UUID, path: String, isFolder: Bool, keep: Bool) async throws
     func removeRetentionRule(id: UUID, ruleID: String) async throws
     func setLimit(bytes: Int) async throws

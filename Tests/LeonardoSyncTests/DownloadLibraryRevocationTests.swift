@@ -3,6 +3,32 @@ import XCTest
 @testable import LeonardoSync
 
 @MainActor final class DownloadLibraryRevocationTests: XCTestCase {
+    func testConfirmedNarrowerGrantPurgesRetainedFilesWithoutReplacementCatalogue() async throws {
+        let fixture = try Fixture()
+        defer { fixture.removeFiles() }
+        let library = DownloadLibrary(cache: fixture.cache)
+        let revoked = CorpusFile(path: "withdrawn/notes.md", content: Data("withdrawn".utf8))
+        let retained = fixture.file
+        try await library.update(id: fixture.project.id, descriptor: fixture.project,
+            catalogue: RemoteProjectCatalogue(files: [RemoteFileEntry(file: revoked), RemoteFileEntry(file: retained)]))
+        library.fetch = { _, entry in entry.path == revoked.path ? revoked : retained }
+        await library.retain(id: fixture.project.id, path: "", isFolder: true, keep: true)
+
+        library.suspendAuthorization(id: fixture.project.id)
+        let descriptor = SharedProjectDescriptor(id: fixture.project.id, name: fixture.project.name,
+            scope: fixture.project.scope, selection: try CorpusSelection(folders: [""], documents: [],
+                excludedFolders: ["withdrawn"]))
+        try await library.restrict(id: descriptor.id, authorizedBy: descriptor)
+
+        let projects = try await fixture.cache.projects()
+        let stored = try XCTUnwrap(projects.first)
+        XCTAssertEqual(stored.catalogue.files.map(\.path), [retained.path])
+        XCTAssertNil(stored.downloads[revoked.path])
+        XCTAssertNotNil(stored.downloads[retained.path])
+        let denied = try await fixture.cache.read(id: descriptor.id, entry: RemoteFileEntry(file: revoked), allowStale: true)
+        XCTAssertNil(denied)
+    }
+
     func testRevocationDuringFinalRefreshDoesNotDeliverDownloadedBytes() async throws {
         let fixture = try Fixture()
         defer { fixture.removeFiles() }
@@ -1322,6 +1348,10 @@ private actor GatedDownloadCache: RemoteDownloadCache {
             await gate.hold()
         }
     }
+    func setLocalSyncPolicies(id: UUID, changes: [LocalSyncPolicyChange]) async throws {
+        try await base.setLocalSyncPolicies(id: id, changes: changes)
+    }
+
     func setRetained(id: UUID, path: String, isFolder: Bool, keep: Bool) async throws {
         try await base.setRetained(id: id, path: path, isFolder: isFolder, keep: keep)
     }

@@ -8,7 +8,9 @@ struct DesktopSharedCorpus {
 
     func source(_ project: MobileSharedProject) throws -> SharedProjectSource {
         let scope = try CorpusScope(folder: "")
-        let selection = try CorpusSelection(folders: project.folders, documents: project.documents)
+        let selection = try CorpusSelection(folders: project.folders, documents: project.documents,
+                                                  excludedFolders: project.excludedFolders,
+                                                  readOnlyFolders: project.readOnlyFolders)
         let descriptor = SharedProjectDescriptor(id: project.id, name: project.name, scope: scope, selection: selection)
         let root = project.rootURL
         let reader = ProjectCorpusReader()

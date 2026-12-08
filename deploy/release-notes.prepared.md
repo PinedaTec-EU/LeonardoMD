@@ -2,6 +2,22 @@
 
 These versions are materialized. Publication or deployment is not claimed.
 
+## 0.5.2550
+
+- #631 Added: configure selective synchronization on Mac ([#632](https://github.com/PinedaTec-EU/LeonardoMD/pull/632))
+
+<p>Choose which shared files and folders LeonardoMD downloads on this Mac, with inherited settings and per-item exceptions.</p>
+
+Source: `a5cc641ca1221f48373094fc385fa46af105d9f9`. Delta: `{"build": 7}`.
+
+## 0.5.2543
+
+- #627 Fixed: edit shared project grants and purge withdrawn downloads ([#630](https://github.com/PinedaTec-EU/LeonardoMD/pull/630))
+
+<p>Edit folders and documents in an existing share, set folders or the project to read-only, and clear withdrawn downloads on linked devices when access is refreshed.</p>
+
+Source: `372b7c7823ada16a3c0daa4c4268b3ada8911a0d`. Delta: `{"build": 11}`.
+
 ## 0.5.2532
 
 - #620 Fixed: show shared folders and offline controls in Little Leonardo ([#621](https://github.com/PinedaTec-EU/LeonardoMD/pull/621))

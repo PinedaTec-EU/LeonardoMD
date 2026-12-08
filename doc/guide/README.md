@@ -1,14 +1,18 @@
 # Bundled user guide
 
-The macOS app ships `Guide-v173-en.mdlz` and `Guide-v173-es.mdlz`. Help and Welcome
+The macOS app ships `Guide-v180-en.mdlz` and `Guide-v180-es.mdlz`. Help and Welcome
 open a user-owned copy in
-`~/Library/Application Support/LeonardoMD/User Guides/v173/<language>/` through
+`~/Library/Application Support/LeonardoMD/User Guides/v180/<language>/` through
 normal document tabs in package mode. Ordinary package-opening preferences
 remain unchanged. Existing guide copies and practice answers are never overwritten.
 
-Guide v173 documents synchronization progress and speed in both apps.
-Guide v173 EN SHA-256: `0c74c6cd0b31ed4d76056b144baea768b86b2e553da7c1dcf3ecf98d3cc33ee2`
-and ES SHA-256: `02b2e96864b8afb523de0679961b76bfff4708f4f84e2858fcb956742f6add27`.
+Guide v180 documents synchronization progress and speed in both apps.
+
+Guide v177 combines the permissions editor and the receiving-Mac synchronization inspector in both languages.
+
+Guide v176 documents the host sharing tree and permissions inspector.
+
+Guide v174 adds editing for existing shares and explains download cleanup.
 
 Guide v172 adds Little Leonardo folder navigation and offline choices.
 
