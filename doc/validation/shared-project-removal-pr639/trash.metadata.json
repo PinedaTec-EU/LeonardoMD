@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "collected_at": "2026-12-08T13:21:30.135006+00:00",
+  "capture": {
+    "captured_at": "2026-12-08T13:19:17.721452+00:00",
+    "route": "/little-leonardo/library/shared-project",
+    "screen": "Library, shared project row",
+    "browser_name": "Native iPhone 17 Pro simulator",
+    "browser_version": "iOS 26.5 (23F77)",
+    "state": "A left swipe on QA · On-demand exposes a trash-only button with an accessible Remove from this device name.",
+    "viewport_css": {
+      "width": 402,
+      "height": 874
+    },
+    "capture_mode": "viewport",
+    "data_provenance": "synthetic"
+  },
+  "image": {
+    "format": "png",
+    "width_px": 1206,
+    "height_px": 2622,
+    "sha256": "134e4cb09c81a46950ad5592049b74437cfcda57eaa5450824c919a9a013ec67"
+  },
+  "source": {
+    "revision_at_collection": "73f7e252b65532791f85e72ff60b709e1700bc3e",
+    "tracked_changes_present": true,
+    "untracked_files_present": true
+  }
+}

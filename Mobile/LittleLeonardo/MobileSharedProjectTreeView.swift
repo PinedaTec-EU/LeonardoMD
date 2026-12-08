@@ -217,6 +217,7 @@ private struct MobileSharedProjectTreeRow: View {
     @Bindable var library: MobileLibrary
     @AppStorage(LeonardoProjectFileVisibility.showNonDocumentFilesPreferenceKey) private var showNonDocumentFiles = false
     @State private var currentFolder = ""
+    @State private var confirmingRemoval = false
     let connection: MobileDirectConnection
     let descriptor: SharedProjectDescriptor
     let newFilePaths: Set<String>
@@ -282,12 +283,30 @@ private struct MobileSharedProjectTreeRow: View {
             }
         }
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-            Button("Eliminar de este dispositivo", role: .destructive) {
-                Task { await library.deleteProject(descriptor.id) }
+            Button {
+                confirmingRemoval = true
+            } label: {
+                Image(systemName: "trash")
             }
+            .accessibilityLabel(removalTitle)
+            .tint(.red)
             .disabled(library.connecting)
             .accessibilityIdentifier("delete-shared-project-\(descriptor.id)")
         }
+        .alert(removalTitle, isPresented: $confirmingRemoval) {
+            Button(spanish ? "Cancelar" : "Cancel", role: .cancel) {}
+            Button(spanish ? "Eliminar" : "Remove", role: .destructive) {
+                Task { await library.deleteProject(descriptor.id) }
+            }
+        } message: {
+            Text(spanish
+                 ? "¿Quieres quitar «\(descriptor.name)» de la biblioteca de este dispositivo?"
+                 : "Remove “\(descriptor.name)” from this device’s library?")
+        }
+    }
+
+    private var removalTitle: String {
+        spanish ? "Eliminar de este dispositivo" : "Remove from this device"
     }
 
     private var projectStatus: String {
