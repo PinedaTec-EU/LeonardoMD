@@ -9,6 +9,9 @@ under the app cache excluded from backups. The app does not upload it.
 - `MobileLibraryView` exposes the localized **Ajustes de sincronización / Sync
   settings** route and **Ver log / View log**. The selected
   reference lets the user match an alert with a recent log line.
+- The error log exports the displayed snapshot as newline-delimited text
+  through Copy all, the iOS share sheet, or a support email draft when Mail
+  is configured. Refresh loads a new snapshot. See [#640](https://github.com/PinedaTec-EU/LeonardoMD/issues/640).
 - `MobileQRScanner` routes malformed or expired recognized invitations through
   the same localized notice with operation `scanner`. The log excludes the QR
   payload, endpoint and token. See [#451](https://github.com/PinedaTec-EU/LeonardoMD/issues/451).

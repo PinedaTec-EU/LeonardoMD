@@ -1,12 +1,12 @@
 # Bundled user guide
 
-The macOS app ships `Guide-v182-en.mdlz` and `Guide-v182-es.mdlz`. Help and Welcome
+The macOS app ships `Guide-v183-en.mdlz` and `Guide-v183-es.mdlz`. Help and Welcome
 open a user-owned copy in
-`~/Library/Application Support/LeonardoMD/User Guides/v182/<language>/` through
+`~/Library/Application Support/LeonardoMD/User Guides/v183/<language>/` through
 normal document tabs in package mode. Ordinary package-opening preferences
 remain unchanged. Existing guide copies and practice answers are never overwritten.
 
-Guide v182 describes automatic refresh and preserves the shared project removal instructions.
+Guide v183 describes automatic refresh and preserves the shared project removal instructions.
 
 Guide v181 documents the trash icon and confirmation for removing shared projects in Little Leonardo.
 
@@ -32,7 +32,7 @@ Guide v167 adds mixed selection and move/copy drop targets in the project
 sidebar and retains the preview, rubric, mobile, Finder and pagination
 guidance from v166.
 Guide v167 EN SHA-256: `32196c842e73f00787eea03e898d3b0d9ef713caedbd4899757c1e933e238be8`
-and ES SHA-256: `7be182212310ebaffa28f0196c21108d130a9eb80a771ad2af15cef4e6bd3585`.
+and ES SHA-256: `7be183212310ebaffa28f0196c21108d130a9eb80a771ad2af15cef4e6bd3585`.
 
 Guide v166 includes the local read-only Codex preview through Leonardo Sync,
 the v162 rubric move, size and rotation chapter, and the existing page-rubric,
