@@ -5,7 +5,9 @@ import LeonardoSync
 final class RemoteDocumentPreviewStateTests: XCTestCase {
     private let projectID = UUID()
     private func request(_ file: CorpusFile) -> RemoteDocumentPreviewRequest {
-        .init(projectID: projectID, path: file.path, catalogue: RemoteProjectCatalogue(files: [RemoteFileEntry(file: file)]))
+        let image = CorpusFile(path: "image.png", content: Data([1]))
+        return .init(projectID: projectID, path: file.path,
+                     catalogue: RemoteProjectCatalogue(files: [RemoteFileEntry(file: file), RemoteFileEntry(file: image)]))
     }
     private let a = CorpusFile(path: "note.md", content: Data("old".utf8))
     private let b = CorpusFile(path: "note.md", content: Data("new".utf8))
@@ -22,6 +24,21 @@ final class RemoteDocumentPreviewStateTests: XCTestCase {
         XCTAssertNil(state.content(for: next))
         XCTAssertTrue(state.assets(for: next).isEmpty)
         XCTAssertNil(state.content(for: .init(projectID: projectID, path: a.path, catalogue: nil)))
+    }
+
+    func testRendererAssetsKeepTheirIdentityUntilAuthorizedImagesChange() {
+        var state = RemoteDocumentPreviewState()
+        let current = request(a)
+        let ticket = state.begin(current)
+        let initial = state.rendererAssets(for: current)
+        state.receiveImage(Data([2]), path: "ungranted.png", ticket: ticket)
+        XCTAssertTrue(state.rendererAssets(for: current) === initial)
+        state.receiveImage(Data([1]), path: "image.png", ticket: ticket)
+        let loaded = state.rendererAssets(for: current)
+        XCTAssertFalse(loaded === initial)
+        state.receiveImage(Data([1]), path: "image.png", ticket: ticket)
+        XCTAssertTrue(state.rendererAssets(for: current) === loaded)
+        XCTAssertTrue(state.rendererAssets(for: request(b)) === initial)
     }
 
     func testFailedReplacementShowsErrorWithoutObsoleteContent() {

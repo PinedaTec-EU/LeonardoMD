@@ -78,7 +78,7 @@ public struct RemoteDocumentPreview: View {
             allowsCitations: features.citationsEnabled,
             allowsMarkdownExtensions: features.markdownExtensionsEnabled,
             externalLinkPolicy: .callbackOnly, appearance: appearance, localAssetRoot: virtualRoot,
-            memoryAssets: MarkdownMemoryAssets(files: authorizedImages), allowsRemoteImages: false)
+            memoryAssets: presentation.rendererAssets(for: request), allowsRemoteImages: false)
         value.allowsLeonardoFormat = Self.leonardoFormatExtensions.contains(fileExtension)
         value.compactFirstHeading = compactFirstHeading
         return value
@@ -89,11 +89,6 @@ public struct RemoteDocumentPreview: View {
 #else
         nil
 #endif
-    }
-    private var authorizedImages: [String: Data] {
-        if isPackage { return package?.assets ?? [:] }
-        let paths = Set(project?.catalogue.files.map(\.path) ?? [])
-        return presentation.assets(for: request).filter { paths.contains($0.key) }
     }
     private func t(_ en: String, _ es: String) -> String { spanish ? es : en }
     public var body: some View {
