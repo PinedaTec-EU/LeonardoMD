@@ -175,7 +175,8 @@ public final class DownloadLibrary {
     public func restrict(id: UUID, authorizedBy descriptor: SharedProjectDescriptor,
                          recoveringAuthorization: Bool = false) async throws {
         guard allowed.contains(id) || recoveringAuthorization else { return }
-        if !recoveringAuthorization, authorizations[id]?.descriptor == descriptor { return }
+        if !recoveringAuthorization,
+           authorizations[id]?.descriptor?.representsSameGrant(as: descriptor) == true { return }
         let authorizationRevision = requireAuthorization(for: id)
         let cached = try await cache.projects().first { $0.id == id }
         guard authorizationRevisions[id] == authorizationRevision else { throw SyncError.revoked }
@@ -496,7 +497,10 @@ public final class DownloadLibrary {
 
     @discardableResult
     private func requireAuthorization(for id: UUID, preserving descriptor: SharedProjectDescriptor? = nil) -> UInt64 {
-        if descriptor == nil || authorizations[id]?.descriptor != descriptor {
+        let preservesCurrentGrant = descriptor.map { candidate in
+            authorizations[id]?.descriptor?.representsSameGrant(as: candidate) == true
+        } ?? false
+        if !preservesCurrentGrant {
             authorizationRequired.insert(id)
             authorizations[id] = nil
             projects.removeAll { $0.id == id }
