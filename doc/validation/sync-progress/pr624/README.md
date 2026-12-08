@@ -24,3 +24,23 @@ The corrective product source `e5c9fbfef99fd481e3d9a5f53ef34df092600272` built f
 The Mac Share capture above demonstrates the unchanged presentation on a prior candidate. The December change uses one signing-checked XPC connection for successive polls. The focused test verifies reuse and closure on task cancellation. The paired Mac visual check was not repeated for the corrective source because the workstation was locked.
 
 The corrective Little Leonardo process (PID 33711) exited and its simulator (9B35D1E1-EFAB-49FB-A1CE-08877188FD06) shut down. The isolated fixture and relay stopped. The installed Mac app and helper remained running against their existing configuration during this round.
+
+## Per-file progress and format icons
+
+The signed Little Leonardo simulator candidate from `83681200` displayed the
+Markdown document symbol in the production Library file rows. The
+[original native capture](ios-format-icons.png) was taken on 8 December 2026 at
+20:26 CET on the dedicated iPhone 17 Pro simulator
+`A28CD4C4-76F8-468D-AA00-45332ABA2168`, using the cached synthetic On-demand
+project. The accessibility snapshot exposed `doc.text` for both Markdown files.
+The fixture source was unavailable for a live transfer. The prior transfer
+captures above do not show the per-file or batch placement in this candidate.
+
+The final signed simulator build passed. Focused runs passed 3 transfer-progress,
+19 HTTPS runtime and 4 bundled-guide tests. All 3 deterministic guide packaging
+tests passed. The guide now ships as v190 in both languages. Opening v190 through
+the packaged Mac Help menu remains pending.
+
+The task-owned app processes (PIDs 10914 and 12058) exited, the temporary
+loopback listener (PID 15853) stopped, and the simulator returned to Shutdown.
+The installed Mac app and helper were not restarted for this change.
