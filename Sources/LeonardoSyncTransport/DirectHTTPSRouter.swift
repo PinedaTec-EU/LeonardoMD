@@ -43,6 +43,8 @@ public struct DirectHTTPSRouter: Sendable {
             let credential = String(header.dropFirst(7))
             let supportsLeonardoFormats = request.headers[DirectReadCapability.headerName]
                 == DirectReadCapability.readOnlyLeonardoFormatsV1.rawValue
+            let supportsPackages = request.headers[DirectReadCapability.packageHeaderName]
+                == DirectReadCapability.readOnlyPackagesV1
             if request.method == "POST", path.count == 5, path[4] == "capabilities" {
                 guard request.body.count <= 4 * 1_024 else { return HTTPResponse(status: 413) }
                 let update = try JSONDecoder().decode(DirectCapabilityUpdate.self, from: request.body)
@@ -51,7 +53,7 @@ public struct DirectHTTPSRouter: Sendable {
             }
             if request.method == "GET", path.count == 5, path[4] == "status" {
                 return try json(await authority.status(deviceID: deviceID, credential: credential, now: now(),
-                                                       supportsLeonardoFormats: supportsLeonardoFormats))
+                                                       supportsLeonardoFormats: supportsLeonardoFormats, supportsPackages: supportsPackages))
             }
             if request.method == "GET", path.count == 6, path[4] == "rubrics", path[5] == "requests" {
                 return try json(await authority.rubricRequests(deviceID: deviceID, credential: credential, now: now()))
@@ -85,13 +87,13 @@ public struct DirectHTTPSRouter: Sendable {
                 }
                 if request.method == "GET", path[6] == "catalogue" {
                     return try json(await authority.catalogue(deviceID: deviceID, credential: credential,
-                        projectID: projectID, supportsLeonardoFormats: supportsLeonardoFormats))
+                        projectID: projectID, supportsLeonardoFormats: supportsLeonardoFormats, supportsPackages: supportsPackages))
                 }
                 if request.method == "POST", path[6] == "file" {
                     guard request.body.count <= 8 * 1_024 else { return HTTPResponse(status: 413) }
                     let input = try JSONDecoder().decode(RemoteFileRequest.self, from: request.body)
                     return try json(await authority.file(deviceID: deviceID, credential: credential,
-                        projectID: projectID, request: input, supportsLeonardoFormats: supportsLeonardoFormats))
+                        projectID: projectID, request: input, supportsLeonardoFormats: supportsLeonardoFormats, supportsPackages: supportsPackages))
                 }
             }
             if request.method == "GET", path.count == 7, path[4] == "projects", path[6] == "snapshot", let projectID = UUID(uuidString: String(path[5])) {

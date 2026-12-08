@@ -827,6 +827,8 @@ explicit actions; a blocked, submitted or frozen retry draft cannot be edited.
 
 ![Full-screen landscape rubric canvas in Leonardo Classic. Actual simulator capture with a synthetic request and Spanish interface; reduced thumbnail.](guide/en/assets/ios-rubric-classic-landscape.png)
 
+Little Leonardo can download shared Leonardo packages (.mdlz) from a compatible Mac. Tap a package in the shared folder to read its document and bundled images. Use **Keep offline** to read it later without the Mac. Packages are read-only and use the same 20 MiB per-file transfer limit as other shared files. Update both apps to make packages appear in the shared catalogue.
+
 ### Built-in extensions on iPhone and iPad
 
 In Little Leonardo, open **Sync settings → Document extensions** to enable Mermaid, Math (KaTeX), Charts (Vega-Lite), Citations or Markdown extras. These switches are global to Little Leonardo on this device and stay in its local preferences; they are not sent to the Mac. They apply to received documents whether a file is opened on demand or retained for offline reading. The files stay read-only. The bundled Demo also follows these preferences and offers the same consent choice for detected disabled extensions. Its current content revision demonstrates all five extensions with bundled local data and images; its practice copy and answers stay on this device.

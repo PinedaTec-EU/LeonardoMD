@@ -1,4 +1,5 @@
 import Foundation
+import LeonardoCore
 import LeonardoSync
 
 struct RemoteDocumentPreviewRequest: Hashable {
@@ -12,6 +13,7 @@ struct RemoteDocumentPreviewState {
     private var request: RemoteDocumentPreviewRequest?
     private var generation = UUID()
     private var file: CorpusFile?
+    private var package: LeonardoPackageTransport.ReadOnlyContent?
     private var images: [String: Data] = [:]
     private var failure: String?
     private var retainedCopy = false
@@ -20,6 +22,7 @@ struct RemoteDocumentPreviewState {
         generation = UUID()
         self.request = request
         file = nil
+        package = nil
         images = [:]
         failure = nil
         retainedCopy = false
@@ -36,6 +39,15 @@ struct RemoteDocumentPreviewState {
         file = result.file
         failure = result.updateFailure
         retainedCopy = result.updateFailure != nil
+    }
+
+    mutating func receivePackage(_ content: LeonardoPackageTransport.ReadOnlyContent, ticket: UUID) {
+        guard ticket == generation else { return }
+        package = content
+    }
+
+    func packageContent(for current: RemoteDocumentPreviewRequest) -> LeonardoPackageTransport.ReadOnlyContent? {
+        current.catalogue != nil && request == current ? package : nil
     }
 
     func showsRetainedCopy(for current: RemoteDocumentPreviewRequest) -> Bool {

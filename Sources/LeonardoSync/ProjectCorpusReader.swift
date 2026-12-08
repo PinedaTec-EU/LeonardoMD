@@ -13,14 +13,14 @@ public actor ProjectCorpusReader {
 
     public func snapshot(root: URL, scope: CorpusScope, revision: String? = nil,
                          buffers: [OpenDocumentBuffer] = [],
-                         excludingExtensions: Set<String> = []) throws -> CorpusSnapshot {
+                         excludingExtensions: Set<String> = [DirectReadCapability.packageExtension]) throws -> CorpusSnapshot {
         try snapshot(root: root, selection: CorpusSelection(folders: [scope.folder], documents: []),
                      revision: revision, buffers: buffers, excludingExtensions: excludingExtensions)
     }
 
     public func snapshot(root: URL, selection: CorpusSelection, revision: String? = nil,
                          buffers: [OpenDocumentBuffer] = [],
-                         excludingExtensions: Set<String> = []) throws -> CorpusSnapshot {
+                         excludingExtensions: Set<String> = [DirectReadCapability.packageExtension]) throws -> CorpusSnapshot {
         let excluded = Set(excludingExtensions.map { $0.lowercased() })
         let normalized = root.standardizedFileURL.resolvingSymlinksInPath()
         guard try FileManager.default.attributesOfItem(atPath: normalized.path)[.type] as? FileAttributeType == .typeDirectory else {
