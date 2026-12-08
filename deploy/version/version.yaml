@@ -1521,9 +1521,39 @@
       "pr": 632,
       "summary": "Choose which shared files and folders LeonardoMD downloads on this Mac, with inherited settings and per-item exceptions.",
       "to_version": "0.5.2550"
+    },
+    {
+      "delta": {
+        "build": 4
+      },
+      "from_version": "0.5.2550",
+      "merge_sha": "63e36dc751a10dddb57d6d56032567a3d65627d7",
+      "pr": 639,
+      "summary": "Little Leonardo uses a compact trash icon and asks for confirmation before removing a shared project from the device.",
+      "to_version": "0.5.2554"
+    },
+    {
+      "delta": {
+        "build": 6
+      },
+      "from_version": "0.5.2554",
+      "merge_sha": "51f95cd8e8076e101d8d88609b12582eccb89cae",
+      "pr": 635,
+      "summary": "Little Leonardo refreshes shared catalogues when network connectivity returns while the app is active, preserves the open folder and records automatic refresh failures in the local log.",
+      "to_version": "0.5.2560"
+    },
+    {
+      "delta": {
+        "build": 10
+      },
+      "from_version": "0.5.2560",
+      "merge_sha": "8c4547bd8142c7ef0340bc99b16cef34f995d9ed",
+      "pr": 642,
+      "summary": "With compatible Mac and iPhone versions, Little Leonardo opens shared MDLZ text and images, including offline copies. It keeps the last readable copy if a replacement is too large or damaged. Remote previews stay visible during refresh.",
+      "to_version": "0.5.2570"
     }
   ],
-  "current_version": "0.5.2550",
+  "current_version": "0.5.2570",
   "initial_version": "0.1.56",
   "schema_version": 1,
   "segments": [

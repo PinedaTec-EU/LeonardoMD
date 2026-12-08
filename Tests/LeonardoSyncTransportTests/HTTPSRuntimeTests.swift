@@ -64,6 +64,97 @@ final class HTTPSRuntimeTests: XCTestCase {
         XCTAssertEqual(modernStatus.projects.first?.selection, project.selection)
     }
 
+    func testPackageCatalogueAndDownloadRequirePackageCapability() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let source = """
+        ---
+        {"format":"mdlf","formatVersion":1,"document":{"kind":"document","title":"Article"}}
+        ---
+        # Article
+
+        ![Illustration](assets/image.png)
+        """
+        let asset = Data([1, 2, 3])
+        let assets = root.appendingPathComponent("source/assets", isDirectory: true)
+        try FileManager.default.createDirectory(at: assets, withIntermediateDirectories: true)
+        try asset.write(to: assets.appendingPathComponent("image.png"))
+        let article = root.appendingPathComponent("article.mdlz")
+        try LeonardoPackageTransport.export(documentURL: root.appendingPathComponent("source/article.mdlf"),
+            content: source, to: article, assetRoot: assets)
+        try Data("# Other article".utf8).write(to: root.appendingPathComponent("other.md"))
+        let largePackage = root.appendingPathComponent("large.mdlz")
+        try Data().write(to: largePackage)
+        let handle = try FileHandle(forWritingTo: largePackage)
+        try handle.truncate(atOffset: UInt64(CorpusLimits().maximumFileBytes) + 1)
+        try handle.close()
+
+        var registry = PairingRegistry()
+        registry.setEnabled(true)
+        let credential = String(repeating: "a", count: 64)
+        let now = Date(timeIntervalSince1970: 1_000)
+        let fingerprint = Data(repeating: 1, count: 32)
+        let request = try registry.requestPairing(deviceName: "Reader", credential: credential,
+            serverFingerprint: fingerprint, now: now)
+        let selection = try CorpusSelection(folders: [], documents: ["article.mdlz", "large.mdlz", "other.md"])
+        let descriptor = SharedProjectDescriptor(id: UUID(), name: "Published",
+            scope: try CorpusScope(folder: ""), selection: selection)
+        _ = try registry.approve(requestID: request.id, comparisonCode: request.comparisonCode,
+                                 projects: [descriptor.id], now: now)
+        let authority = try DirectSyncAuthority(registry: registry,
+            projects: [SharedProjectSource(descriptor: descriptor, rootURL: root) {
+                try await ProjectCorpusReader().snapshot(root: root, selection: selection)
+            }], serverFingerprint: fingerprint, persist: { _ in })
+        let router = DirectHTTPSRouter(authority: authority, now: { now })
+        let devicePath = "/v1/devices/\(request.id.uuidString)"
+        let projectPath = devicePath + "/projects/\(descriptor.id.uuidString)"
+        let oldHeaders = ["authorization": "Bearer \(credential)",
+                          DirectReadCapability.headerName: DirectReadCapability.readOnlyLeonardoFormatsV1.rawValue]
+        var packageHeaders = oldHeaders
+        packageHeaders[DirectReadCapability.packageHeaderName] = DirectReadCapability.readOnlyPackagesV1
+
+        let oldStatus = await router.respond(to: HTTPRequest(method: "GET", path: devicePath + "/status",
+                                                             headers: oldHeaders, body: Data()))
+        XCTAssertEqual(try JSONDecoder().decode(DirectDeviceStatus.self, from: oldStatus.body)
+            .projects.first?.selection?.documents, ["other.md"])
+        let status = await router.respond(to: HTTPRequest(method: "GET", path: devicePath + "/status",
+                                                          headers: packageHeaders, body: Data()))
+        XCTAssertEqual(try JSONDecoder().decode(DirectDeviceStatus.self, from: status.body)
+            .projects.first?.selection, selection)
+
+        let oldCatalogue = await router.respond(to: HTTPRequest(method: "GET", path: projectPath + "/catalogue",
+                                                                headers: oldHeaders, body: Data()))
+        XCTAssertEqual(try JSONDecoder().decode(RemoteProjectCatalogue.self, from: oldCatalogue.body)
+            .files.map(\.path), ["other.md"])
+        let catalogue = await router.respond(to: HTTPRequest(method: "GET", path: projectPath + "/catalogue",
+                                                             headers: packageHeaders, body: Data()))
+        XCTAssertEqual(catalogue.status, 200)
+        let files = try JSONDecoder().decode(RemoteProjectCatalogue.self, from: catalogue.body).files
+        XCTAssertEqual(files.map(\.path), ["article.mdlz", "large.mdlz", "other.md"])
+        let oversized = try XCTUnwrap(files.first { $0.path == "large.mdlz" })
+        XCTAssertEqual(oversized.byteCount, CorpusLimits().maximumFileBytes + 1)
+        let oversizedRequest = try JSONEncoder().encode(RemoteFileRequest(path: oversized.path, revision: oversized.revision))
+        let oversizedDownload = await router.respond(to: HTTPRequest(method: "POST", path: projectPath + "/file",
+                                                                      headers: packageHeaders, body: oversizedRequest))
+        XCTAssertEqual(oversizedDownload.status, 413)
+        let entry = try XCTUnwrap(files.first { $0.path == "article.mdlz" })
+        let body = try JSONEncoder().encode(RemoteFileRequest(path: entry.path, revision: entry.revision))
+        let oldDownload = await router.respond(to: HTTPRequest(method: "POST", path: projectPath + "/file",
+                                                                headers: oldHeaders, body: body))
+        XCTAssertNotEqual(oldDownload.status, 200)
+        let download = await router.respond(to: HTTPRequest(method: "POST", path: projectPath + "/file",
+                                                            headers: packageHeaders, body: body))
+        XCTAssertEqual(download.status, 200)
+        let file = try JSONDecoder().decode(CorpusFile.self, from: download.body)
+        try entry.validate(file)
+        let content = try LeonardoPackageTransport.readOnlyContent(file.content)
+        XCTAssertTrue(content.source.contains("# Article"))
+        let assetPath = try XCTUnwrap(content.assets.keys.first)
+        XCTAssertTrue(content.source.contains(assetPath))
+        XCTAssertEqual(content.assets[assetPath], asset)
+    }
+
     func testSnapshotFailureBodyOmitsWideSelectionMetricsAfterGrantNarrowing() throws {
         let projectID = UUID()
         let original = SharedProjectDescriptor(id: projectID, name: "Shared",

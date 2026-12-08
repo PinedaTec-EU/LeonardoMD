@@ -1,12 +1,18 @@
 # Bundled user guide
 
-The macOS app ships `Guide-v180-en.mdlz` and `Guide-v180-es.mdlz`. Help and Welcome
+The macOS app ships `Guide-v190-en.mdlz` and `Guide-v190-es.mdlz`. Help and Welcome
 open a user-owned copy in
-`~/Library/Application Support/LeonardoMD/User Guides/v180/<language>/` through
+`~/Library/Application Support/LeonardoMD/User Guides/v190/<language>/` through
 normal document tabs in package mode. Ordinary package-opening preferences
 remain unchanged. Existing guide copies and practice answers are never overwritten.
 
-Guide v180 documents synchronization progress and speed in both apps.
+Guide v190 documents catalogue refresh, offline batch and per-file progress, and format icons.
+
+Guide v183 adds shared offline MDLZ reading to the Little Leonardo chapter.
+
+Guide v182 describes automatic refresh and preserves the shared project removal instructions.
+
+Guide v181 documents the trash icon and confirmation for removing shared projects in Little Leonardo.
 
 Guide v177 combines the permissions editor and the receiving-Mac synchronization inspector in both languages.
 

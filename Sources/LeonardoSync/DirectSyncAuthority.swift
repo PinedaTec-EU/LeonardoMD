@@ -19,8 +19,17 @@ public struct SharedProjectDescriptor: Codable, Equatable, Sendable, Identifiabl
 /// than the persisted pairing enum so an older peer can ignore the extension.
 public enum DirectReadCapability: String, Sendable {
     case readOnlyLeonardoFormatsV1 = "mdlf-mdlr-readonly-v1"
+    public static let packageHeaderName = "x-leonardo-package-capability"
+    public static let readOnlyPackagesV1 = "mdlz-readonly-v1"
+    public static let packageExtension = "mdlz"
     public static let headerName = "x-leonardo-read-capability"
-    public static let legacyExcludedExtensions: Set<String> = ["mdlf", "mdlr"]
+    public static let legacyExcludedExtensions: Set<String> = ["mdlf", "mdlr", packageExtension]
+
+    static func excludedExtensions(supportsLeonardoFormats: Bool, supportsPackages: Bool) -> Set<String> {
+        var excluded = supportsLeonardoFormats ? [packageExtension] : legacyExcludedExtensions
+        if supportsPackages { excluded.remove(packageExtension) }
+        return excluded
+    }
 
     public static func excludesLegacyFormat(_ path: String) -> Bool {
         legacyExcludedExtensions.contains((path as NSString).pathExtension.lowercased())
@@ -162,12 +171,14 @@ public actor DirectSyncAuthority {
     public func revoke(deviceID: UUID) async throws { try await mutate { try $0.revoke(deviceID: deviceID) } }
 
     public func status(deviceID: UUID, credential: String, now: Date,
-                       supportsLeonardoFormats: Bool = false) throws -> DirectDeviceStatus {
+                       supportsLeonardoFormats: Bool = false, supportsPackages: Bool = false) throws -> DirectDeviceStatus {
         guard !changing else { throw DirectAuthorityError.busy }
         let access = try registry.pairingStatus(requestID: deviceID, credential: credential, now: now)
         let granted = access == .authorized ? registry.devices.first(where: { $0.id == deviceID })?.projects ?? [] : []
-        let descriptors = granted.compactMap { projects[$0]?.descriptor }.compactMap { descriptor in
-            supportsLeonardoFormats ? descriptor : Self.legacyCompatibleDescriptor(descriptor)
+        let excluded = DirectReadCapability.excludedExtensions(
+            supportsLeonardoFormats: supportsLeonardoFormats, supportsPackages: supportsPackages)
+        let descriptors = granted.compactMap { projects[$0]?.descriptor }.compactMap {
+            Self.legacyCompatibleDescriptor($0, excluding: excluded)
         }
         return DirectDeviceStatus(access: access,
             projects: descriptors.sorted { $0.name < $1.name },
@@ -302,10 +313,10 @@ public actor DirectSyncAuthority {
         guard let project = projects[projectID] else { throw PairingError.invalidProject }
         let epoch = sourceEpoch
         let snapshot: CorpusSnapshot
-        if supportsLeonardoFormats {
-            snapshot = try await project.snapshot()
-        } else if let filteredSnapshot = project.snapshotExcludingExtensions {
-            snapshot = try await filteredSnapshot(DirectReadCapability.legacyExcludedExtensions)
+        let excluded = DirectReadCapability.excludedExtensions(
+            supportsLeonardoFormats: supportsLeonardoFormats, supportsPackages: false)
+        if let filteredSnapshot = project.snapshotExcludingExtensions {
+            snapshot = try await filteredSnapshot(excluded)
         } else {
             snapshot = try await project.snapshot()
         }
@@ -314,8 +325,9 @@ public actor DirectSyncAuthority {
         guard sourceEpoch == epoch else { throw DirectAuthorityError.busy }
         try snapshot.validate(scope: project.descriptor.scope, limits: CorpusLimits())
         try project.descriptor.selection?.validate(snapshot)
-        guard !supportsLeonardoFormats else { return snapshot }
-        let compatibleFiles = snapshot.files.filter { !Self.isLeonardoFormatPath($0.path) }
+        let compatibleFiles = snapshot.files.filter {
+            !excluded.contains(($0.path as NSString).pathExtension.lowercased())
+        }
         guard compatibleFiles.count != snapshot.files.count else { return snapshot }
         let compatible = CorpusSnapshot(revision: CorpusRevision.make(files: compatibleFiles), files: compatibleFiles)
         try compatible.validate(scope: project.descriptor.scope, limits: CorpusLimits())
@@ -324,24 +336,24 @@ public actor DirectSyncAuthority {
     }
 
     public func catalogue(deviceID: UUID, credential: String, projectID: UUID,
-                          supportsLeonardoFormats: Bool = false) async throws -> RemoteProjectCatalogue {
+                          supportsLeonardoFormats: Bool = false, supportsPackages: Bool = false) async throws -> RemoteProjectCatalogue {
         try checkAccess(deviceID: deviceID, credential: credential, projectID: projectID)
         guard let source = projects[projectID] else { throw PairingError.invalidProject }
         let epoch = sourceEpoch
+        let excluded = DirectReadCapability.excludedExtensions(
+            supportsLeonardoFormats: supportsLeonardoFormats, supportsPackages: supportsPackages)
         let catalogue: RemoteProjectCatalogue
         if let root = source.rootURL {
             let selection = try source.descriptor.selection ?? CorpusSelection(folders: [source.descriptor.scope.folder], documents: [])
             catalogue = try await ProjectCorpusReader().catalogue(root: root, selection: selection,
-                excludingExtensions: supportsLeonardoFormats ? [] : DirectReadCapability.legacyExcludedExtensions)
+                excludingExtensions: excluded)
         } else {
             catalogue = try await RemoteProjectCatalogue(snapshot: source.snapshot())
         }
         try checkAccess(deviceID: deviceID, credential: credential, projectID: projectID)
         guard epoch == sourceEpoch else { throw DirectAuthorityError.busy }
-        try catalogue.validate(descriptor: source.descriptor)
-        guard !supportsLeonardoFormats else { return catalogue }
         let compatible = RemoteProjectCatalogue(
-            files: catalogue.files.filter { !Self.isLeonardoFormatPath($0.path) },
+            files: catalogue.files.filter { !excluded.contains(($0.path as NSString).pathExtension.lowercased()) },
             directories: catalogue.directories)
         try compatible.validate(descriptor: source.descriptor)
         return compatible
@@ -349,9 +361,11 @@ public actor DirectSyncAuthority {
 
     public func file(deviceID: UUID, credential: String, projectID: UUID,
                      request: RemoteFileRequest,
-                     supportsLeonardoFormats: Bool = false) async throws -> CorpusFile {
+                     supportsLeonardoFormats: Bool = false, supportsPackages: Bool = false) async throws -> CorpusFile {
         try checkAccess(deviceID: deviceID, credential: credential, projectID: projectID)
-        guard supportsLeonardoFormats || !Self.isLeonardoFormatPath(request.path) else { throw SyncError.excludedFile }
+        let excluded = DirectReadCapability.excludedExtensions(
+            supportsLeonardoFormats: supportsLeonardoFormats, supportsPackages: supportsPackages)
+        guard !excluded.contains((request.path as NSString).pathExtension.lowercased()) else { throw SyncError.excludedFile }
         guard let source = projects[projectID] else { throw PairingError.invalidProject }
         try source.descriptor.scope.validate(request.path)
         try source.descriptor.selection?.validate(request.path)
@@ -359,7 +373,7 @@ public actor DirectSyncAuthority {
         let snapshot: CorpusSnapshot
         if let root = source.rootURL {
             snapshot = try await ProjectCorpusReader().snapshot(root: root,
-                selection: CorpusSelection(folders: [], documents: [request.path]))
+                selection: CorpusSelection(folders: [], documents: [request.path]), excludingExtensions: excluded)
         } else { snapshot = try await source.snapshot() }
         try checkAccess(deviceID: deviceID, credential: credential, projectID: projectID)
         guard epoch == sourceEpoch else { throw DirectAuthorityError.busy }
@@ -399,12 +413,14 @@ public actor DirectSyncAuthority {
     }
 
     private static func isLeonardoFormatPath(_ path: String) -> Bool {
-        DirectReadCapability.excludesLegacyFormat(path)
+        ["mdlf", "mdlr"].contains((path as NSString).pathExtension.lowercased())
     }
 
-    static func legacyCompatibleDescriptor(_ descriptor: SharedProjectDescriptor) -> SharedProjectDescriptor? {
+    static func legacyCompatibleDescriptor(
+        _ descriptor: SharedProjectDescriptor, excluding extensions: Set<String> = DirectReadCapability.legacyExcludedExtensions
+    ) -> SharedProjectDescriptor? {
         guard let selection = descriptor.selection else { return descriptor }
-        let documents = selection.documents.filter { !isLeonardoFormatPath($0) }
+        let documents = selection.documents.filter { !extensions.contains(($0 as NSString).pathExtension.lowercased()) }
         guard documents.count != selection.documents.count else {
             return SharedProjectDescriptor(id: descriptor.id, name: descriptor.name,
                 scope: descriptor.scope, selection: selection)

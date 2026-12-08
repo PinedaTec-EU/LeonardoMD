@@ -1,6 +1,7 @@
 import SwiftUI
 import LeonardoSync
 import LeonardoCore
+import LeonardoSyncUI
 
 enum MobileSharedFileStatus: Equatable {
     case downloading, failed, availableOffline, offlinePending, cached, remote
@@ -217,6 +218,7 @@ private struct MobileSharedProjectTreeRow: View {
     @Bindable var library: MobileLibrary
     @AppStorage(LeonardoProjectFileVisibility.showNonDocumentFilesPreferenceKey) private var showNonDocumentFiles = false
     @State private var currentFolder = ""
+    @State private var confirmingRemoval = false
     let connection: MobileDirectConnection
     let descriptor: SharedProjectDescriptor
     let newFilePaths: Set<String>
@@ -276,18 +278,37 @@ private struct MobileSharedProjectTreeRow: View {
         }
         .listRowBackground(MobileClassic.paper)
         .onChange(of: cached?.catalogue) { _, catalogue in
-            let folders = Set(catalogue?.folders ?? [])
+            guard let catalogue else { return }
+            let folders = Set(catalogue.folders)
             while !currentFolder.isEmpty && !folders.contains(currentFolder) {
                 currentFolder = parentPath(currentFolder) ?? ""
             }
         }
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-            Button("Eliminar de este dispositivo", role: .destructive) {
-                Task { await library.deleteProject(descriptor.id) }
+            Button {
+                confirmingRemoval = true
+            } label: {
+                Image(systemName: "trash")
             }
+            .accessibilityLabel(removalTitle)
+            .tint(.red)
             .disabled(library.connecting)
             .accessibilityIdentifier("delete-shared-project-\(descriptor.id)")
         }
+        .alert(removalTitle, isPresented: $confirmingRemoval) {
+            Button(spanish ? "Cancelar" : "Cancel", role: .cancel) {}
+            Button(spanish ? "Eliminar" : "Remove", role: .destructive) {
+                Task { await library.deleteProject(descriptor.id) }
+            }
+        } message: {
+            Text(spanish
+                 ? "¿Quieres quitar «\(descriptor.name)» de la biblioteca de este dispositivo?"
+                 : "Remove “\(descriptor.name)” from this device’s library?")
+        }
+    }
+
+    private var removalTitle: String {
+        spanish ? "Eliminar de este dispositivo" : "Remove from this device"
     }
 
     private var projectStatus: String {
@@ -298,7 +319,7 @@ private struct MobileSharedProjectTreeRow: View {
         let active = entries.filter {
             library.downloads.downloading.contains(DownloadLibrary.key(id: descriptor.id, path: $0.path))
         }.count
-        if active > 0 { return spanish ? "Descargando \(active) de \(entries.count) ficheros" : "Downloading \(active) of \(entries.count) files" }
+        if active > 0 { return spanish ? "Descargando archivos…" : "Downloading files…" }
         let failed = entries.contains {
             library.downloads.failures[DownloadLibrary.key(id: descriptor.id, path: $0.path)] != nil
         }
@@ -429,7 +450,9 @@ private struct MobileSharedProjectTreeRow: View {
                 open(entry)
             } label: {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text((entry.path as NSString).lastPathComponent)
+                    Label((entry.path as NSString).lastPathComponent,
+                          systemImage: LeonardoProjectFileVisibility.symbol(
+                            forFileExtension: (entry.path as NSString).pathExtension))
                         .foregroundStyle(MobileClassic.heading)
                         .lineLimit(1)
                     if isNew {
@@ -438,16 +461,24 @@ private struct MobileSharedProjectTreeRow: View {
                     }
                     switch sharedFileStatus(project: project, entry: entry) {
                     case .downloading:
-                        ProgressView((spanish ? "Descargando" : "Downloading"))
-                            .font(.caption2).tint(MobileClassic.heading)
-                            .accessibilityIdentifier("remote-file-downloading-\(descriptor.id)-\(entry.path)")
+                        if let progress = SyncTransfers.shared.progress(for: DownloadLibrary.key(id: descriptor.id, path: entry.path)) {
+                            SyncTransferProgressView(spanish: spanish, remoteProgress: progress)
+                                .tint(MobileClassic.heading)
+                                .accessibilityIdentifier("remote-file-downloading-\(descriptor.id)-\(entry.path)")
+                        } else {
+                            ProgressView(spanish ? "Descargando…" : "Downloading…")
+                                .font(.caption2).tint(MobileClassic.heading)
+                                .accessibilityIdentifier("remote-file-downloading-\(descriptor.id)-\(entry.path)")
+                        }
                     case .failed:
-                        Label(MobileErrorNotice.sharedFileDownloadFailure(
-                            spanish: MobileErrorNotice.isSpanishLanguage(Locale.preferredLanguages.first)),
+                        Label(entry.isOversizedPackage
+                              ? (spanish ? "Supera el límite de 20 MiB" : "Exceeds the 20 MiB limit")
+                              : MobileErrorNotice.sharedFileDownloadFailure(spanish: spanish),
                               systemImage: "exclamationmark.triangle.fill")
                             .font(.caption2).foregroundStyle(.orange)
-                            .accessibilityLabel(MobileErrorNotice.sharedFileDownloadFailureAccessibility(
-                                spanish: MobileErrorNotice.isSpanishLanguage(Locale.preferredLanguages.first)))
+                            .accessibilityLabel(entry.isOversizedPackage
+                                ? (spanish ? "Supera el límite de 20 MiB" : "Exceeds the 20 MiB limit")
+                                : MobileErrorNotice.sharedFileDownloadFailureAccessibility(spanish: spanish))
                             .accessibilityIdentifier("remote-file-download-failure-\(descriptor.id)-\(entry.path)")
                     case .availableOffline, .offlinePending, .cached, .remote:
                         Text(fileStatus(sharedFileStatus(project: project, entry: entry)))

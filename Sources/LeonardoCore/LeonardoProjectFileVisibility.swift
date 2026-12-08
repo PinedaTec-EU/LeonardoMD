@@ -9,18 +9,22 @@ public enum LeonardoProjectFileVisibility {
 
     public static let showNonDocumentFilesPreferenceKey = "showNonDocumentFiles"
 
-    private static let macOSDocumentExtensions: Set<String> = [
+    private static let documentExtensions: Set<String> = [
         "md", "markdown", "txt", "mdlf", "mdlr", "mdlz"
     ]
-    private static let littleLeonardoDocumentExtensions: Set<String> = [
-        "md", "markdown", "txt", "mdlf", "mdlr"
-    ]
+    public static func isSupportedDocumentExtension(_ fileExtension: String, on _: Surface = .macOS) -> Bool {
+        documentExtensions.contains(fileExtension.lowercased())
+    }
 
-    public static func isSupportedDocumentExtension(_ fileExtension: String, on surface: Surface = .macOS) -> Bool {
-        let supportedExtensions = surface == .littleLeonardo
-            ? littleLeonardoDocumentExtensions
-            : macOSDocumentExtensions
-        return supportedExtensions.contains(fileExtension.lowercased())
+    public static func symbol(forFileExtension fileExtension: String) -> String {
+        switch fileExtension.lowercased() {
+        case "md", "markdown", "txt": "doc.text"
+        case "mdlf": "doc.richtext"
+        case "mdlr": "doc.text.magnifyingglass"
+        case "mdlz": "archivebox"
+        case "png", "jpg", "jpeg", "svg", "gif", "webp": "photo"
+        default: "doc"
+        }
     }
 
     public static func shouldShowFile(

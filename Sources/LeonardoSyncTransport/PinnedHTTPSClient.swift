@@ -23,11 +23,14 @@ public final class PinnedHTTPSClient: NSObject, URLSessionDelegate, URLSessionTa
     }
 
     public func request(method: String, path: String, credential: String? = nil, body: Data? = nil,
-                        supportsReadOnlyLeonardoFormats: Bool = false,
-                        returnWithoutReadingBodyForStatuses: Set<Int> = []) async throws -> HTTPResponse {
+                        supportsReadOnlyLeonardoFormats: Bool = false, supportsReadOnlyPackages: Bool = false,
+                        supportsReadOnlyPackages: Bool = false,
+                 returnWithoutReadingBodyForStatuses: Set<Int> = [], fileTransferKey: String? = nil, fileTransferKey: String? = nil) async throws -> HTTPResponse {
         try await request(method: method, path: path, credential: credential, body: body,
                           supportsReadOnlyLeonardoFormats: supportsReadOnlyLeonardoFormats,
-                          returnWithoutReadingBodyForStatuses: returnWithoutReadingBodyForStatuses, uploadProgress: nil)
+                          supportsReadOnlyPackages: supportsReadOnlyPackages,
+                          returnWithoutReadingBodyForStatuses: returnWithoutReadingBodyForStatuses,
+                          fileTransferKey: fileTransferKey, uploadProgress: nil)
     }
 
     func request(method: String, path: String, credential: String?, body: Data?,
@@ -49,6 +52,10 @@ public final class PinnedHTTPSClient: NSObject, URLSessionDelegate, URLSessionTa
         if supportsReadOnlyLeonardoFormats {
             request.setValue(DirectReadCapability.readOnlyLeonardoFormatsV1.rawValue,
                              forHTTPHeaderField: DirectReadCapability.headerName)
+        }
+        if supportsReadOnlyPackages {
+            request.setValue(DirectReadCapability.readOnlyPackagesV1,
+                             forHTTPHeaderField: DirectReadCapability.packageHeaderName)
         }
         if let credential {
             guard credential.count == 64, credential.allSatisfy(\.isHexDigit) else { throw TransportError.malformedRequest }
@@ -91,7 +98,7 @@ public final class PinnedHTTPSClient: NSObject, URLSessionDelegate, URLSessionTa
         let expectedBodyBytes = response.expectedContentLength >= 0 ? response.expectedContentLength : nil
         let reportsDownload = HTTPResponse.reportsTransfer(path: path, status: response.statusCode,
                                                            expectedBodyBytes: expectedBodyBytes)
-        let download = reportsDownload ? await SyncTransfers.shared.begin(isUpload: false, total: expectedBodyBytes) : nil
+        let download = reportsDownload ? await SyncTransfers.shared.begin(isUpload: false, total: expectedBodyBytes, fileKey: fileTransferKey) : nil
 
         var data = Data()
         var progressSampler = HTTPSDownloadProgressSampler()

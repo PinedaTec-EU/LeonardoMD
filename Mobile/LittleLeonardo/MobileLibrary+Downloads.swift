@@ -16,11 +16,18 @@ extension MobileLibrary {
         await downloads.release(id: id, path: path, isFolder: isFolder)
     }
 
-    func synchronize() async {
+    func synchronize(automatically: Bool = false) async {
         guard !connecting else { return }
         connecting = true
-        defer { connecting = false }
+        refreshingCatalogue = true
+        defer {
+            connecting = false
+            refreshingCatalogue = false
+            syncProgress = nil
+        }
+        var failures: [Error] = []
         for index in connections.indices {
+            guard !Task.isCancelled else { return }
             do {
                 guard connections.indices.contains(index), !connections[index].revoked else { continue }
                 let original = connections[index]
@@ -65,10 +72,20 @@ extension MobileLibrary {
                     for descriptor in connection.projectDescriptors
                     where connection.acceptedProjectIDs.contains(descriptor.id)
                         && !projectLifecycle.isDeleted(descriptor.id) {
+                        guard !Task.isCancelled else { return }
                         guard isCurrentCacheOperation(cacheToken) else { return }
                         try await downloads.restrict(id: descriptor.id, authorizedBy: descriptor)
-                        let catalogue = try await context.client.catalogue(descriptor,
-                            deviceID: connection.deviceID, credential: context.credential)
+                        let catalogue: RemoteProjectCatalogue
+                        do {
+                            catalogue = try await context.client.catalogue(descriptor,
+                                deviceID: connection.deviceID, credential: context.credential)
+                        } catch let denial as SyncError where denial == .revoked || denial.isAccessDenied {
+                            throw denial
+                        } catch {
+                            guard !Task.isCancelled else { return }
+                            failures.append(error)
+                            continue
+                        }
                         guard isCurrentCacheOperation(cacheToken) else { return }
                         // A deletion queued before this synchronization can finish
                         // while the catalogue request is suspended.
@@ -112,15 +129,32 @@ extension MobileLibrary {
             } catch SyncError.revoked {
                 continue
             } catch {
-                presentError(error, operation: .synchronization,
-                             message: "No se pudo sincronizar el proyecto. Comprueba la conexión e inténtalo de nuevo.")
+                guard !Task.isCancelled else { return }
+                failures.append(error)
             }
         }
+        if !failures.isEmpty {
+            let notice = MobileErrorNotice.record(failures, operation: .synchronization)
+            if !automatically { error = notice }
+        }
         comparisonCode = connections.first(where: { $0.comparisonCode != nil })?.comparisonCode
-        projects.sort { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        let sortedProjects = projects.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        if projects != sortedProjects { projects = sortedProjects }
         let acceptedProjectIDs = Set(connections.filter { !$0.revoked }.flatMap { $0.acceptedProjectIDs })
-        for id in projects.filter({ !$0.isRecoveryArchive && acceptedProjectIDs.contains($0.id) }).map(\.id) {
-            await downloads.downloadRetained(id: id)
+        let projectIDs = projects.filter { !$0.isRecoveryArchive && acceptedProjectIDs.contains($0.id) }.map(\.id)
+        let eligibleIDs = Set(projectIDs)
+        let batch = Dictionary(uniqueKeysWithValues: downloads.projects.filter { eligibleIDs.contains($0.id) }.map {
+            ($0.id, Set($0.pendingOfflineFiles))
+        })
+        let total = batch.values.reduce(0) { $0 + $1.count }
+        refreshingCatalogue = false
+        if total > 0 { syncProgress = SyncProgress(total: total) }
+        for id in projectIDs {
+            await downloads.downloadRetained(id: id) { entry, succeeded in
+                guard batch[id]?.contains(entry) == true else { return }
+                if succeeded { syncProgress?.downloaded += 1 }
+                else { syncProgress?.failed += 1 }
+            }
         }
     }
 
@@ -218,6 +252,7 @@ extension MobileLibrary {
         let mutation = cacheMutations.enqueue { [weak self] in
             guard let self, self.isCurrentCacheOperation(token),
                   !self.projectLifecycle.isDeleted(project.id) else { return false }
+            if self.projects.contains(project) { return true }
             try await self.store.save(project)
             guard self.isCurrentCacheOperation(token) else {
                 if self.connections.first(where: { $0.connectionID == token.connectionID })?.projectIDs.contains(project.id) != true,
@@ -227,8 +262,11 @@ extension MobileLibrary {
                 }
                 return false
             }
-            self.projects.removeAll { $0.id == project.id }
-            self.projects.append(project)
+            if let index = self.projects.firstIndex(where: { $0.id == project.id }) {
+                self.projects[index] = project
+            } else {
+                self.projects.append(project)
+            }
             return true
         }
         return try await mutation.value

@@ -18,6 +18,7 @@ public final class SyncTransfers {
     public static let shared = SyncTransfers()
 
     private struct Transfer {
+        let fileKey: String?
         let startedAt: TimeInterval
         var sampledAt: TimeInterval?
         var progress: SyncTransferProgress
@@ -31,14 +32,18 @@ public final class SyncTransfers {
         self.uptime = uptime
     }
 
-    public func begin(isUpload: Bool, total: Int64? = nil, transferred: Int64 = 0) -> UUID {
+    public func begin(isUpload: Bool, total: Int64? = nil, transferred: Int64 = 0, fileKey: String? = nil) -> UUID {
         let id = UUID()
         let now = uptime()
         let progress = SyncTransferProgress(transferredBytes: transferred, totalBytes: total,
             bytesPerSecond: nil, isUpload: isUpload)
-        active[id] = Transfer(startedAt: now, progress: progress)
+        active[id] = Transfer(fileKey: fileKey, startedAt: now, progress: progress)
         updateCurrent()
         return id
+    }
+
+    public func progress(for fileKey: String) -> SyncTransferProgress? {
+        active.values.filter { $0.fileKey == fileKey }.min { $0.startedAt < $1.startedAt }?.progress
     }
 
     public func record(_ id: UUID, bytes: Int64, total: Int64?) {

@@ -2,6 +2,7 @@ import Foundation
 
 /// Content-free remote index. A revision identifies one file, not the whole project.
 public struct RemoteFileEntry: Codable, Hashable, Sendable, Identifiable {
+    private static let oversizedPackageRevision = "unavailable:size-limit"
     public let path: String
     public let byteCount: Int
     public let revision: String
@@ -17,7 +18,24 @@ public struct RemoteFileEntry: Codable, Hashable, Sendable, Identifiable {
                   revision: CorpusRevision.make(files: [file]), isUnsavedBuffer: file.isUnsavedBuffer)
     }
 
+    static func oversizedPackage(path: String, byteCount: Int) -> Self {
+        Self(path: path, byteCount: byteCount, revision: oversizedPackageRevision)
+    }
+
+    public var isOversizedPackage: Bool {
+        (path as NSString).pathExtension.lowercased() == DirectReadCapability.packageExtension
+            && byteCount > CorpusLimits().maximumFileBytes && revision == Self.oversizedPackageRevision
+            && !isUnsavedBuffer
+    }
+
+    var hasTransferableRevision: Bool {
+        byteCount >= 0 && byteCount <= CorpusLimits().maximumFileBytes
+            && revision.hasPrefix("sha256:") && revision.count == 71
+            && revision.dropFirst(7).allSatisfy { $0.isHexDigit && $0.unicodeScalars.allSatisfy(\.isASCII) }
+    }
+
     public func validate(_ file: CorpusFile) throws {
+        guard !isOversizedPackage else { throw SyncError.sizeLimitExceeded }
         guard file.path == path, file.content.count == byteCount,
               CorpusRevision.make(files: [file]) == revision else { throw SyncError.invalidSnapshot }
     }
@@ -37,9 +55,7 @@ public struct RemoteProjectCatalogue: Codable, Hashable, Sendable {
         for file in files {
             try descriptor.scope.validate(file.path)
             try descriptor.selection?.validate(file.path)
-            guard file.byteCount >= 0, file.byteCount <= CorpusLimits().maximumFileBytes,
-                  file.revision.hasPrefix("sha256:"), file.revision.count == 71,
-                  file.revision.dropFirst(7).allSatisfy({ $0.isHexDigit && $0.unicodeScalars.allSatisfy(\.isASCII) }),
+            guard file.isOversizedPackage || file.hasTransferableRevision,
                   paths.insert(file.path.precomposedStringWithCanonicalMapping.lowercased()).inserted else {
                 throw SyncError.invalidSnapshot
             }

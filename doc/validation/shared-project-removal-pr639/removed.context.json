@@ -1,0 +1,14 @@
+{
+  "captured_at": "2026-12-08T14:19:54.941264+01:00",
+  "route": "/little-leonardo/library/shared-project",
+  "screen": "Library, shared project row",
+  "browser_name": "Native iPhone 17 Pro simulator",
+  "browser_version": "iOS 26.5 (23F77)",
+  "viewport_css": {
+    "width": 402,
+    "height": 874
+  },
+  "capture_mode": "viewport",
+  "state": "After Cancel preserved the project, a second swipe and explicit Remove took the project out of the library.",
+  "data_provenance": "synthetic"
+}

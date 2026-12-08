@@ -1,0 +1,14 @@
+{
+  "captured_at": "2026-12-08T14:19:17.721452+01:00",
+  "route": "/little-leonardo/library/shared-project",
+  "screen": "Library, shared project row",
+  "browser_name": "Native iPhone 17 Pro simulator",
+  "browser_version": "iOS 26.5 (23F77)",
+  "viewport_css": {
+    "width": 402,
+    "height": 874
+  },
+  "capture_mode": "viewport",
+  "state": "A left swipe on QA · On-demand exposes a trash-only button with an accessible Remove from this device name.",
+  "data_provenance": "synthetic"
+}

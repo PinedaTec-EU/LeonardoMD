@@ -2,6 +2,30 @@
 
 These versions are materialized. Publication or deployment is not claimed.
 
+## 0.5.2570
+
+- #634 Added: synchronize and read shared Leonardo packages ([#642](https://github.com/PinedaTec-EU/LeonardoMD/pull/642))
+
+<p>With compatible Mac and iPhone versions, Little Leonardo opens shared MDLZ text and images, including offline copies. It keeps the last readable copy if a replacement is too large or damaged. Remote previews stay visible during refresh.</p>
+
+Source: `8c4547bd8142c7ef0340bc99b16cef34f995d9ed`. Delta: `{"build": 10}`.
+
+## 0.5.2560
+
+- #634 Fixed: keep Little Leonardo shared folders current ([#635](https://github.com/PinedaTec-EU/LeonardoMD/pull/635))
+
+<p>Little Leonardo refreshes shared catalogues when network connectivity returns while the app is active, preserves the open folder and records automatic refresh failures in the local log.</p>
+
+Source: `51f95cd8e8076e101d8d88609b12582eccb89cae`. Delta: `{"build": 6}`.
+
+## 0.5.2554
+
+- #637 Updated: confirm shared project removal from trash action ([#639](https://github.com/PinedaTec-EU/LeonardoMD/pull/639))
+
+<p>Little Leonardo uses a compact trash icon and asks for confirmation before removing a shared project from the device.</p>
+
+Source: `63e36dc751a10dddb57d6d56032567a3d65627d7`. Delta: `{"build": 4}`.
+
 ## 0.5.2550
 
 - #631 Added: configure selective synchronization on Mac ([#632](https://github.com/PinedaTec-EU/LeonardoMD/pull/632))

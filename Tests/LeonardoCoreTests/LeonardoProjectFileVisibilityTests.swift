@@ -2,15 +2,13 @@ import XCTest
 @testable import LeonardoCore
 
 final class LeonardoProjectFileVisibilityTests: XCTestCase {
-    func testSupportedDocumentExtensionsAreSurfaceSpecific() {
-        let sharedExtensions = ["md", "markdown", "txt", "mdlf", "mdlr"]
+    func testSupportedDocumentExtensionsIncludePackagesOnBothSurfaces() {
+        let sharedExtensions = ["md", "markdown", "txt", "mdlf", "mdlr", "MDLZ"]
 
         for fileExtension in sharedExtensions {
             XCTAssertTrue(LeonardoProjectFileVisibility.isSupportedDocumentExtension(fileExtension, on: .macOS))
             XCTAssertTrue(LeonardoProjectFileVisibility.isSupportedDocumentExtension(fileExtension, on: .littleLeonardo))
         }
-        XCTAssertTrue(LeonardoProjectFileVisibility.isSupportedDocumentExtension("MDLZ", on: .macOS))
-        XCTAssertFalse(LeonardoProjectFileVisibility.isSupportedDocumentExtension("mdlz", on: .littleLeonardo))
     }
 
     func testNonDocumentFilesAreHiddenByDefaultAndIncludedWhenEnabled() {

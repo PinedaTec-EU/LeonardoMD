@@ -42,4 +42,23 @@ final class SyncTransferProgressTests: XCTestCase {
         transfers.finish(upload)
         XCTAssertNil(transfers.current)
     }
+    @MainActor
+    func testRowsTrackOnlyTheirOwnActiveFile() {
+        let transfers = SyncTransfers()
+        let first = transfers.begin(isUpload: false, total: 100, fileKey: "first")
+        let second = transfers.begin(isUpload: false, total: 200, fileKey: "second")
+        transfers.record(first, bytes: 25, total: 100)
+        transfers.record(second, bytes: 100, total: 200)
+
+        XCTAssertEqual(transfers.progress(for: "first")?.fraction, 0.25)
+        XCTAssertEqual(transfers.progress(for: "second")?.fraction, 0.5)
+        XCTAssertNil(transfers.progress(for: "unrelated"))
+
+        transfers.finish(first)
+        XCTAssertNil(transfers.progress(for: "first"))
+        XCTAssertEqual(transfers.progress(for: "second")?.fraction, 0.5)
+        transfers.finish(second)
+        XCTAssertNil(transfers.progress(for: "second"))
+    }
+
 }
