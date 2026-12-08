@@ -2,6 +2,14 @@
 
 These versions are materialized. Publication or deployment is not claimed.
 
+## 0.5.2560
+
+- #634 Fixed: keep Little Leonardo shared folders current ([#635](https://github.com/PinedaTec-EU/LeonardoMD/pull/635))
+
+<p>Little Leonardo refreshes shared catalogues when network connectivity returns while the app is active, preserves the open folder and records automatic refresh failures in the local log.</p>
+
+Source: `51f95cd8e8076e101d8d88609b12582eccb89cae`. Delta: `{"build": 6}`.
+
 ## 0.5.2554
 
 - #637 Updated: confirm shared project removal from trash action ([#639](https://github.com/PinedaTec-EU/LeonardoMD/pull/639))

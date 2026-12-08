@@ -1531,9 +1531,19 @@
       "pr": 639,
       "summary": "Little Leonardo uses a compact trash icon and asks for confirmation before removing a shared project from the device.",
       "to_version": "0.5.2554"
+    },
+    {
+      "delta": {
+        "build": 6
+      },
+      "from_version": "0.5.2554",
+      "merge_sha": "51f95cd8e8076e101d8d88609b12582eccb89cae",
+      "pr": 635,
+      "summary": "Little Leonardo refreshes shared catalogues when network connectivity returns while the app is active, preserves the open folder and records automatic refresh failures in the local log.",
+      "to_version": "0.5.2560"
     }
   ],
-  "current_version": "0.5.2554",
+  "current_version": "0.5.2560",
   "initial_version": "0.1.56",
   "schema_version": 1,
   "segments": [
