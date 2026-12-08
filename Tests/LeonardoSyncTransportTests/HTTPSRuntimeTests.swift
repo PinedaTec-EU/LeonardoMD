@@ -131,7 +131,13 @@ final class HTTPSRuntimeTests: XCTestCase {
                                                              headers: packageHeaders, body: Data()))
         XCTAssertEqual(catalogue.status, 200)
         let files = try JSONDecoder().decode(RemoteProjectCatalogue.self, from: catalogue.body).files
-        XCTAssertEqual(files.map(\.path), ["article.mdlz", "other.md"])
+        XCTAssertEqual(files.map(\.path), ["article.mdlz", "large.mdlz", "other.md"])
+        let oversized = try XCTUnwrap(files.first { $0.path == "large.mdlz" })
+        XCTAssertEqual(oversized.byteCount, CorpusLimits().maximumFileBytes + 1)
+        let oversizedRequest = try JSONEncoder().encode(RemoteFileRequest(path: oversized.path, revision: oversized.revision))
+        let oversizedDownload = await router.respond(to: HTTPRequest(method: "POST", path: projectPath + "/file",
+                                                                      headers: packageHeaders, body: oversizedRequest))
+        XCTAssertEqual(oversizedDownload.status, 413)
         let entry = try XCTUnwrap(files.first { $0.path == "article.mdlz" })
         let body = try JSONEncoder().encode(RemoteFileRequest(path: entry.path, revision: entry.revision))
         let oldDownload = await router.respond(to: HTTPRequest(method: "POST", path: projectPath + "/file",

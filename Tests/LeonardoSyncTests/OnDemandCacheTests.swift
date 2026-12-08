@@ -1,4 +1,5 @@
 import XCTest
+import LeonardoCore
 @testable import LeonardoSync
 
 final class OnDemandCacheTests: XCTestCase {
@@ -7,6 +8,77 @@ final class OnDemandCacheTests: XCTestCase {
         let descriptor = SharedProjectDescriptor(id: UUID(), name: "Example", scope: try CorpusScope(folder: ""))
         let files = (0..<count).map { CorpusFile(path: "docs/\($0).md", content: Data("file \($0)".utf8)) }
         return (root, OnDemandCache(root: root), descriptor, files)
+    }
+
+    @MainActor
+    func testOversizedPackageStillOpensTheRetainedRevision() async throws {
+        let (root, cache, descriptor, _) = try fixture()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let library = DownloadLibrary(cache: cache)
+        let package = try makePackage(in: root, heading: "Last readable copy")
+        let current = RemoteFileEntry(file: package)
+        try await library.update(id: descriptor.id, descriptor: descriptor, catalogue: .init(files: [current]))
+        library.fetch = { _, _ in package }
+        await library.retain(id: descriptor.id, path: package.path, isFolder: false, keep: true)
+
+        let oversized = RemoteFileEntry.oversizedPackage(path: package.path,
+            byteCount: CorpusLimits().maximumFileBytes + 1)
+        try await library.update(id: descriptor.id, descriptor: descriptor, catalogue: .init(files: [oversized]))
+        library.fetch = { _, _ in throw SyncError.sizeLimitExceeded }
+
+        let result = try await library.openResult(id: descriptor.id, path: package.path)
+        XCTAssertEqual(result.file, package)
+        XCTAssertEqual(result.updateFailureCause?.underlying as? SyncError, .sizeLimitExceeded)
+
+        try await library.update(id: descriptor.id, descriptor: descriptor, catalogue: .init(files: []))
+        let deletedProject = try await cache.project(id: descriptor.id)
+        XCTAssertNil(deletedProject?.downloads[package.path], "A withdrawn path must still remove its cached bytes")
+    }
+
+    @MainActor
+    func testMalformedPackageCannotReplaceTheRetainedRevision() async throws {
+        let (root, cache, descriptor, _) = try fixture()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let library = DownloadLibrary(cache: cache)
+        let package = try makePackage(in: root, heading: "Last readable copy")
+        let current = RemoteFileEntry(file: package)
+        try await library.update(id: descriptor.id, descriptor: descriptor, catalogue: .init(files: [current]))
+        library.fetch = { _, _ in package }
+        await library.retain(id: descriptor.id, path: package.path, isFolder: false, keep: true)
+
+        let malformed = CorpusFile(path: package.path, content: Data("Not a ZIP archive".utf8))
+        let malformedEntry = RemoteFileEntry(file: malformed)
+        try await library.update(id: descriptor.id, descriptor: descriptor, catalogue: .init(files: [malformedEntry]))
+        library.fetch = { _, _ in malformed }
+
+        let result = try await library.openResult(id: descriptor.id, path: package.path)
+        XCTAssertEqual(result.file, package)
+        XCTAssertTrue(result.updateFailureCause?.underlying is LeonardoPackageError)
+        let restored = OnDemandCache(root: root)
+        let retained = try await restored.read(id: descriptor.id, entry: malformedEntry, allowStale: true)
+        XCTAssertEqual(retained, package)
+
+        let replacement = try makePackage(in: root, heading: "Readable replacement")
+        let replacementEntry = RemoteFileEntry(file: replacement)
+        try await library.update(id: descriptor.id, descriptor: descriptor, catalogue: .init(files: [replacementEntry]))
+        library.fetch = { _, _ in replacement }
+        let refreshed = try await library.openResult(id: descriptor.id, path: package.path)
+        XCTAssertEqual(refreshed.file, replacement)
+        XCTAssertNil(refreshed.updateFailure)
+    }
+
+    private func makePackage(in root: URL, heading: String) throws -> CorpusFile {
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let url = root.appendingPathComponent("article.mdlz")
+        let source = """
+        ---
+        {"format":"mdlf","formatVersion":1,"document":{"kind":"document","title":"Article"}}
+        ---
+        # \(heading)
+        """
+        try LeonardoPackageTransport.export(documentURL: root.appendingPathComponent("article.mdlf"),
+                                            content: source, to: url)
+        return CorpusFile(path: "article.mdlz", content: try Data(contentsOf: url))
     }
 
     @MainActor

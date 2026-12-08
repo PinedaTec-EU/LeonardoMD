@@ -827,7 +827,7 @@ explicit actions; a blocked, submitted or frozen retry draft cannot be edited.
 
 ![Full-screen landscape rubric canvas in Leonardo Classic. Actual simulator capture with a synthetic request and Spanish interface; reduced thumbnail.](guide/en/assets/ios-rubric-classic-landscape.png)
 
-Little Leonardo can download shared Leonardo packages (.mdlz) from a compatible Mac. Tap a package in the shared folder to read its document and bundled images. Use **Keep offline** to read it later without the Mac. Packages are read-only and use the same 20 MiB per-file transfer limit as other shared files. Update both apps to make packages appear in the shared catalogue.
+Little Leonardo can download shared Leonardo packages (.mdlz) from a compatible Mac. Tap a package in the shared folder to read its document and bundled images. Use **Keep offline** to read it later without the Mac. Packages are read-only and use the same 20 MiB per-file transfer limit as other shared files. If a replacement exceeds that limit or is damaged, a previously readable copy kept offline remains available while the Mac still shares the file. Update both apps to make packages appear in the shared catalogue.
 
 ### Built-in extensions on iPhone and iPad
 

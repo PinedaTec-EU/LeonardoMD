@@ -21,6 +21,7 @@ enum OnDemandResponseStatus {
         case 401, 403: throw SyncError.httpAccessDenied(operation: operation, status: status)
         case 404: throw OnDemandTransportError.sourceUpdateRequired
         case 409: throw SyncError.publicationPending
+        case 413: throw SyncError.sizeLimitExceeded
         default: throw TransportError.unexpectedResponse
         }
     }

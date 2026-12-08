@@ -1,4 +1,5 @@
 import Foundation
+import LeonardoCore
 import OSLog
 
 public enum LocalSyncPolicy: String, CaseIterable, Sendable {
@@ -243,6 +244,11 @@ public actor OnDemandCache: RemoteDownloadCache {
         guard let index = next.projects.firstIndex(where: { $0.id == id }),
               next.projects[index].catalogue.files.contains(entry) else { throw SyncError.invalidSnapshot }
         guard next.projects[index].effectivePolicy(entry.path) != .excluded else { throw LocalSyncPolicyError.excluded }
+        if (entry.path as NSString).pathExtension.lowercased() == DirectReadCapability.packageExtension {
+            // Validate before replacing the offline record. A matching hash proves
+            // transport integrity, but the source package may still be malformed.
+            _ = try LeonardoPackageTransport.readOnlyContent(file.content)
+        }
         let url = try blob(id: id, revision: entry.revision)
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try file.content.write(to: url, options: .atomic)

@@ -40,9 +40,9 @@ extension ProjectCorpusReader {
             } catch let failure as CorpusReadFailure
                 where failure.reason == .fileTooLarge
                     && (path as NSString).pathExtension.lowercased() == DirectReadCapability.packageExtension {
-                // A package above the transfer limit cannot be opened remotely.
-                // Keep the remaining articles in the catalogue.
-                continue
+                guard let size = failure.observed, size > CorpusLimits().maximumFileBytes else { throw failure }
+                // Represent the unavailable revision so an authorized cached copy survives refresh.
+                entries.append(.oversizedPackage(path: path, byteCount: size))
             }
         }
         return RemoteProjectCatalogue(files: entries.sorted { $0.path < $1.path }, directories: directories.sorted())
