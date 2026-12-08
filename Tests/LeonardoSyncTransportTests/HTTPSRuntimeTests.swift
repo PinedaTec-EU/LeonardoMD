@@ -84,6 +84,11 @@ final class HTTPSRuntimeTests: XCTestCase {
         try LeonardoPackageTransport.export(documentURL: root.appendingPathComponent("source/article.mdlf"),
             content: source, to: article, assetRoot: assets)
         try Data("# Other article".utf8).write(to: root.appendingPathComponent("other.md"))
+        let largePackage = root.appendingPathComponent("large.mdlz")
+        try Data().write(to: largePackage)
+        let handle = try FileHandle(forWritingTo: largePackage)
+        try handle.truncate(atOffset: UInt64(CorpusLimits().maximumFileBytes) + 1)
+        try handle.close()
 
         var registry = PairingRegistry()
         registry.setEnabled(true)
@@ -92,7 +97,7 @@ final class HTTPSRuntimeTests: XCTestCase {
         let fingerprint = Data(repeating: 1, count: 32)
         let request = try registry.requestPairing(deviceName: "Reader", credential: credential,
             serverFingerprint: fingerprint, now: now)
-        let selection = try CorpusSelection(folders: [], documents: ["article.mdlz", "other.md"])
+        let selection = try CorpusSelection(folders: [], documents: ["article.mdlz", "large.mdlz", "other.md"])
         let descriptor = SharedProjectDescriptor(id: UUID(), name: "Published",
             scope: try CorpusScope(folder: ""), selection: selection)
         _ = try registry.approve(requestID: request.id, comparisonCode: request.comparisonCode,
@@ -126,6 +131,7 @@ final class HTTPSRuntimeTests: XCTestCase {
                                                              headers: packageHeaders, body: Data()))
         XCTAssertEqual(catalogue.status, 200)
         let files = try JSONDecoder().decode(RemoteProjectCatalogue.self, from: catalogue.body).files
+        XCTAssertEqual(files.map(\.path), ["article.mdlz", "other.md"])
         let entry = try XCTUnwrap(files.first { $0.path == "article.mdlz" })
         let body = try JSONEncoder().encode(RemoteFileRequest(path: entry.path, revision: entry.revision))
         let oldDownload = await router.respond(to: HTTPRequest(method: "POST", path: projectPath + "/file",
@@ -138,7 +144,9 @@ final class HTTPSRuntimeTests: XCTestCase {
         try entry.validate(file)
         let content = try LeonardoPackageTransport.readOnlyContent(file.content)
         XCTAssertTrue(content.source.contains("# Article"))
-        XCTAssertEqual(content.assets["assets/image.png"], asset)
+        let assetPath = try XCTUnwrap(content.assets.keys.first)
+        XCTAssertTrue(content.source.contains(assetPath))
+        XCTAssertEqual(content.assets[assetPath], asset)
     }
 
     func testSnapshotFailureBodyOmitsWideSelectionMetricsAfterGrantNarrowing() throws {
