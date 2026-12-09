@@ -6,7 +6,9 @@ open a user-owned copy in
 normal document tabs in package mode. Ordinary package-opening preferences
 remain unchanged. Existing guide copies and practice answers are never overwritten.
 
-Guide v184 adds shared offline MDLZ reading to the Little Leonardo chapter.
+Guide v184 explains where to find the installed Little Leonardo version in Sync settings.
+
+Guide v183 adds shared offline MDLZ reading to the Little Leonardo chapter.
 
 Guide v182 describes automatic refresh and preserves the shared project removal instructions.
 
