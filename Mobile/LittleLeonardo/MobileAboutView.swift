@@ -1,13 +1,19 @@
 import SwiftUI
 
+enum MobileAppVersion {
+    static var installed: String? {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
+    }
+
+    static var installedWithBuild: String? {
+        guard let installed, let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String
+        else { return nil }
+        return "\(installed) (\(build))"
+    }
+}
+
 struct MobileAboutView: View {
     @Environment(\.dismiss) private var dismiss
-    private var installedVersion: String {
-        let info = Bundle.main.infoDictionary ?? [:]
-        guard let version = info["CFBundleShortVersionString"] as? String,
-              let build = info["CFBundleVersion"] as? String else { return "Desarrollo" }
-        return "\(version) (\(build))"
-    }
     private func informationLink(_ topic: MobileAboutInformation.Topic) -> some View {
         NavigationLink {
             MobileAboutInformation(topic: topic)
@@ -31,7 +37,7 @@ struct MobileAboutView: View {
                     Text("Tus proyectos de LeonardoMD, disponibles sin conexión en tu iPhone y iPad.")
                         .multilineTextAlignment(.center)
                     Divider().overlay(MobileClassic.border)
-                    LabeledContent("Versión", value: installedVersion)
+                    LabeledContent("Versión", value: MobileAppVersion.installedWithBuild ?? "Desarrollo")
                         .accessibilityIdentifier("about-version")
                     VStack(spacing: 0) {
                         informationLink(.releaseNotes)
