@@ -1551,6 +1551,16 @@
       "pr": 642,
       "summary": "With compatible Mac and iPhone versions, Little Leonardo opens shared MDLZ text and images, including offline copies. It keeps the last readable copy if a replacement is too large or damaged. Remote previews stay visible during refresh.",
       "to_version": "0.5.2570"
+    },
+    {
+      "delta": {
+        "build": 4
+      },
+      "from_version": "0.5.2570",
+      "merge_sha": "421f20ce509a9937b1e6b519ae11a43e7b6bc756",
+      "pr": 644,
+      "summary": "Little Leonardo shows the app icon and installed version at the top of Sync settings. The English and Spanish guides explain where to find it.",
+      "to_version": "0.5.2574"
     }
   ],
   "initial_version": "0.1.56",
@@ -1561,5 +1571,5 @@
     "feature",
     "build"
   ],
-  "version": "0.5.2570"
+  "version": "0.5.2574"
 }
