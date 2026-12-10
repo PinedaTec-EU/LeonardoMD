@@ -14,7 +14,8 @@ public struct LeonardoOpeningIndicator: View {
     }
 
     public var body: some View {
-        Group {
+        ZStack {
+            Color.clear.accessibilityHidden(true)
             if let revealedAt {
                 VStack(spacing: 7) {
                     if reduceMotion {
