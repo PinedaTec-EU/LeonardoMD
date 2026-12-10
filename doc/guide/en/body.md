@@ -283,6 +283,8 @@ Markdown export asks for confirmation because it removes layout, backgrounds and
 
 Package preferences allow working in the package, asking each time, or extracting to a folder. In package mode, Save updates the MDLZ. In extracted-folder mode, Save updates the ordinary files: use **Export Leonardo package** to create a new MDLZ. Do not send a lone MDLF/MDLR referencing images the recipient does not have.
 
+When opening a package takes more than 150 ms, **Opening package…** appears with the Leonardo mark. With macOS **Reduce motion** enabled, the mark stays still.
+
 ## 6. Plugins and AI agents
 
 The **leonardo-format** plugin teaches an agent the open v1 and v2 contract, separation of definitions and answers, and MDLZ inspection and reconstruction. It contains a skill, schema and Python tools. It needs no Leonardo account or dedicated credentials.
@@ -985,6 +987,8 @@ On Mac, choose **Browse files** and expand the folders in the project tree. Sele
 - **Do not sync** leaves the item listed and removes its Leonardo-managed download from this Mac. The item cannot be opened from the catalogue until you change its setting. An explicit rule on a descendant overrides its folder. Editable copies and the source project are independent.
 
 Little Leonardo continues to use its project, folder and file menus to manage offline retention.
+
+When a remote document takes more than 150 ms to open in Little Leonardo, **Opening document…** appears. With iOS **Reduce Motion** enabled, the Leonardo mark stays still.
 
 The **Availability** column shows whether content is on demand, cached, pending offline, available offline or excluded. Folder counts show offline-ready files versus total files. A selection is available offline only after all required downloads finish. Failures retry during the next automatic refresh. When an update fails for a temporary connection reason, the last retained version remains readable with a previous-copy warning, the download error and **Retry** above it. An explicit access denial does not open that stale version. Failed referenced images also show an error, even when the document text is readable.
 

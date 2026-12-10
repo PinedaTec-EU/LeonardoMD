@@ -286,6 +286,8 @@ La exportación Markdown muestra una advertencia: elimina diseño, fondos y defi
 
 Al abrir MDLZ, la preferencia de paquetes permite trabajar en el paquete, preguntar o extraer a carpeta. En modo paquete, Guardar actualiza el MDLZ. En modo carpeta extraída, Guardar actualiza los archivos de esa carpeta: usa **Exportar paquete Leonardo** para generar un nuevo MDLZ. No envíes solo un MDLF/MDLR con rutas a imágenes que el destinatario no tiene.
 
+Si el paquete tarda más de 150 ms en abrirse, aparece **Abriendo paquete…** con el símbolo de Leonardo. Con **Reducir movimiento** activado en macOS, el símbolo se queda quieto.
+
 ## 6. Plugins y agentes de IA
 
 El plugin **leonardo-format** enseña al agente el contrato abierto v1 y v2, la separación de estructura y respuestas y la inspección y reconstrucción de MDLZ. Incluye una skill, el esquema y herramientas Python. No necesita una cuenta Leonardo ni credenciales propias.
@@ -1009,6 +1011,8 @@ En Mac, pulsa **Explorar archivos** y despliega las carpetas del árbol. Selecci
 - **No sincronizar** deja el elemento visible y retira la descarga que gestiona Leonardo en este Mac. Para abrirlo desde el catálogo debes cambiar su regla. Una regla explícita en un descendiente prevalece sobre la de su carpeta. Las copias editables y el proyecto de origen son independientes.
 
 Little Leonardo sigue usando los menús de proyecto, carpeta y archivo para gestionar la conservación sin conexión.
+
+Si un documento remoto tarda más de 150 ms en abrirse en Little Leonardo, aparece **Abriendo documento…**. Con **Reducir movimiento** activado en iOS, el símbolo de Leonardo se queda quieto.
 
 La columna **Disponibilidad** distingue contenido bajo demanda, en caché, pendiente, disponible sin conexión o excluido. Las carpetas muestran los archivos disponibles sin conexión frente al total. La selección está disponible offline cuando terminan todas las descargas necesarias. Los fallos se reintentan en la siguiente actualización automática. Si una actualización falla por una conexión temporal, la última versión conservada sigue legible con un aviso explícito de copia anterior, el error de descarga y **Reintentar**. Una denegación de acceso explícita no abre esa versión desactualizada. Los errores de imágenes referenciadas también se muestran aunque el texto del documento sea legible.
 

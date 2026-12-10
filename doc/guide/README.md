@@ -1,10 +1,12 @@
 # Bundled user guide
 
-The macOS app ships `Guide-v184-en.mdlz` and `Guide-v184-es.mdlz`. Help and Welcome
+The macOS app ships `Guide-v185-en.mdlz` and `Guide-v185-es.mdlz`. Help and Welcome
 open a user-owned copy in
-`~/Library/Application Support/LeonardoMD/User Guides/v184/<language>/` through
+`~/Library/Application Support/LeonardoMD/User Guides/v185/<language>/` through
 normal document tabs in package mode. Ordinary package-opening preferences
 remain unchanged. Existing guide copies and practice answers are never overwritten.
+
+Guide v185 explains the Leonardo opening indicator and Reduce Motion on macOS and iOS.
 
 Guide v184 explains where to find the installed Little Leonardo version in Sync settings.
 
