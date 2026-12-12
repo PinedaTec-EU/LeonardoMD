@@ -33,7 +33,16 @@ Sparkle framework and no XCTest dependency. The fresh QA process (PID 81699,
 started at 04:47:27 local time on 10 December, executable inside
 `leonardo-native-qa-uswl4qs3/LeonardoMDQA.app`) reached its first window.
 A synthetic MDLZ opened from File → Open, and the window reported
-`Saved · package`. The brief indicator was not captured on macOS.
+`Saved · package`. A follow-up with the same app sources used a 31.1 MiB synthetic package and
+captured the indicator before completion. The compass trace changed under
+normal motion; the reduced-motion mark was pixel-identical across samples
+spanning 215 ms. The package opened and the indicator cleared in both modes.
+
+- Normal motion [first](movimiento-1.png) and [last](movimiento-3.png) samples.
+- Reduce Motion [first](reducido-1.png) and [last](reducido-3.png) samples.
+
+The follow-up QA processes (PIDs 4393 and 17078) exited normally. Both
+preferences were restored and principal PID 90606 stayed open.
 
 Help opened Guide v185 from the native menu in English and Spanish. Both
 packages rendered the two updated paragraphs, including 150 ms and Reduce
