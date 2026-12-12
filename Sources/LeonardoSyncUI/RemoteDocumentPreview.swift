@@ -147,9 +147,24 @@ public struct RemoteDocumentPreview: View {
                     }
                 }
             } else if file != nil && !isPackage { Text(t("File downloaded", "Archivo descargado")) }
-            else if failure == nil { ProgressView(t("Downloading…", "Descargando…")) }
+            else if failure == nil { openingIndicator }
         }
     }
+
+    @ViewBuilder private var openingIndicator: some View {
+#if os(iOS)
+        if Self.previewableDocumentExtensions.contains(fileExtension) {
+            LeonardoOpeningIndicator(t("Opening document…", "Abriendo documento…"), size: 36)
+                .id(request)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else {
+            ProgressView(t("Downloading…", "Descargando…"))
+        }
+#else
+        ProgressView(t("Downloading…", "Descargando…"))
+#endif
+    }
+
     private func load() async {
         onPreviewDocumentContentWillReload?(entry.path)
         let ticket = presentation.begin(request)
