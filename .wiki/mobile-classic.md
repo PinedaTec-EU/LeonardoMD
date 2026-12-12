@@ -2,6 +2,8 @@
 
 Owner-selected design: [issue386](https://github.com/PinedaTec-EU/LeonardoMD/issues/386), [PR387](https://github.com/PinedaTec-EU/LeonardoMD/pull/387). MobileClassic reads PaletteCatalog.leonardoClassic. No Premium/theme selector. Static branded LaunchScreen plus startup during actual preparation; About uses installed metadata and offline help/privacy/licenses. Mobile MIT mirror is drift-tested; renderer legal resources retain canonical bundled notices.
 
+Sync settings places the Classic brand and installed marketing version above the form. About shares the same bundle metadata reader and includes the build number. See [#643](https://github.com/PinedaTec-EU/LeonardoMD/issues/643).
+
 Rubric uses fullScreenCover/stable NavigationStack. Only accepted editable drawing expands in landscape; manual expansion supports rotation lock. Returning portrait restores controls. Parent-owned portable3:1 ink survives resizing, draft recovery and layout changes; rotation never sends. Frozen/revoked/sending/submitted gates remain authoritative.
 
 Accepted main00fdf938 (0.3.1082) includes math377/demo383/diagnostics382, preserved in387. Startup prepares both independent local demos; Classic applies to preview/source/help. Guide25 combines all chapters and preserves old user copies2–24. Bug389's blank library title is fixed with inline navigation and native regression proof.

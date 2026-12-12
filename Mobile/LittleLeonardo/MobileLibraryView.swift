@@ -531,13 +531,54 @@ struct MobileLibraryView: View {
                         .accessibilityIdentifier("open-error-log")
                 }.listRowBackground(MobileClassic.inset)
             }
-                .classicSurface()
-                .navigationTitle(MobileErrorLogCopy.synchronizationTitle(spanish: spanishErrors))
-                .toolbar {
-                    Button(MobileErrorLogCopy.close(spanish: spanishErrors)) { presentedSheet = nil }
-                        .accessibilityIdentifier("close-sync-settings")
-                }
+            .safeAreaInset(edge: .top, spacing: 0) {
+                MobileSyncSettingsHeader(spanish: spanishErrors) { presentedSheet = nil }
+            }
+            .classicSurface()
+            .navigationTitle(MobileErrorLogCopy.synchronizationTitle(spanish: spanishErrors))
+            .toolbar(.hidden, for: .navigationBar)
         }
+    }
+}
+
+private struct MobileSyncSettingsHeader: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    let spanish: Bool
+    let close: () -> Void
+
+    var body: some View {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .trailing, spacing: 12))
+            : AnyLayout(HStackLayout(spacing: 12))
+
+        layout {
+            HStack(spacing: 12) {
+                MobileBrand(size: 42)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Little Leonardo")
+                        .font(.headline)
+                        .foregroundStyle(MobileClassic.heading)
+                        .accessibilityAddTraits(.isHeader)
+                    if let version = MobileAppVersion.installed {
+                        Text(spanish ? "Versión \(version)" : "Version \(version)")
+                            .font(.subheadline)
+                            .foregroundStyle(MobileClassic.secondary)
+                            .accessibilityIdentifier("sync-settings-version")
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            Button(MobileErrorLogCopy.close(spanish: spanish), action: close)
+                .buttonStyle(.bordered)
+                .buttonBorderShape(.capsule)
+                .controlSize(.large)
+                .fixedSize(horizontal: true, vertical: false)
+                .accessibilityIdentifier("close-sync-settings")
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 12)
+        .background(MobileClassic.paper)
     }
 }
 

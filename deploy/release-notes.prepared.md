@@ -2,6 +2,14 @@
 
 These versions are materialized. Publication or deployment is not claimed.
 
+## 0.5.2574
+
+- #643 Added: brand and version to Little Leonardo settings ([#644](https://github.com/PinedaTec-EU/LeonardoMD/pull/644))
+
+<p>Little Leonardo shows the app icon and installed version at the top of Sync settings. The English and Spanish guides explain where to find it.</p>
+
+Source: `421f20ce509a9937b1e6b519ae11a43e7b6bc756`. Delta: `{"build": 4}`.
+
 ## 0.5.2570
 
 - #634 Added: synchronize and read shared Leonardo packages ([#642](https://github.com/PinedaTec-EU/LeonardoMD/pull/642))
