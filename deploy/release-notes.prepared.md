@@ -2,6 +2,14 @@
 
 These versions are materialized. Publication or deployment is not claimed.
 
+## 0.5.2581
+
+- #645 Added: animate Leonardo document openings ([#646](https://github.com/PinedaTec-EU/LeonardoMD/pull/646))
+
+<p>Leonardo shows its compass animation while opening an MDLZ on Mac or a remote document in Little Leonardo, and respects Reduce Motion.</p>
+
+Source: `d7cdc538e27b7a66004a06ccc10e3741fd427de0`. Delta: `{"build": 7}`.
+
 ## 0.5.2574
 
 - #643 Added: brand and version to Little Leonardo settings ([#644](https://github.com/PinedaTec-EU/LeonardoMD/pull/644))

@@ -1561,6 +1561,16 @@
       "pr": 644,
       "summary": "Little Leonardo shows the app icon and installed version at the top of Sync settings. The English and Spanish guides explain where to find it.",
       "to_version": "0.5.2574"
+    },
+    {
+      "delta": {
+        "build": 7
+      },
+      "from_version": "0.5.2574",
+      "merge_sha": "d7cdc538e27b7a66004a06ccc10e3741fd427de0",
+      "pr": 646,
+      "summary": "Leonardo shows its compass animation while opening an MDLZ on Mac or a remote document in Little Leonardo, and respects Reduce Motion.",
+      "to_version": "0.5.2581"
     }
   ],
   "initial_version": "0.1.56",
@@ -1571,5 +1581,5 @@
     "feature",
     "build"
   ],
-  "version": "0.5.2574"
+  "version": "0.5.2581"
 }
