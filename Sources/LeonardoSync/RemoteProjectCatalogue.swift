@@ -22,7 +22,7 @@ public struct RemoteFileEntry: Codable, Hashable, Sendable, Identifiable {
         Self(path: path, byteCount: byteCount, revision: oversizedPackageRevision)
     }
 
-    var isOversizedPackage: Bool {
+    public var isOversizedPackage: Bool {
         (path as NSString).pathExtension.lowercased() == DirectReadCapability.packageExtension
             && byteCount > CorpusLimits().maximumFileBytes && revision == Self.oversizedPackageRevision
             && !isUnsavedBuffer

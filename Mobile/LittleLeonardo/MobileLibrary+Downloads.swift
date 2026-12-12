@@ -19,7 +19,12 @@ extension MobileLibrary {
     func synchronize(automatically: Bool = false) async {
         guard !connecting else { return }
         connecting = true
-        defer { connecting = false }
+        refreshingCatalogue = true
+        defer {
+            connecting = false
+            refreshingCatalogue = false
+            syncProgress = nil
+        }
         var failures: [Error] = []
         for index in connections.indices {
             guard !Task.isCancelled else { return }
@@ -128,16 +133,29 @@ extension MobileLibrary {
                 failures.append(error)
             }
         }
-        if !failures.isEmpty {
-            let notice = MobileErrorNotice.record(failures, operation: .synchronization)
-            if !automatically { error = notice }
-        }
         comparisonCode = connections.first(where: { $0.comparisonCode != nil })?.comparisonCode
         let sortedProjects = projects.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         if projects != sortedProjects { projects = sortedProjects }
         let acceptedProjectIDs = Set(connections.filter { !$0.revoked }.flatMap { $0.acceptedProjectIDs })
-        for id in projects.filter({ !$0.isRecoveryArchive && acceptedProjectIDs.contains($0.id) }).map(\.id) {
-            await downloads.downloadRetained(id: id)
+        let projectIDs = projects.filter { !$0.isRecoveryArchive && acceptedProjectIDs.contains($0.id) }.map(\.id)
+        let eligibleIDs = Set(projectIDs)
+        let batch = Dictionary(uniqueKeysWithValues: downloads.projects.filter { eligibleIDs.contains($0.id) }.map {
+            ($0.id, Set($0.pendingOfflineFiles))
+        })
+        let total = batch.values.reduce(0) { $0 + $1.count }
+        refreshingCatalogue = false
+        if total > 0 { syncProgress = SyncProgress(total: total) }
+        for id in projectIDs {
+            await downloads.downloadRetained(id: id) { entry, succeeded in
+                guard batch[id]?.contains(entry) == true else { return }
+                if succeeded { self.syncProgress?.downloaded += 1 }
+                else { self.syncProgress?.failed += 1 }
+            }
+        }
+        guard !Task.isCancelled else { return }
+        if !failures.isEmpty {
+            let notice = MobileErrorNotice.record(failures, operation: .synchronization)
+            if !automatically { error = notice }
         }
     }
 

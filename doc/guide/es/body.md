@@ -975,6 +975,8 @@ Si no se puede confirmar la parada segura, se aplaza la instalación en vez de t
 
 ## 15. Conectarme a otros equipos y copias sin conexión
 
+En Little Leonardo, **Biblioteca** indica cuándo se actualiza el catálogo y después cuenta los archivos descargados para uso sin conexión. Puedes seguir navegando por la carpeta abierta. Cada archivo activo tiene su barra de progreso y muestra la velocidad cuando se puede medir, también en su vista previa. El icono del nombre distingue Markdown, documentos, respuestas y paquetes Leonardo, igual que en el Mac. Si un paquete supera los 20 MiB, la fila indica el límite. En el Mac, aparece en **Sincronización → Remoto**, en el explorador de archivos remotos o en la vista previa al descargar, y en **Sincronización → Compartir** al enviar contenido compartido. La barra sigue la transferencia activa. Muestra actividad si no se conoce el tamaño total y la velocidad medida cuando ya hay datos suficientes. El indicador desaparece al terminar la transferencia.
+
 ![Remoto en las preferencias de Sincronización](assets/sync-connections-v130.png)
 
 Los botones ilustrados **Compartir** y **Remoto** cambian de vista. En **Remoto**, despliega un Mac para revisar sus proyectos y archivos nuevos, o abre su menú para cambiarle el nombre.

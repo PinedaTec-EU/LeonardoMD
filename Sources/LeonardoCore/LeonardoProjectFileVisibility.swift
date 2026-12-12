@@ -16,6 +16,17 @@ public enum LeonardoProjectFileVisibility {
         documentExtensions.contains(fileExtension.lowercased())
     }
 
+    public static func symbol(forFileExtension fileExtension: String) -> String {
+        switch fileExtension.lowercased() {
+        case "md", "markdown", "txt": "doc.text"
+        case "mdlf": "doc.richtext"
+        case "mdlr": "doc.text.magnifyingglass"
+        case "mdlz": "archivebox"
+        case "png", "jpg", "jpeg", "svg", "gif", "webp": "photo"
+        default: "doc"
+        }
+    }
+
     public static func shouldShowFile(
         at path: String,
         showNonDocumentFiles: Bool,

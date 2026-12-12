@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "collected_at": "2026-12-12T05:12:17.940548+00:00",
+  "capture": {
+    "captured_at": "2026-12-12T05:03:40.953214+00:00",
+    "route": "/native/ios/library",
+    "screen": "Library / On-demand / notes",
+    "browser_name": "Little Leonardo on iPhone 17 Pro simulator",
+    "browser_version": "iOS 26.5",
+    "state": "Synthetic files are available offline after transfer.",
+    "viewport_css": {
+      "width": 402,
+      "height": 874
+    },
+    "capture_mode": "element",
+    "data_provenance": "live-redacted"
+  },
+  "image": {
+    "format": "png",
+    "width_px": 1206,
+    "height_px": 850,
+    "sha256": "53b60ae94a978e2b20ff8c2a639a9c7558acd4a7fa74a80d9489b44fc6253825"
+  },
+  "source": {
+    "revision_at_collection": "d317b08edd1747ac8b6ce5bc3ff692dcc80eb9f8",
+    "tracked_changes_present": false,
+    "untracked_files_present": true,
+    "capture_build_revision": "dedc40d91ac0abfcbe4ba852cfaea1a4ef90267c"
+  }
+}

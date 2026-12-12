@@ -28,6 +28,7 @@ struct DesktopDownloadBrowser: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             header
+            if selected == nil { SyncTransferProgressView(spanish: spanish) }
             NavigationStack {
                 Group {
                     if let project = library.projects.first(where: { $0.id == projectID }) {

@@ -29,6 +29,7 @@ struct DesktopPeerPreferencesView: View {
                         || (!controller.helper.online && !controller.connections.contains(where: \.credentialDeferred))
                         || (controller.connections.isEmpty && !controller.needsConnectionReload))
                 }
+                SyncTransferProgressView(spanish: LanguageSettings.shared.language == .spanish)
                 Text(L10n.text("Enable Leonardo Sync on this Mac and sharing on the other Mac, then compare the codes."))
                     .font(.caption).foregroundStyle(.secondary)
             }

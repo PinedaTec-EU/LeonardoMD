@@ -92,7 +92,7 @@ public final class DownloadLibrary {
     public var cacheErrorDiagnosticPresentation: RemoteDownloadDiagnosticPresentation?
 
     public init(cache: any RemoteDownloadCache) { self.cache = cache }
-    public static func key(id: UUID, path: String) -> String { id.uuidString + ":" + path }
+    public nonisolated static func key(id: UUID, path: String) -> String { id.uuidString + ":" + path }
 
     public func restore(allowedIDs: Set<UUID>,
                         authorizations: [UUID: RemoteDownloadAuthorization],
@@ -537,14 +537,19 @@ public final class DownloadLibrary {
         } catch { self.error = errorMessage(for: error) }
     }
 
-    public func downloadRetained(id: UUID) async {
+    public func downloadRetained(id: UUID, onAttempt: ((RemoteFileEntry, Bool) -> Void)? = nil) async {
         var attempted = Set<String>()
         while let project = projects.first(where: { $0.id == id }),
               let entry = project.pendingOfflineFiles.first(where: { !attempted.contains($0.path) }) {
             guard hasCurrentAuthorization(for: id), !Task.isCancelled else { return }
             attempted.insert(entry.path)
-            do { _ = try await open(id: id, path: entry.path) }
-            catch { if !allowed.contains(id) { return } }
+            do {
+                let result = try await openResult(id: id, path: entry.path)
+                onAttempt?(entry, result.updateFailure == nil)
+            } catch {
+                if !allowed.contains(id) || Task.isCancelled { return }
+                onAttempt?(entry, false)
+            }
         }
     }
 

@@ -137,7 +137,8 @@ public struct DirectEnrollmentClient: Sendable {
             body: JSONEncoder().encode(RemoteFileRequest(path: entry.path, revision: entry.revision)),
             supportsReadOnlyLeonardoFormats: supportsReadOnlyLeonardoFormats,
             supportsReadOnlyPackages: supportsReadOnlyPackages,
-            returnWithoutReadingBodyForStatuses: Self.authorizationFailureStatuses)
+            returnWithoutReadingBodyForStatuses: Self.authorizationFailureStatuses,
+            fileTransferKey: DownloadLibrary.key(id: projectID, path: entry.path))
         try OnDemandResponseStatus.requireSuccess(response.status, operation: .file)
         let file = try JSONDecoder().decode(CorpusFile.self, from: response.body)
         try entry.validate(file)

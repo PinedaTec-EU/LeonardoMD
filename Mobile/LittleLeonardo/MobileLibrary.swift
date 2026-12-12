@@ -17,7 +17,15 @@ final class MobileLibrary {
     private(set) var pendingRubricRequests: [RubricRequest] = []
     private(set) var recoverableRubricDrafts: [MobileRubricDraft] = []
     var error: MobileErrorNotice?
+    struct SyncProgress {
+        let total: Int
+        var downloaded = 0
+        var failed = 0
+    }
+
     var connecting = false
+    var refreshingCatalogue = false
+    var syncProgress: SyncProgress?
     var comparisonCode: String?
     let projectLifecycle: MobileProjectLifecycle
     let downloads: DownloadLibrary

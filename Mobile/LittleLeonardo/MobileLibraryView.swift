@@ -134,6 +134,34 @@ struct MobileLibraryView: View {
     private var spanishErrors: Bool {
         MobileErrorNotice.isSpanishLanguage(Locale.preferredLanguages.first)
     }
+    @ViewBuilder private var synchronizationProgress: some View {
+        if library.refreshingCatalogue || library.syncProgress != nil {
+            Group {
+                if let progress = library.syncProgress {
+                    ProgressView(value: Double(progress.downloaded + progress.failed), total: Double(progress.total)) {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(spanishErrors ? "\(progress.downloaded) de \(progress.total) archivos descargados"
+                                                : "\(progress.downloaded) of \(progress.total) files downloaded")
+                            if progress.failed > 0 {
+                                Text(spanishErrors ? "\(progress.failed) con error" : "\(progress.failed) failed")
+                            }
+                        }
+                    }
+                    .progressViewStyle(.linear)
+                } else {
+                    ProgressView(spanishErrors ? "Actualizando catálogo…" : "Updating catalogue…")
+                }
+            }
+            .font(.caption)
+            .tint(MobileClassic.heading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal)
+            .padding(.vertical, 8)
+            .background(MobileClassic.paper)
+            .accessibilityIdentifier("library-sync-progress")
+        }
+    }
+
     private var activeRubricDraft: MobileRubricDraft? {
         library.recoverableRubricDrafts.first { $0.state != .submitted }
     }
@@ -198,6 +226,7 @@ struct MobileLibraryView: View {
             }
             .refreshable { await library.synchronize() }
             .toolbar { libraryToolbar }
+            .safeAreaInset(edge: .top, spacing: 0) { synchronizationProgress }
             .safeAreaInset(edge: .bottom) { bottomAccessory }
             .sheet(item: $presentedSheet) { destination in
                 switch destination {
