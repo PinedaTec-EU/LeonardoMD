@@ -44,3 +44,33 @@ the packaged Mac Help menu remains pending.
 The task-owned app processes (PIDs 10914 and 12058) exited, the temporary
 loopback listener (PID 15853) stopped, and the simulator returned to Shutdown.
 The installed Mac app and helper were not restarted for this change.
+
+## Reconciled candidate on 12 December
+
+Candidate source `dedc40d91ac0abfcbe4ba852cfaea1a4ef90267c`. Built the signed
+iPhone 17 Pro simulator app and the packaged Mac QA app. The iOS device was
+`9B35D1E1-EFAB-49FB-A1CE-08877188FD06` with a 1206 × 2622 capture.
+
+In Library → synthetic On-demand project → notes, kept the project offline,
+added four synthetic 17.6 MB Markdown files on an isolated loopback source and
+refreshed. The folder stayed open. The counter advanced from
+[0 of 4](ios-batch-start.png) to [1 of 4](ios-batch-advance.png) and the
+[active row](ios-file-progress.png) showed 21.9 MB/s. Accessibility independently
+reported 46% on the second file. The fixture observed one file request per new
+file and zero snapshot requests. Rows displayed
+[Available offline](ios-file-complete.png) at the end. The screenshots are
+unretouched crops of the native frames, omitting a pre-existing endpoint.
+The simulator also had a pre-existing inaccessible connection which surfaced
+a refresh alert after the successful fixture batch.
+
+Mac QA opened the English and Spanish guides through Help and matched both
+personal-copy SHA-256 digests to the bundled resources:
+EN `6c9474c39a974fd922df1227bf18059743cfe513653e9183147a459c871771ff`,
+ES `4f99ec18d2a1cd06c037565e02f3e6260dffe1f98aab01066529501d1633edc5`.
+The Spanish native accessibility tree exposed the updated synchronization
+paragraph. The ad-hoc candidate did not exercise the Developer ID helper
+Share pane; the prior signed Mac transfer evidence retains its original scope.
+
+Both Mac QA processes (34917 and 37116) and the simulator app (29147) exited.
+The simulator returned to Shutdown and the loopback fixture exited cleanly.
+The installed app reopened as PID 37639 and its existing helper remained running.
