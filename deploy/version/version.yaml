@@ -1571,9 +1571,19 @@
       "pr": 646,
       "summary": "Leonardo shows its compass animation while opening an MDLZ on Mac or a remote document in Little Leonardo, and respects Reduce Motion.",
       "to_version": "0.5.2581"
+    },
+    {
+      "delta": {
+        "build": 22
+      },
+      "from_version": "0.5.2581",
+      "merge_sha": "657d57cee67c6f82a502f906754b5229eb4eb856",
+      "pr": 624,
+      "summary": "Leonardo and Little Leonardo show progress and transfer speed during synchronization.",
+      "to_version": "0.5.2603"
     }
   ],
-  "current_version": "0.5.2581",
+  "current_version": "0.5.2603",
   "initial_version": "0.1.56",
   "schema_version": 1,
   "segments": [

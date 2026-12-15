@@ -2,6 +2,14 @@
 
 These versions are materialized. Publication or deployment is not claimed.
 
+## 0.5.2603
+
+- #622 Added: Show synchronization transfer progress ([#624](https://github.com/PinedaTec-EU/LeonardoMD/pull/624))
+
+<p>Leonardo and Little Leonardo show progress and transfer speed during synchronization.</p>
+
+Source: `657d57cee67c6f82a502f906754b5229eb4eb856`. Delta: `{"build": 22}`.
+
 ## 0.5.2581
 
 - #645 Added: animate Leonardo document openings ([#646](https://github.com/PinedaTec-EU/LeonardoMD/pull/646))
