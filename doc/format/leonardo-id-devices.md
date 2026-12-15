@@ -1,0 +1,81 @@
+# Leonardo ID device authorization v1
+
+The public identity, registry authority and device are three separate keys.
+The profile fingerprint is SHA-256 of the raw Ed25519 public key from a
+[verified public card](leonardo-id-v1.md). An owner pins the authority public
+key independently of the downloaded registry. Only that authority signs
+changes to the roster. A recovered profile does not include that authority
+or a device key. A change of profile key needs an explicit new binding.
+
+## Signed registry
+
+Use the following fields in order. All lengths are in bytes. Use unsigned
+big-endian integers and raw Ed25519 public keys. Sign everything except the
+final signature. The total size is 146 to 4,370 bytes.
+
+| Field | Bytes | Value |
+| --- | ---: | --- |
+| Domain | 8 | ASCII `LIDREG`, version 0x01, algorithm 0x01 |
+| Profile | 32 | Raw fingerprint, not its hex text |
+| Authority | 32 | Independently pinned verification key |
+| Revision | 8 | Positive, monotonically increasing revision |
+| Count | 2 | At most 128 entries including revoked keys |
+| Entries | 33 each | Device public key followed by 0x01 active or 0x02 revoked |
+| Signature | 64 | Authority signature over the canonical payload |
+
+Sort entries by raw device public key in strictly increasing byte order.
+Reject duplicates and keys reused across roles. A revoked device remains
+listed indefinitely. Reenrollment requires a fresh device key. Do not
+discard revocations to reclaim space when the limit is reached.
+
+Keep the last verified registry in private, per-profile storage. Reject
+older revisions, divergent payloads at the same revision, missing previously
+seen entries and reactivation of revoked keys. Compare signed payloads,
+not signature bytes. A signature can differ across valid encodings of the
+same update. Never choose between competing writes by arrival time.
+The publisher must serialize updates or enforce a conditional write against
+the last authoritative revision. Client checks cannot resolve independent
+forks on two devices or recover a deleted local checkpoint.
+
+## One operation
+
+The caller supplies a 32-byte digest of the intended operation. The signing
+adapter must bind it to the exact action and immutable signing context.
+A transport must read the authoritative current record for each operation.
+No cached entry, successful previous operation or local timestamp suffices.
+The authority does not have to sign every request.
+
+1. Generate a fresh 32-byte nonce. The request starts with ASCII `LIDFRE`
+   and bytes 0x01, 0x01. Append the profile fingerprint, authority key,
+   nonce, operation digest and device key, each 32 bytes.
+2. Require the exact request context in the transport response. Verify
+   the supplied registry against both pins and the stored revision.
+   An echo correlates calls. It does not prove a network read. The adapter
+   must return unavailable when it cannot guarantee a fresh source.
+3. For an active device, sign ASCII `LIDOPR` and bytes 0x01, 0x01 followed
+   by the same five fields and SHA-256 of the canonical registry payload.
+   Verify the signature under the named device key.
+4. Fetch again with a distinct nonce after obtaining the proof. A change
+   requires the caller to start over. Record newer revocations even when
+   they prevent the current operation.
+5. Recheck the stored state after asynchronous work. Run the authorized
+   operation only if its registry still matches. Avoid network calls and
+   reentry into the same file lock in the protected operation.
+
+A missing fresh response defers a new operation. Local history remains
+readable for offline review. A historical signature does not establish
+present authorization. A revocation made after the last remote read may
+race an operation. Neither globally atomic revocation nor a live CloudKit
+adapter is provided by this wire contract.
+
+## Independent Node.js vectors
+
+Test-only Ed25519 seeds contain 32 successive byte values starting at
+0x00 for the profile, 0x20 for the authority, 0x40 for device A and 0x60
+for B. Revision 1 enrolls A. Revision 2 revokes A and enrolls B. Each line
+is a complete Base64-encoded signed registry.
+
+```text
+TElEUkVHAQFWR1qnVGNHTAKF312/K8q3PaZRNYg56bd0gbLqsQdwjCmsuuFBvMrwsi4alNNNC8c2HlJtC/4SyJeUvJMilm3XAAAAAAAAAAEAASVDuS/xCVURR2rcg2nbbdyTNmWhGXjdoUBO4QZsqVWdAYacufCsrsxM7R3EC06YA0YyCC5ehKNaHNl3dlwiivp+GYM0IDfcjOR0asYjjwm2tsB//MulCpv2TleikO8YJQM=
+TElEUkVHAQFWR1qnVGNHTAKF312/K8q3PaZRNYg56bd0gbLqsQdwjCmsuuFBvMrwsi4alNNNC8c2HlJtC/4SyJeUvJMilm3XAAAAAAAAAAIAAhdFU7RW3d/GkI7KscEB/mqyHiuqBhd5W31DpjSCmT/VASVDuS/xCVURR2rcg2nbbdyTNmWhGXjdoUBO4QZsqVWdAtl7fEgLGHDXg/cZhr87rV/UDz+tF8RzdFl+Ed5LM+v9Xp1n/E0KyFcHN3vnGBY6u3kvHlVEJkduMLA6hevJMAQ=
+```
