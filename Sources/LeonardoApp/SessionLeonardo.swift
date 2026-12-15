@@ -97,6 +97,10 @@ extension AppSession {
         let expectedOperationCount = fileOperationCount
 
         var openedWorkspace: LeonardoPackageWorkspace?
+        var openingPackage = false
+        defer {
+            if openingPackage { openingPackageCount -= 1 }
+        }
         do {
             // The package remains the source identity even when the
             // transport materializes a temporary working document. An
@@ -112,6 +116,8 @@ extension AppSession {
                   documentSourceURL?.standardizedFileURL == expectedSourceURL,
                   documentKind.rawValue == expectedKind,
                   documentStorage.rawValue == expectedStorage else { return false }
+            openingPackage = true
+            openingPackageCount += 1
             let workspace = try await Task.detached(priority: nil) {
                 try LeonardoPackageTransport.open(packageURL, extractingTo: extraction)
             }.value

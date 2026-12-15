@@ -1,0 +1,14 @@
+{
+  "captured_at": "2026-12-10T03:47:09Z",
+  "route": "/library/shared-project/document",
+  "screen": "Little Leonardo remote preview",
+  "browser_name": "Native SwiftUI on iPhone 17 Pro Simulator",
+  "browser_version": "iOS 26.5 (23F77)",
+  "viewport_css": {
+    "width": 402,
+    "height": 874
+  },
+  "capture_mode": "viewport",
+  "state": "Opening decisions.md through a delayed loopback HTTPS fixture; motion enabled",
+  "data_provenance": "synthetic"
+}

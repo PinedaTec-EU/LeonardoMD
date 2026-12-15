@@ -141,6 +141,7 @@ final class AppSession {
     var unavailableDocument: UnavailableDocument?
     var externalConflict = false { didSet { if externalConflict { clearGraphicSelection() } } }
     var busy = false
+    var openingPackageCount = 0
     var saving = false
     var fileOperationCount = 0
     var saveStatus = "Local file"

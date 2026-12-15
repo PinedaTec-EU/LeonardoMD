@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "collected_at": "2026-12-10T03:56:18.853508+00:00",
+  "capture": {
+    "captured_at": "2026-12-10T03:50:57+00:00",
+    "route": "/library/shared-project/document",
+    "screen": "Little Leonardo remote preview",
+    "browser_name": "Native SwiftUI on iPhone 17 Pro Simulator",
+    "browser_version": "iOS 26.5 (23F77)",
+    "state": "Opening agenda.md through a delayed simulated connection failure; Reduce Motion enabled",
+    "viewport_css": {
+      "width": 402,
+      "height": 874
+    },
+    "capture_mode": "viewport",
+    "data_provenance": "synthetic"
+  },
+  "image": {
+    "format": "png",
+    "width_px": 1206,
+    "height_px": 2622,
+    "sha256": "0d0061e48299179462c0a5b939cd02f9b0635536a5095a512ff61f77e6f7d9e7"
+  },
+  "source": {
+    "revision_at_collection": "6fdb294fffd1788f1c3c1244cdd39f554480261e",
+    "tracked_changes_present": false,
+    "untracked_files_present": true
+  }
+}

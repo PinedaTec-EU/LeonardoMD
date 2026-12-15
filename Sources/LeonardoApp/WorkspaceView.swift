@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import LeonardoSyncUI
 
 struct WorkspaceView: View {
     @Bindable var session: AppSession
@@ -84,7 +85,15 @@ struct WorkspaceView: View {
 
     private var workspaceDocument: some View {
         HStack(spacing: 0) {
-            documentArea.frame(maxWidth: .infinity, maxHeight: .infinity).disabled(session.busy)
+            documentArea
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .disabled(session.busy)
+                .overlay {
+                    if isActiveTab && session.openingPackageCount > 0 {
+                        LeonardoOpeningIndicator(L10n.text("Opening package…"), size: 44)
+                            .allowsHitTesting(false)
+                    }
+                }
             if session.showsGraphicInspector, let graphic = session.selectedGraphic {
                 Divider()
                 GraphicInspector(session: session, graphic: graphic)
@@ -147,7 +156,7 @@ struct WorkspaceView: View {
             Text(ApplicationUpdates.shared.versionDisplayText)
                 .accessibilityIdentifier("status-version")
             Divider().frame(height: 12)
-            if session.busy { ProgressView().controlSize(.mini) }
+            if session.busy && session.openingPackageCount == 0 { ProgressView().controlSize(.mini) }
             Label(L10n.text(session.saveStatus), systemImage: session.isDirty ? "circle.fill" : "checkmark.circle")
             Spacer()
             Text(session.focus ? L10n.text("Focus") : session.projectURL == nil ? L10n.text("Standalone document") : L10n.text("Project"))
