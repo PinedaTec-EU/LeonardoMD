@@ -10,7 +10,7 @@ product requirements live in `doc/US`.
 
 - [Leonardo ID public card v1](../doc/format/leonardo-id-v1.md) — portable signed claims, fingerprint and interoperability fixture.
 - [Local Leonardo ID profiles](../doc/format/leonardo-id-local-profiles.md) — selection, key custody, encrypted recovery and dual-signed key transitions with independent fixtures.
-- [Leonardo ID device authorization](../doc/format/leonardo-id-devices.md) — device and authority key custody, signed device lists, revocation history and fresh operation checks.
+- [Leonardo ID device authorization](../doc/format/leonardo-id-devices.md) — device and authority key custody, signed device lists, revocation history, private CloudKit transport and fresh operation checks.
 - [System overview](system-overview.md)
 - [Project identity across macOS and iOS](project-identities.md)
 - [Open questions](open-questions.md)

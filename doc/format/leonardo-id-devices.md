@@ -156,3 +156,39 @@ local device reference for each new enrollment and retain its expected
 public key and authority. The administration key signs registry updates,
 the device key proves possession for a single operation and the document
 credential signs the document. These permissions are independent.
+
+## Private registry transport
+
+The Apple adapter targets devices signed in to the same iCloud account.
+It carries a signed device registry only. It is independent of invitations,
+email, shared documents and cross-account delivery. A Windows client can
+implement the fresh-read contract against another trusted transport. It
+must use the same signed bytes and pinned keys and must not silently
+switch to another registry when the primary service is unavailable.
+
+The host selects the container and provisions the profile fingerprint and
+authority pin through a trusted channel. Never derive them from incoming
+requests. The record reveals a stable identifier, public device keys,
+membership states and revision history through updates to the service.
+The signature authenticates the registry contents but does not encrypt
+them. No private keys, recovery codes, names, document digests or operation
+challenges belong in the record.
+
+Treat local issuance and remote publication as separate outcomes. A lost
+connection after a write leaves the result uncertain. Read back the signed
+record and compare it with the intended revision before proceeding. Never
+resolve competing histories by blindly overwriting the remote roster.
+A disconnected administration device cannot immediately revoke access on
+another device. An unavailable remote read must block protected signing,
+even if the local copy previously allowed the device.
+
+### Signed app validation still required
+
+Before enabling this path, inspect the signed Mac and Little Leonardo
+entitlements and provisioning for the same container and environment.
+Verify an empty bootstrap, enrollment, signing and revocation across
+Mac, iPhone and iPad. Disconnect a reader, switch accounts and race two
+publishers to check denial and conflict handling. Verify that no operation
+context is uploaded. Test cross-account invitations separately with two
+independent accounts. Offline adapter tests do not establish any of these
+deployment properties.
