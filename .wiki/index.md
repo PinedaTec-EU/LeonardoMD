@@ -9,7 +9,7 @@ product requirements live in `doc/US`.
   teardown and affected-screen checks. [#647](https://github.com/PinedaTec-EU/LeonardoMD/issues/647).
 
 - [Leonardo ID public card v1](../doc/format/leonardo-id-v1.md) — portable signed claims, fingerprint and interoperability fixture.
-- [Local Leonardo ID profiles](../doc/format/leonardo-id-local-profiles.md) — selection, key custody and encrypted recovery v1 with an independent fixture.
+- [Local Leonardo ID profiles](../doc/format/leonardo-id-local-profiles.md) — selection, key custody, encrypted recovery and dual-signed key transitions with independent fixtures.
 - [System overview](system-overview.md)
 - [Project identity across macOS and iOS](project-identities.md)
 - [Open questions](open-questions.md)

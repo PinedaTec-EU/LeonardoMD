@@ -67,3 +67,44 @@ AES-256-GCM produces this 206-byte file, shown as Base64 for readability.
 ```text
 TElEQkFDSwEBAgMEBQYHCAkKCwxDOVCYx2tA6A/LO4Lw7xmE7AVWYSs5MkSSaxor/WkknKMMHCtG0IYW/8QvyMPeJui6hblYGgcMzXpyKv3pkv775pBey9MCzPkUaOFLGUmw4Bt04xG6leUATyvNsT6OR3EsBBKPmLU/pqxc5BcjD38SS90FRpv7VJyEoSYqwwLPnfg0LAS3ik4ZNgdy2HI0Lrm0/WSX/kjBLzrUPcn6AOO228P16//A94ZH0HJZiXPHhs0fr2RFhTdT6/8=
 ```
+
+## Planned key rotation evidence v1
+
+A planned transition requires both signing keys. It connects two exact
+public cards and lets a verifier retain every historical card. It cannot
+establish control after compromise or loss of the old key.
+
+| Field in wire order | Encoding |
+| --- | --- |
+| Domain and version | ASCII `LIDROT`, byte 0x01 for v1 and byte 0x01 for Ed25519 |
+| Previous card | Unsigned big-endian two-byte count and exact signed card bytes |
+| Successor card | Same encoding, with a different public key |
+| Previous key signature | 64 raw bytes |
+| Successor key signature | 64 raw bytes |
+
+Both keys sign the same prefix through the end of the successor card,
+including lengths and header. Neither signature covers the other. Verify
+both cards and both signatures. Reject truncation, trailing bytes, unknown
+versions and algorithms. A transition occupies 360–1,122 bytes.
+
+Pin verification to a previously retained full card. Never derive that
+anchor from the incoming history alone. Accept at most 32 ordered transitions.
+Each previous card must equal the preceding retained card byte for byte,
+including its signature. Reject repeated keys and preserve earlier cards
+for checking older evidence. Never silently transfer sender trust or
+interpret a successful check as proof of the most recent state. Two
+separately valid branches can exist. A client seeing competing successors
+must suspend automatic selection and obtain independent confirmation.
+An offline verifier cannot discover withheld transitions or revocations.
+
+### Independent rotation vector
+
+The first card is the public card fixture. The second uses the same name
+and email and a synthetic seed of byte values 0x20 through 0x3f inclusive.
+The Node.js vector is 414 bytes with SHA-256
+`af71d2b170a7ee0f5bb0e0d7153561e31aa8af7b9a57f6d55d72ec1ca8874515`.
+Implementations verify the signatures instead of assuming unique signature bytes.
+
+```text
+TElEUk9UAQEAiUxJRENBUkQBAQOhB7/zzhC+HXDdGOdLwJln5NYwm6UNXx3chmQSVTG4AA1MZW9uYXJkbyBUZXN0AA9sZW9AZXhhbXBsZS5jb228ZoKqTQdF2jdPaGaRhnCGXhHuyxsxiC587jmojCkluELh8yAHvLET7hOcNwI1fS7RegKzdXBGp4GeZsaXG54HAIlMSURDQVJEAQEprLrhQbzK8LIuGpTTTQvHNh5SbQv+EsiXlLyTIpZt1wANTGVvbmFyZG8gVGVzdAAPbGVvQGV4YW1wbGUuY29t9dSsCjiOg4xcVs2fW+RKy6yo6sAqYzVzmpyM/3h394z/Sdfp3PNYRqnc3TvENN0/MtUexoi1pCH6VKwQFK39DxPXRcwVSEBi7rH4woJTpxqOXVOcUexWQ4kF4Y7bjB2mcxu5v9PSb+py5wzQNzbyiL0VYL49Go37XUJUFk1uLQFRyqr2xbe7oOSxrRFPZRVhiSz1Opgxv2fTmmTpfJPTgI50AUce3Y8mLt+C5JtmDrCvHcFJLVq4XWZY51WwNCYP
+```

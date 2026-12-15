@@ -1,6 +1,6 @@
 {
   "delta": {
-    "build": 3
+    "build": 4
   },
-  "summary": "Leonardo Core keeps personal and professional profiles separate and can restore one profile from an encrypted backup and separate recovery code without replacing existing keys or switching the active profile."
+  "summary": "Leonardo Core can restore a local profile from an encrypted backup and verify a planned change of identity keys while retaining the original public cards."
 }
