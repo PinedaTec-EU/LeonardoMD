@@ -31,3 +31,8 @@ public struct LeonardoIDDeviceOperationChallenge: Sendable {
 public enum LeonardoIDDeviceOperationOutcome: Equatable, Sendable {
     case performed, deferred, denied
 }
+
+/// A completed operation's typed result, never a reusable permission object.
+public enum LeonardoIDProtectedOperationResult<Value: Sendable>: Sendable {
+    case performed(Value), deferred, denied
+}

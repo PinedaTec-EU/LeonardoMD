@@ -34,12 +34,34 @@ public actor LeonardoIDDeviceRegistryStore {
         operationDigest: Data, device: any LeonardoIDDeviceProofSigner,
         source: any LeonardoIDFreshRegistrySource, operation: @Sendable () throws -> Void
     ) async throws -> LeonardoIDDeviceOperationOutcome {
+        let result = try await performProtectedOperation(operationDigest: operationDigest, device: device, source: source, operation: operation)
+        switch result {
+        case .performed: return .performed
+        case .deferred: return .deferred
+        case .denied: return .denied
+        }
+    }
+
+    public func performProtectedOperation<Value: Sendable>(
+        operationDigest: Data, device: any LeonardoIDDeviceProofSigner,
+        source: any LeonardoIDFreshRegistrySource, credentialBinding: LeonardoIDSigningBinding? = nil,
+        operation: @Sendable () throws -> Value
+    ) async throws -> LeonardoIDProtectedOperationResult<Value> {
         try Task.checkCancellation()
         guard operationDigest.count == 32 else { throw LeonardoIDDeviceError.malformed }
         let deviceKey = device.publicKey
         try LeonardoIDDeviceRegistry.validateRoleKey(deviceKey, profile: profile, authority: authority)
+        if let binding = credentialBinding {
+            guard binding.profileFingerprint == profile else { throw LeonardoIDDeviceError.wrongAnchor }
+            try LeonardoIDDeviceRegistry.validateRoleKey(binding.credentialPublicKey, profile: profile, authority: authority)
+            guard binding.credentialPublicKey != deviceKey else { throw LeonardoIDDeviceError.roleKeyReuse }
+        }
         let context = freshContext(operationDigest: operationDigest, deviceKey: deviceKey)
         guard let registry = try await freshRegistry(context: context, source: source) else { return .deferred }
+        if let binding = credentialBinding,
+           registry.devices.contains(where: { $0.publicKey == binding.credentialPublicKey }) {
+            throw LeonardoIDDeviceError.roleKeyReuse
+        }
         guard registry.devices.first(where: { $0.publicKey == deviceKey })?.status == .active else { return .denied }
         let challenge = LeonardoIDDeviceOperationChallenge(context: context, registryDigest: registry.payloadDigest)
         let proof: Data
@@ -58,8 +80,7 @@ public actor LeonardoIDDeviceRegistryStore {
                 throw LeonardoIDDeviceError.staleOperation
             }
             try Task.checkCancellation()
-            try operation()
-            return .performed
+            return .performed(try operation())
         }
     }
 

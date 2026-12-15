@@ -79,3 +79,33 @@ is a complete Base64-encoded signed registry.
 TElEUkVHAQFWR1qnVGNHTAKF312/K8q3PaZRNYg56bd0gbLqsQdwjCmsuuFBvMrwsi4alNNNC8c2HlJtC/4SyJeUvJMilm3XAAAAAAAAAAEAASVDuS/xCVURR2rcg2nbbdyTNmWhGXjdoUBO4QZsqVWdAYacufCsrsxM7R3EC06YA0YyCC5ehKNaHNl3dlwiivp+GYM0IDfcjOR0asYjjwm2tsB//MulCpv2TleikO8YJQM=
 TElEUkVHAQFWR1qnVGNHTAKF312/K8q3PaZRNYg56bd0gbLqsQdwjCmsuuFBvMrwsi4alNNNC8c2HlJtC/4SyJeUvJMilm3XAAAAAAAAAAIAAhdFU7RW3d/GkI7KscEB/mqyHiuqBhd5W31DpjSCmT/VASVDuS/xCVURR2rcg2nbbdyTNmWhGXjdoUBO4QZsqVWdAtl7fEgLGHDXg/cZhr87rV/UDz+tF8RzdFl+Ed5LM+v9Xp1n/E0KyFcHN3vnGBY6u3kvHlVEJkduMLA6hevJMAQ=
 ```
+
+## Guided document signing
+
+For the Leonardo ID protected path, supply a previously trusted association
+between the expected profile fingerprint, the assigned signer profile UUID
+and the exact signing credential public key. An incoming document cannot
+establish this association by itself. The signing credential is separate
+from the identity, authority and device keys. Permission to use a device
+does not satisfy document review, credential trust or signature-chain checks.
+
+The operation digest is SHA-256 over the following concatenation.
+
+1. ASCII `LIDSGN`, byte 0x01 and byte 0x01.
+2. The 32-byte document signing credential public key.
+3. The exact canonical bytes of the existing Leonardo signing proof,
+   including the session, position, signer profile, identity commitment,
+   sealed snapshot, reviewed locations, chain predecessor, index and time.
+
+Prepare the proof before requesting device approval. Only sign inside the
+final authorization check. Return the updated session and detached document
+signature together. An unavailable source or device produces no signed
+session. Denial, cancellation and integrity errors leave the input unchanged.
+The host must still confirm that the document, profile binding and session
+have not changed before persisting the result.
+
+This is an opt-in Core path. Existing local documents continue to use their
+original signing contract. A client handling a protected request must never
+fall back to the local signing method after a failed check. The detached
+signature format is unchanged and does not attest remotely to authorization
+of the device. A recipient can verify the historical signature offline.
