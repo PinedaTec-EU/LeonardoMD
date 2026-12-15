@@ -47,6 +47,60 @@ final class LeonardoIDCloudRegistryTests: XCTestCase {
         let reads = await database.reads
         XCTAssertEqual(reads, 5)
     }
+    func testReadOnlyLostAcknowledgmentReconciliation() async throws {
+        let key = Curve25519.Signing.PrivateKey()
+        let profile = Data(repeating: 42, count: 32)
+        let initial = try LeonardoIDDeviceRegistry.sign(profileFingerprint: profile, revision: 1, devices: [], authorityKey: key)
+        let next = try initial.enrolling(devicePublicKey: Curve25519.Signing.PrivateKey().publicKey.rawRepresentation, authorityKey: key)
+        let db = Database()
+        let source = try LeonardoIDCloudRegistry(profileFingerprint: profile, authorityPublicKey: key.publicKey.rawRepresentation, database: db)
+        var state = try await source.reconcilePublication(initial.wireBytes, replacing: nil)
+        XCTAssertEqual(state, .retryable)
+        state = try await source.reconcilePublication(next.wireBytes, replacing: initial.payloadDigest)
+        XCTAssertEqual(state, .conflicting)
+        await db.configure(bytes: initial.wireBytes)
+        do { _ = try await source.reconcilePublication(initial.wireBytes, replacing: initial.payloadDigest); XCTFail("Revision-one predecessor accepted") }
+        catch LeonardoIDDeviceError.invalidRevision { }
+        // Request never committed; exact predecessor is still current.
+        await db.configure(bytes: initial.wireBytes)
+        state = try await source.reconcilePublication(next.wireBytes, replacing: initial.payloadDigest)
+        XCTAssertEqual(state, .retryable)
+        // Request committed but its acknowledgment was lost.
+        await db.configure(bytes: next.wireBytes)
+        state = try await source.reconcilePublication(next.wireBytes, replacing: initial.payloadDigest)
+        XCTAssertEqual(state, .confirmed)
+        let competing = try initial.enrolling(devicePublicKey: Curve25519.Signing.PrivateKey().publicKey.rawRepresentation, authorityKey: key)
+        await db.configure(bytes: competing.wireBytes)
+        state = try await source.reconcilePublication(next.wireBytes, replacing: initial.payloadDigest)
+        XCTAssertEqual(state, .conflicting)
+        let record = await db.record
+        XCTAssertEqual(record?.bytes, competing.wireBytes)
+        await db.configure(bytes: Data([0]))
+        do { _ = try await source.reconcilePublication(next.wireBytes, replacing: initial.payloadDigest); XCTFail("Malformed server state accepted") }
+        catch is LeonardoIDDeviceError { }
+        await db.configure(failReads: true)
+        do { _ = try await source.reconcilePublication(next.wireBytes, replacing: initial.payloadDigest); XCTFail("Unavailable state accepted") }
+        catch LeonardoIDCloudRegistryError.unavailable { }
+    }
+
+    func testReconciliationCannotAuthorizeDroppingOrReactivatingTombstones() async throws {
+        let key = Curve25519.Signing.PrivateKey()
+        let profile = Data(repeating: 42, count: 32)
+        let device = Curve25519.Signing.PrivateKey().publicKey.rawRepresentation
+        let current = try LeonardoIDDeviceRegistry.sign(profileFingerprint: profile, revision: 3,
+            devices: [.init(publicKey: device, status: .revoked)], authorityKey: key)
+        let db = Database()
+        await db.configure(bytes: current.wireBytes)
+        let source = try LeonardoIDCloudRegistry(profileFingerprint: profile, authorityPublicKey: key.publicKey.rawRepresentation, database: db)
+        for devices in [[], [LeonardoIDDeviceRegistry.Device(publicKey: device, status: .active)]] {
+            let intended = try LeonardoIDDeviceRegistry.sign(profileFingerprint: profile, revision: 4, devices: devices, authorityKey: key)
+            do { _ = try await source.reconcilePublication(intended.wireBytes, replacing: current.payloadDigest); XCTFail("Unsafe retry accepted") }
+            catch is LeonardoIDDeviceError { }
+        }
+        let record = await db.record
+        XCTAssertEqual(record?.bytes, current.wireBytes)
+    }
+
     func testReadFailuresAndUntrustedPayloads() async throws {
         let key = Curve25519.Signing.PrivateKey()
         let profile = Data(repeating: 42, count: 32)

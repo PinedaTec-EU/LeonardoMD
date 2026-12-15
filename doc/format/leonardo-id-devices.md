@@ -182,6 +182,22 @@ A disconnected administration device cannot immediately revoke access on
 another device. An unavailable remote read must block protected signing,
 even if the local copy previously allowed the device.
 
+### Recovering an interrupted publication
+
+Retain the intended signed bytes and the digest of the previously accepted
+payload before sending. Only an empty first revision has no predecessor.
+After an ambiguous result, reconcile with a direct read using those same
+inputs. An exact payload match confirms publication at the time of the
+read. A matching predecessor permits an explicit conditional retry. An
+absent record permits only a new bootstrap attempt for an empty initial
+registry. A competing branch or a missing established record requires
+review. Keep the outcome pending if the transport is unavailable.
+
+Reconciliation never writes and never authorizes a document operation.
+A retry must repeat all publication checks because the record can change
+after reconciliation. The host must preserve pending inputs across restarts
+and avoid discarding intermediate revisions before publication is confirmed.
+
 ### Signed app validation still required
 
 Before enabling this path, inspect the signed Mac and Little Leonardo

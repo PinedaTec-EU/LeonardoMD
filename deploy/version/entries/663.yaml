@@ -1,6 +1,6 @@
 {
   "delta": {
-    "build": 11
+    "build": 12
   },
   "summary": "Leonardo Core keeps device and registry administration keys separate from recoverable profiles and adds a private CloudKit adapter for signed device registries."
 }
