@@ -84,6 +84,20 @@ public actor LeonardoIDDeviceRegistryStore {
         }
     }
 
+    /// Issuance reads and persists the current roster under the same cross-process
+    /// lock. Callers cannot supply an obsolete snapshot to fork the authority.
+    func issue(profileFingerprint: Data, authorityPublicKey: Data,
+               transition: (LeonardoIDDeviceRegistry?) throws -> LeonardoIDDeviceRegistry) throws -> LeonardoIDDeviceRegistry {
+        guard profileFingerprint == profile, authorityPublicKey == authority else { throw LeonardoIDDeviceError.wrongAnchor }
+        return try ProcessFileLock.transaction(for: fileURL) {
+            try Task.checkCancellation()
+            let next = try transition(load())
+            _ = try verify(next.wireBytes)
+            try advance(next)
+            return next
+        }
+    }
+
     private func freshContext(operationDigest: Data, deviceKey: Data) -> Data {
         let nonce = SymmetricKey(size: .bits256).withUnsafeBytes { Data($0) }
         return Data("LIDFRE".utf8) + Data([1, 1]) + profile + authority + nonce + operationDigest + deviceKey

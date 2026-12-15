@@ -23,6 +23,13 @@ public protocol LeonardoIDDeviceProofSigner: Sendable {
 
 public struct LeonardoIDDeviceOperationChallenge: Sendable {
     public let canonicalPayload: Data
+    func matches(profile: Data, authority: Data, device: Data) -> Bool {
+        let bytes = canonicalPayload
+        return bytes.count == 200 && bytes.prefix(8) == Data("LIDOPR".utf8) + Data([1, 1])
+            && bytes.subdata(in: 8..<40) == profile && bytes.subdata(in: 40..<72) == authority
+            && bytes.subdata(in: 136..<168) == device
+    }
+
     init(context: Data, registryDigest: Data) {
         canonicalPayload = Data("LIDOPR".utf8) + Data([1, 1]) + context.dropFirst(8) + registryDigest
     }

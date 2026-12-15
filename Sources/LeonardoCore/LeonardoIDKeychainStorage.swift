@@ -10,9 +10,17 @@ struct LeonardoIDKeychainStorage: LeonardoIDProtectedKeyStorage {
         let status: OSStatus
     }
 
-    private static let service = "eu.pinedatec.LeonardoMD.LeonardoID.private-keys.v1"
+    private let service: String
+    private static let profileService = "eu.pinedatec.LeonardoMD.LeonardoID.private-keys.v1"
 
-    init() {}
+    init() { service = Self.profileService }
+
+    enum Role { case device, authority }
+    init(role: Role) {
+        service = role == .device
+            ? "eu.pinedatec.LeonardoMD.LeonardoID.device-keys.v1"
+            : "eu.pinedatec.LeonardoMD.LeonardoID.registry-authority-keys.v1"
+    }
 
     func privateKey(reference: String) throws -> Data? {
         var query = query(reference: reference)
@@ -48,7 +56,7 @@ struct LeonardoIDKeychainStorage: LeonardoIDProtectedKeyStorage {
 
     private func query(reference: String) -> [String: Any] {
         [kSecClass as String: kSecClassGenericPassword,
-         kSecAttrService as String: Self.service,
+         kSecAttrService as String: service,
          kSecAttrAccount as String: reference,
          kSecAttrSynchronizable as String: false]
     }

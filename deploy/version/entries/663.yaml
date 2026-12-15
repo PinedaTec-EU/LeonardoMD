@@ -1,6 +1,6 @@
 {
   "delta": {
-    "build": 7
+    "build": 9
   },
-  "summary": "Leonardo Core can recover and rotate profiles, verify signed device lists and defer protected operations when current device authorization cannot be confirmed."
+  "summary": "Leonardo Core keeps device and registry administration keys separate from recoverable profiles and checks current device authorization before protected signing."
 }

@@ -109,3 +109,50 @@ original signing contract. A client handling a protected request must never
 fall back to the local signing method after a failed check. The detached
 signature format is unchanged and does not attest remotely to authorization
 of the device. A recipient can verify the historical signature offline.
+
+## Local key custody
+
+Keep the recoverable profile key, registry authority and device proof key
+in separate Keychain services. None of these items requests Keychain
+synchronization. The existing profile recovery format exports only the
+profile key and public card. The authority and device handles expose their
+public keys and role-specific operations. Neither role is restored by
+importing a card or recovering a profile.
+
+Provision the authority on the designated administration device. Verify
+its public key independently before associating another device with the
+registry. A device requests enrollment with a separate public key. Creating
+that key grants no membership. After revocation, use a fresh device key
+and a new explicit enrollment. Retain the revoked entry in the registry.
+
+Reopening must match the pinned public values. A locked store, a missing
+key or inconsistent material is an error. Never quietly generate a new
+authority in those cases. A lost authority requires a separate, explicitly
+confirmed trust reset. Rotating or recovering a profile does not perform
+that reset.
+
+Local registry issuance is serialized against the last stored signed
+revision. Uploading the result and resolving remote write conflicts are
+separate responsibilities. A successful local revocation is not proof
+that a remote device has received it. The consuming application must
+require explicit owner consent for administration and preserve the trusted
+registry location and pins independently of incoming documents.
+
+### Host responsibilities
+
+Use one canonical, application-owned registry file for each authority and
+profile. Never accept the location from an invitation or a document.
+The lock serializes changes to that file only. A copy of an earlier signed
+registry at a different location is not distinguishable from the original
+by signature verification alone. Reopening a copied or rolled-back store
+can therefore create a competing branch. The host must preserve the store
+and its location across launches. Do not bind a key to an absolute iOS
+container path.
+
+Create the authority once with an empty registry at revision 1. Retain the
+reference and expected public key. Reopen on subsequent launches. Require
+an existing matching registry before issuing changes. Generate a distinct
+local device reference for each new enrollment and retain its expected
+public key and authority. The administration key signs registry updates,
+the device key proves possession for a single operation and the document
+credential signs the document. These permissions are independent.
