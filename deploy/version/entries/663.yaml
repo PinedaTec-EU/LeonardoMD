@@ -1,6 +1,6 @@
 {
   "delta": {
-    "build": 4
+    "build": 5
   },
   "summary": "Leonardo Core can restore a local profile from an encrypted backup and verify a planned change of identity keys while retaining the original public cards."
 }

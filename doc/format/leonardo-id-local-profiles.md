@@ -108,3 +108,32 @@ Implementations verify the signatures instead of assuming unique signature bytes
 ```text
 TElEUk9UAQEAiUxJRENBUkQBAQOhB7/zzhC+HXDdGOdLwJln5NYwm6UNXx3chmQSVTG4AA1MZW9uYXJkbyBUZXN0AA9sZW9AZXhhbXBsZS5jb228ZoKqTQdF2jdPaGaRhnCGXhHuyxsxiC587jmojCkluELh8yAHvLET7hOcNwI1fS7RegKzdXBGp4GeZsaXG54HAIlMSURDQVJEAQEprLrhQbzK8LIuGpTTTQvHNh5SbQv+EsiXlLyTIpZt1wANTGVvbmFyZG8gVGVzdAAPbGVvQGV4YW1wbGUuY29t9dSsCjiOg4xcVs2fW+RKy6yo6sAqYzVzmpyM/3h394z/Sdfp3PNYRqnc3TvENN0/MtUexoi1pCH6VKwQFK39DxPXRcwVSEBi7rH4woJTpxqOXVOcUexWQ4kF4Y7bjB2mcxu5v9PSb+py5wzQNzbyiL0VYL49Go37XUJUFk1uLQFRyqr2xbe7oOSxrRFPZRVhiSz1Opgxv2fTmmTpfJPTgI50AUce3Y8mLt+C5JtmDrCvHcFJLVq4XWZY51WwNCYP
 ```
+
+## Local rotation lifecycle
+
+The caller selects the current full fingerprint to rotate. Rotation requires
+access to the current private key. The store generates a fresh key, preserves
+the profile kind, display name and contact address, and signs the transition
+with both keys. A successful write replaces the current binding and appends
+the proof in one metadata update. If this profile was active, explicitly
+select the successor before use. Another profile's selection is unchanged.
+
+Retired private keys remain protected. The profile store uses only public
+cards and transition signatures for historical verification. It does not
+look up retired keys to sign, export or select a retired profile. A known
+retired fingerprint cannot be restored as a new profile in the same store,
+even when the retired key is missing.
+
+The recovery v1 file carries only the exported version of the profile.
+Create a fresh backup after rotation. Restoring to a blank device does not
+bring over the history, establish freshness or invalidate an older backup.
+The local metadata alone cannot detect rollback to a complete earlier valid
+snapshot. A verifier must retain its own trusted anchor and last known
+state separately before relying on continuity across devices.
+
+Each local record requires its original card, ordered public transitions,
+current card, kind and key reference. The store verifies that the chain ends
+at the exact stored current card and prevents reuse of a public key anywhere
+in another profile's history. Total local metadata is bounded to 256 KiB.
+The unreleased local schema has no migration path for earlier development
+snapshots. The public card and encrypted backup formats are unaffected.

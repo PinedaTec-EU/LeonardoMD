@@ -50,7 +50,7 @@ final class LeonardoIDProfileStoreTests: XCTestCase {
         let object = try XCTUnwrap(JSONSerialization.jsonObject(with: metadata) as? [String: Any])
         XCTAssertEqual(Set(object.keys), ["version", "profiles"])
         let record = try XCTUnwrap((object["profiles"] as? [[String: Any]])?.first)
-        XCTAssertEqual(Set(record.keys), ["kind", "publicCard", "keyReference"])
+        XCTAssertEqual(Set(record.keys), ["kind", "publicCard", "keyReference", "originalCard", "transitions"])
         XCTAssertEqual(record["keyReference"] as? String, "leonardo-id-v1-" + profile.id)
         XCTAssertEqual(record["publicCard"] as? String, profile.card.wireBytes.base64EncodedString())
         let text = try XCTUnwrap(String(data: metadata, encoding: .utf8))
@@ -102,7 +102,7 @@ final class LeonardoIDProfileStoreTests: XCTestCase {
         metadata["version"] = 2
         try JSONSerialization.data(withJSONObject: metadata).write(to: url)
         await expect(.unsupportedVersion) { _ = try await store.snapshot() }
-        try Data(repeating: 0, count: 8_193).write(to: url)
+        try Data(repeating: 0, count: 262_145).write(to: url)
         await expect(.oversizedMetadata) { _ = try await store.snapshot() }
         XCTAssertEqual(keys.allValues.count, 1)
     }
@@ -282,6 +282,137 @@ final class LeonardoIDProfileStoreTests: XCTestCase {
         XCTAssertTrue(keys.allValues.isEmpty)
     }
 
+    func testPlannedRotationPersistsHistoryClearsOnlyRotatingSelectionAndRetainsKeys() async throws {
+        let url = location()
+        defer { clean(url) }
+        let keys = TestProtectedKeys()
+        let store = LeonardoIDProfileStore(metadataURL: url, keys: keys)
+        let original = try await store.createProfile(kind: .professional, displayName: "Studio", contactEmail: "a@b.com")
+        let other = try await store.createProfile(kind: .personal, displayName: "Personal")
+        try await store.selectActive(profileID: original.id)
+        let first = try await store.rotateProfile(profileID: original.id)
+        XCTAssertNotEqual(first.id, original.id)
+        XCTAssertEqual(first.kind, original.kind)
+        XCTAssertEqual(first.card.displayName, original.card.displayName)
+        XCTAssertEqual(first.card.contactEmail, original.card.contactEmail)
+        XCTAssertEqual(first.orderedCards, [original.card, first.card])
+        XCTAssertEqual(first.historicalCards, [original.card])
+        let afterFirst = try await store.snapshot()
+        XCTAssertNil(afterFirst.activeProfileID)
+        try await store.selectActive(profileID: other.id)
+        let second = try await store.rotateProfile(profileID: first.id)
+        let reopened = LeonardoIDProfileStore(metadataURL: url, keys: keys)
+        keys.clearReadReferences()
+        let restored = try await reopened.snapshot()
+        XCTAssertEqual(restored.profiles.first, second)
+        XCTAssertEqual(second.orderedCards, [original.card, first.card, second.card])
+        XCTAssertEqual(restored.activeProfileID, other.id)
+        XCTAssertEqual(second.rotationHistory.transitions.count, 2)
+        XCTAssertEqual(keys.allValues.count, 4)
+        XCTAssertFalse(keys.readReferences.contains("leonardo-id-v1-" + original.id))
+        XCTAssertFalse(keys.readReferences.contains("leonardo-id-v1-" + first.id))
+    }
+
+    func testHistoricalIdentityCannotBeSelectedExportedRotatedOrRecoveredEvenWithoutItsKey() async throws {
+        let url = location()
+        defer { clean(url) }
+        let keys = TestProtectedKeys()
+        let store = LeonardoIDProfileStore(metadataURL: url, keys: keys)
+        let old = try await store.createProfile(kind: .personal, displayName: "Name")
+        let backup = try await store.exportRecovery(profileID: old.id)
+        let rotated = try await store.rotateProfile(profileID: old.id)
+        let before = try Data(contentsOf: url)
+        await expect(.unknownProfile) { try await store.selectActive(profileID: old.id) }
+        await expect(.unknownProfile) { _ = try await store.exportRecovery(profileID: old.id) }
+        await expect(.unknownProfile) { _ = try await store.rotateProfile(profileID: old.id) }
+        try keys.removePrivateKey(reference: "leonardo-id-v1-" + old.id)
+        do {
+            _ = try await store.restoreRecovery(encryptedBytes: backup.encryptedBytes, recoveryCode: backup.recoveryCode)
+            XCTFail("Historical key must never be re-enabled")
+        } catch { XCTAssertEqual(error as? LeonardoIDRecoveryError, .conflict) }
+        XCTAssertEqual(try Data(contentsOf: url), before)
+        let snapshot = try await store.snapshot()
+        XCTAssertEqual(snapshot.profiles.first, rotated)
+        XCTAssertEqual(keys.allValues.count, 1)
+    }
+
+    func testRotationFailureRollsBackNewKeyAndPreservesCurrentMetadataAndSelection() async throws {
+        let url = location()
+        defer { clean(url) }
+        let saved = url.deletingLastPathComponent().appendingPathComponent("saved.json")
+        let keys = TestProtectedKeys()
+        let store = LeonardoIDProfileStore(metadataURL: url, keys: keys)
+        let profile = try await store.createProfile(kind: .personal, displayName: "Name")
+        try await store.selectActive(profileID: profile.id)
+        let before = try Data(contentsOf: url)
+        keys.onNextInsert {
+            try? FileManager.default.moveItem(at: url, to: saved)
+            try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: false)
+        }
+        do {
+            _ = try await store.rotateProfile(profileID: profile.id)
+            XCTFail("Directory must block atomic metadata replacement")
+        } catch { }
+        XCTAssertEqual(keys.allValues.count, 1)
+        XCTAssertEqual(try Data(contentsOf: saved), before)
+        try FileManager.default.removeItem(at: url)
+        try FileManager.default.moveItem(at: saved, to: url)
+        let snapshot = try await store.snapshot()
+        XCTAssertEqual(snapshot.activeProfile, profile)
+        XCTAssertTrue(snapshot.profiles[0].historicalCards.isEmpty)
+    }
+
+    func testStrippedTamperedHistoryAndDuplicateHistoricalFingerprintAreRejected() async throws {
+        let url = location()
+        defer { clean(url) }
+        let keys = TestProtectedKeys()
+        let store = LeonardoIDProfileStore(metadataURL: url, keys: keys)
+        let original = try await store.createProfile(kind: .personal, displayName: "Name")
+        let initialObject = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        let initialRecord = try XCTUnwrap((initialObject["profiles"] as? [[String: Any]])?.first)
+        _ = try await store.rotateProfile(profileID: original.id)
+        let originalBytes = try Data(contentsOf: url)
+        let object = try XCTUnwrap(JSONSerialization.jsonObject(with: originalBytes) as? [String: Any])
+        let record = try XCTUnwrap((object["profiles"] as? [[String: Any]])?.first)
+        var variants: [[String: Any]] = []
+        var stripped = record
+        stripped["transitions"] = []
+        variants.append(stripped)
+        var noAnchor = record
+        noAnchor.removeValue(forKey: "originalCard")
+        variants.append(noAnchor)
+        var changed = record
+        var transition = try XCTUnwrap(Data(base64Encoded: try XCTUnwrap((record["transitions"] as? [String])?.first)))
+        transition[transition.count - 1] ^= 1
+        changed["transitions"] = [transition.base64EncodedString()]
+        variants.append(changed)
+        for variant in variants {
+            var invalid = object
+            invalid["profiles"] = [variant]
+            try JSONSerialization.data(withJSONObject: invalid).write(to: url)
+            do { _ = try await store.snapshot(); XCTFail("Invalid history accepted") } catch { }
+        }
+        var duplicates = object
+        duplicates["profiles"] = [record, initialRecord]
+        try JSONSerialization.data(withJSONObject: duplicates).write(to: url)
+        await expect(.invalidMetadata) { _ = try await store.snapshot() }
+        XCTAssertEqual(keys.allValues.count, 2)
+    }
+
+    func testRecoveryOfRotatedCurrentCardDoesNotClaimHistory() async throws {
+        let sourceURL = location(), destinationURL = location()
+        defer { clean(sourceURL); clean(destinationURL) }
+        let source = LeonardoIDProfileStore(metadataURL: sourceURL, keys: TestProtectedKeys())
+        let original = try await source.createProfile(kind: .personal, displayName: "Name")
+        let rotated = try await source.rotateProfile(profileID: original.id)
+        let backup = try await source.exportRecovery(profileID: rotated.id)
+        let destination = LeonardoIDProfileStore(metadataURL: destinationURL, keys: TestProtectedKeys())
+        let restored = try await destination.restoreRecovery(encryptedBytes: backup.encryptedBytes, recoveryCode: backup.recoveryCode)
+        XCTAssertEqual(restored.card, rotated.card)
+        XCTAssertEqual(restored.orderedCards, [rotated.card])
+        XCTAssertTrue(restored.historicalCards.isEmpty)
+    }
+
     private func nodeBackup() throws -> Data {
         try XCTUnwrap(Data(base64Encoded: "TElEQkFDSwEBAgMEBQYHCAkKCwxDOVCYx2tA6A/LO4Lw7xmE7AVWYSs5MkSSaxor/WkknKMMHCtG0IYW/8QvyMPeJui6hblYGgcMzXpyKv3pkv775pBey9MCzPkUaOFLGUmw4Bt04xG6leUATyvNsT6OR3EsBBKPmLU/pqxc5BcjD38SS90FRpv7VJyEoSYqwwLPnfg0LAS3ik4ZNgdy2HI0Lrm0/WSX/kjBLzrUPcn6AOO228P16//A94ZH0HJZiXPHhs0fr2RFhTdT6/8="))
     }
@@ -298,11 +429,17 @@ private final class TestProtectedKeys: LeonardoIDProtectedKeyStorage, @unchecked
     private var values: [String: Data] = [:]
     private var failReads = false
     private var inserts = 0
+    private var reads: [String] = []
+    private var insertAction: (@Sendable () -> Void)?
     var allValues: [Data] { lock.withLock { Array(values.values) } }
     var insertCount: Int { lock.withLock { inserts } }
+    var readReferences: [String] { lock.withLock { reads } }
+    func clearReadReferences() { lock.withLock { reads.removeAll() } }
+    func onNextInsert(_ action: @escaping @Sendable () -> Void) { lock.withLock { insertAction = action } }
     func setReadFailure(_ fail: Bool) { lock.withLock { failReads = fail } }
     func privateKey(reference: String) throws -> Data? {
         try lock.withLock {
+            reads.append(reference)
             if failReads { throw Failure.locked }
             return values[reference]
         }
@@ -312,6 +449,9 @@ private final class TestProtectedKeys: LeonardoIDProtectedKeyStorage, @unchecked
             guard values[reference] == nil else { throw Failure.duplicate }
             values[reference] = bytes
             inserts += 1
+            let action = insertAction
+            insertAction = nil
+            action?()
         }
     }
     func removePrivateKey(reference: String) throws {
