@@ -30,8 +30,8 @@ public struct LeonardoIDProfileSnapshot: Equatable, Sendable {
     }
 }
 
-/// Device-local profile custody only. This is not a recovery, revocation,
-/// rotation, directory, trust or multi-device authorization implementation.
+/// Local profile custody and explicit encrypted recovery. This is not a device
+/// revocation, rotation, directory, trust or multi-device authorization implementation.
 /// The metadata URL must be in application-owned local storage, never a document.
 public actor LeonardoIDProfileStore {
     public enum StoreError: Error, Equatable, Sendable {
@@ -73,15 +73,8 @@ public actor LeonardoIDProfileStore {
             let card = try LeonardoIDPublicCard.sign(
                 displayName: displayName, contactEmail: contactEmail, using: key)
             let reference = Self.keyPrefix + card.keyFingerprint
-            try keys.insertPrivateKey(key.rawRepresentation, reference: reference)
             state.profiles.append(Record(kind: kind, publicCard: card.wireBytes, keyReference: reference))
-            do {
-                try save(state)
-            } catch {
-                do { try keys.removePrivateKey(reference: reference) }
-                catch { throw StoreError.persistenceFailedKeyRetained(reference: reference) }
-                throw error
-            }
+            try insertKeyAndSave(key.rawRepresentation, reference: reference, state: state)
             return LeonardoIDLocalProfile(kind: kind, card: card, keyAvailability: .available)
         }
     }
@@ -107,6 +100,44 @@ public actor LeonardoIDProfileStore {
         }
     }
 
+    /// Generates a separate random recovery code for every export. The caller
+    /// must keep the code separately from the encrypted backup.
+    public func exportRecovery(profileID: String) throws -> LeonardoIDRecoveryBackup {
+        try ProcessFileLock.transaction(for: metadataURL) {
+            let state = try load()
+            let snapshot = try validated(state)
+            guard let profile = snapshot.profiles.first(where: { $0.id == profileID }) else {
+                throw StoreError.unknownProfile
+            }
+            guard let privateKey = try keys.privateKey(reference: Self.keyPrefix + profile.id) else {
+                throw StoreError.missingKey
+            }
+            return try LeonardoIDRecoveryCodec.seal(kind: profile.kind, privateKey: privateKey, card: profile.card)
+        }
+    }
+
+    /// Adds a distinct profile or repairs an identical record's missing key.
+    /// Existing keys and active selection are never replaced or inferred.
+    @discardableResult
+    public func restoreRecovery(encryptedBytes: Data, recoveryCode: String) throws -> LeonardoIDLocalProfile {
+        let recovered = try LeonardoIDRecoveryCodec.open(encryptedBytes, recoveryCode: recoveryCode)
+        return try ProcessFileLock.transaction(for: metadataURL) {
+            var state = try load()
+            _ = try validated(state)
+            let reference = Self.keyPrefix + recovered.card.keyFingerprint
+            if let existing = state.profiles.first(where: { $0.keyReference == reference }) {
+                guard existing.kind == recovered.kind, existing.publicCard == recovered.card.wireBytes else {
+                    throw LeonardoIDRecoveryError.conflict
+                }
+            } else {
+                state.profiles.append(Record(kind: recovered.kind, publicCard: recovered.card.wireBytes, keyReference: reference))
+            }
+            guard try keys.privateKey(reference: reference) == nil else { throw LeonardoIDRecoveryError.conflict }
+            try insertKeyAndSave(recovered.privateKey, reference: reference, state: state)
+            return LeonardoIDLocalProfile(kind: recovered.kind, card: recovered.card, keyAvailability: .available)
+        }
+    }
+
     private struct State: Codable {
         var version = 1
         var profiles: [Record] = []
@@ -117,6 +148,16 @@ public actor LeonardoIDProfileStore {
         let kind: LeonardoIDProfileKind
         let publicCard: Data
         let keyReference: String
+    }
+
+    private func insertKeyAndSave(_ privateKey: Data, reference: String, state: State) throws {
+        try keys.insertPrivateKey(privateKey, reference: reference)
+        do { try save(state) }
+        catch {
+            do { try keys.removePrivateKey(reference: reference) }
+            catch { throw StoreError.persistenceFailedKeyRetained(reference: reference) }
+            throw error
+        }
     }
 
     private func validated(_ state: State) throws -> LeonardoIDProfileSnapshot {

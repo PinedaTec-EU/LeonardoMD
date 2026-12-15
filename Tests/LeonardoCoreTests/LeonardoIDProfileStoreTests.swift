@@ -149,6 +149,143 @@ final class LeonardoIDProfileStoreTests: XCTestCase {
         await expect(.invalidMetadata) { _ = try await second.snapshot() }
     }
 
+    func testRecoveryExportsFreshSecretsAndRestoresExactCardWithoutSelecting() async throws {
+        let sourceURL = location()
+        let destinationURL = location()
+        defer { clean(sourceURL); clean(destinationURL) }
+        let source = LeonardoIDProfileStore(metadataURL: sourceURL, keys: TestProtectedKeys())
+        let original = try await source.createProfile(kind: .professional, displayName: "Studio", contactEmail: "a@b.com")
+        try await source.selectActive(profileID: original.id)
+        let backup = try await source.exportRecovery(profileID: original.id)
+        let another = try await source.exportRecovery(profileID: original.id)
+        XCTAssertEqual(backup.recoveryCode.utf8.count, 64)
+        XCTAssertTrue(backup.recoveryCode.utf8.allSatisfy { (48...57).contains($0) || (97...102).contains($0) })
+        XCTAssertNotEqual(backup.recoveryCode, another.recoveryCode)
+        XCTAssertNotEqual(backup.encryptedBytes, another.encryptedBytes)
+        XCTAssertFalse(String(describing: backup).contains(backup.recoveryCode))
+        XCTAssertFalse(String(reflecting: backup).contains(backup.recoveryCode))
+        let destinationKeys = TestProtectedKeys()
+        let destination = LeonardoIDProfileStore(metadataURL: destinationURL, keys: destinationKeys)
+        let restored = try await destination.restoreRecovery(encryptedBytes: backup.encryptedBytes, recoveryCode: backup.recoveryCode)
+        XCTAssertEqual(restored, original)
+        XCTAssertEqual(restored.card.wireBytes, original.card.wireBytes)
+        let snapshot = try await destination.snapshot()
+        XCTAssertNil(snapshot.activeProfileID)
+        XCTAssertEqual(destinationKeys.allValues.count, 1)
+        let metadata = try Data(contentsOf: destinationURL)
+        XCTAssertFalse(String(decoding: metadata, as: UTF8.self).contains(backup.recoveryCode))
+    }
+
+    func testIndependentNodeRecoveryFixture() async throws {
+        let url = location()
+        defer { clean(url) }
+        let keys = TestProtectedKeys()
+        let store = LeonardoIDProfileStore(metadataURL: url, keys: keys)
+        let profile = try await store.restoreRecovery(encryptedBytes: nodeBackup(), recoveryCode: String(repeating: "ab", count: 32))
+        XCTAssertEqual(profile.kind, .professional)
+        XCTAssertEqual(profile.card.displayName, "Leonardo Test")
+        XCTAssertEqual(profile.card.contactEmail, "leo@example.com")
+        XCTAssertEqual(profile.id, "56475aa75463474c0285df5dbf2bcab73da651358839e9b77481b2eab107708c")
+        let exactCard = "4c494443415244010103a107bff3ce10be1d70dd18e74bc09967e4d6309ba50d5f1ddc8664125531b8"
+            + "000d4c656f6e6172646f2054657374000f6c656f406578616d706c652e636f6d"
+            + "bc6682aa4d0745da374f6866918670865e11eecb1b31882e7cee39a88c2925b842e1f32007bcb113ee139c3702357d2ed17a02b3757046a7819e66c6971b9e07"
+        XCTAssertEqual(profile.card.wireBytes.map { String(format: "%02x", $0) }.joined(), exactCard)
+        XCTAssertEqual(keys.allValues, [Data(0..<32)])
+    }
+
+    func testRecoveryWrongCodesTamperingTruncationAndBoundsNeverMutate() async throws {
+        let url = location()
+        defer { clean(url) }
+        let keys = TestProtectedKeys()
+        let store = LeonardoIDProfileStore(metadataURL: url, keys: keys)
+        let bytes = try nodeBackup()
+        for code in ["", "password", String(repeating: "AB", count: 32), String(repeating: "ac", count: 32)] {
+            do {
+                _ = try await store.restoreRecovery(encryptedBytes: bytes, recoveryCode: code)
+                XCTFail("Invalid or wrong recovery code accepted")
+            } catch { }
+        }
+        for offset in bytes.indices {
+            var changed = bytes
+            changed[offset] ^= 1
+            do {
+                _ = try await store.restoreRecovery(encryptedBytes: changed, recoveryCode: String(repeating: "ab", count: 32))
+                XCTFail("Tampered backup accepted at \(offset)")
+            } catch { }
+        }
+        for count in 0..<bytes.count {
+            XCTAssertThrowsError(try LeonardoIDRecoveryCodec.open(Data(bytes.prefix(count)), recoveryCode: String(repeating: "ab", count: 32)))
+        }
+        XCTAssertThrowsError(try LeonardoIDRecoveryCodec.open(Data(repeating: 0, count: 561), recoveryCode: String(repeating: "ab", count: 32)))
+        XCTAssertTrue(keys.allValues.isEmpty)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: url.path))
+    }
+
+    func testRecoveryRepairsOnlyIdenticalMissingKeyPreservingSelection() async throws {
+        let url = location()
+        defer { clean(url) }
+        let keys = TestProtectedKeys()
+        let store = LeonardoIDProfileStore(metadataURL: url, keys: keys)
+        let unrelated = try await store.createProfile(kind: .personal, displayName: "Unrelated")
+        try await store.selectActive(profileID: unrelated.id)
+        let code = String(repeating: "ab", count: 32)
+        let profile = try await store.restoreRecovery(encryptedBytes: nodeBackup(), recoveryCode: code)
+        let reference = "leonardo-id-v1-" + profile.id
+        let beforeConflict = try Data(contentsOf: url)
+        do {
+            _ = try await store.restoreRecovery(encryptedBytes: nodeBackup(), recoveryCode: code)
+            XCTFail("Existing key must not be overwritten")
+        } catch { XCTAssertEqual(error as? LeonardoIDRecoveryError, .conflict) }
+        XCTAssertEqual(try Data(contentsOf: url), beforeConflict)
+        try keys.removePrivateKey(reference: reference)
+        let repaired = try await store.restoreRecovery(encryptedBytes: nodeBackup(), recoveryCode: code)
+        XCTAssertEqual(repaired, profile)
+        XCTAssertEqual(try Data(contentsOf: url), beforeConflict)
+        let snapshot = try await store.snapshot()
+        XCTAssertEqual(snapshot.activeProfileID, unrelated.id)
+        XCTAssertEqual(snapshot.profiles.count, 2)
+        try keys.removePrivateKey(reference: reference)
+        let changedCard = try LeonardoIDPublicCard.sign(displayName: "Different name", using: Curve25519.Signing.PrivateKey(rawRepresentation: Data(0..<32)))
+        let conflicting = try LeonardoIDRecoveryCodec.seal(kind: .professional, privateKey: Data(0..<32), card: changedCard)
+        do {
+            _ = try await store.restoreRecovery(encryptedBytes: conflicting.encryptedBytes, recoveryCode: conflicting.recoveryCode)
+            XCTFail("Different card for existing fingerprint must not overwrite metadata")
+        } catch { XCTAssertEqual(error as? LeonardoIDRecoveryError, .conflict) }
+        XCTAssertNil(try keys.privateKey(reference: reference))
+        XCTAssertEqual(try Data(contentsOf: url), beforeConflict)
+    }
+
+    func testAuthenticatedRecoveryWithInvalidKindOrMismatchedSeedIsRejected() throws {
+        let recovered = try LeonardoIDRecoveryCodec.open(nodeBackup(), recoveryCode: String(repeating: "ab", count: 32))
+        let encryptionKey = SymmetricKey(data: Data(repeating: 0xab, count: 32))
+        let header = Data("LIDBACK".utf8) + Data([1])
+        for (kind, seed) in [(UInt8(2), Data(0..<32)), (UInt8(1), Data(repeating: 42, count: 32))] {
+            let plaintext = Data([kind]) + seed + recovered.card.wireBytes
+            let sealed = try AES.GCM.seal(plaintext, using: encryptionKey, authenticating: header)
+            let backup = header + (try XCTUnwrap(sealed.combined))
+            XCTAssertThrowsError(try LeonardoIDRecoveryCodec.open(backup, recoveryCode: String(repeating: "ab", count: 32)))
+        }
+    }
+
+    func testRecoveryPersistenceFailureRollsBackInsertedKey() async throws {
+        let root = location()
+        defer { clean(root) }
+        try FileManager.default.createDirectory(at: root.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data("blocking file".utf8).write(to: root)
+        let keys = TestProtectedKeys()
+        let store = LeonardoIDProfileStore(metadataURL: root.appendingPathComponent("profiles.json"), keys: keys)
+        do {
+            _ = try await store.restoreRecovery(encryptedBytes: nodeBackup(), recoveryCode: String(repeating: "ab", count: 32))
+            XCTFail("Expected persistence failure")
+        } catch { }
+        XCTAssertEqual(keys.insertCount, 1)
+        XCTAssertTrue(keys.allValues.isEmpty)
+    }
+
+    private func nodeBackup() throws -> Data {
+        try XCTUnwrap(Data(base64Encoded: "TElEQkFDSwEBAgMEBQYHCAkKCwxDOVCYx2tA6A/LO4Lw7xmE7AVWYSs5MkSSaxor/WkknKMMHCtG0IYW/8QvyMPeJui6hblYGgcMzXpyKv3pkv775pBey9MCzPkUaOFLGUmw4Bt04xG6leUATyvNsT6OR3EsBBKPmLU/pqxc5BcjD38SS90FRpv7VJyEoSYqwwLPnfg0LAS3ik4ZNgdy2HI0Lrm0/WSX/kjBLzrUPcn6AOO228P16//A94ZH0HJZiXPHhs0fr2RFhTdT6/8="))
+    }
+
     private func expect(_ expectedError: LeonardoIDProfileStore.StoreError, operation: () async throws -> Void) async {
         do { try await operation(); XCTFail("Expected \(expectedError)") }
         catch { XCTAssertEqual(error as? LeonardoIDProfileStore.StoreError, expectedError) }
