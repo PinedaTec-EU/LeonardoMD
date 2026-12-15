@@ -192,3 +192,23 @@ publishers to check denial and conflict handling. Verify that no operation
 context is uploaded. Test cross-account invitations separately with two
 independent accounts. Offline adapter tests do not establish any of these
 deployment properties.
+
+### Checking the signed pair
+
+Use the actual Mac bundle and the Little Leonardo app extracted from the
+signed archive or IPA. Set the container to the identifier assigned to
+both App IDs in Apple Developer. Run the check separately for each
+environment used in testing.
+
+```sh
+python3 scripts/check-leonardo-id-cloudkit.py \
+  --mac-app "$MAC_APP" --ios-app "$IOS_APP" \
+  --container "$CLOUDKIT_CONTAINER" --environment Development
+```
+
+For distribution, repeat with Production and the intended distribution
+artifacts. A successful check only establishes static signing prerequisites.
+Record the build identities and environment alongside the device results.
+Never commit profiles, certificates, account identifiers or entitlement
+dumps as evidence. Leave the feature disabled in ad hoc builds that lack
+the required entitlements.
