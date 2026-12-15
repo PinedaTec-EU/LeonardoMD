@@ -1,6 +1,12 @@
 # LeonardoMD agent context
 
-Read [current state](current-state.md), then the relevant source target. Human product requirements live in `doc/US`, not here.
+Choose the affected topics below. Search [current state](current-state.md)
+by feature, symbol or issue and read the matching passages before the relevant
+source. Expand when dependencies or conflicting evidence require it. Human
+product requirements live in `doc/US`.
+
+- [Native QA](../doc/validation/native-agent-qa.md) — launch, instance ownership,
+  teardown and affected-screen checks. [#647](https://github.com/PinedaTec-EU/LeonardoMD/issues/647).
 
 - [System overview](system-overview.md)
 - [Project identity across macOS and iOS](project-identities.md)
