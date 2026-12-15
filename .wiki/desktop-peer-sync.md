@@ -10,6 +10,8 @@ under that device. The visible room is controlled by `PreferencesView` and
 `DesktopPeerRemoteProjectsView`. See [#575](https://github.com/PinedaTec-EU/LeonardoMD/issues/575).
 
 
+The shared HTTPS client reports per-transfer byte counts and speed in the Mac and iOS consuming interfaces. The Mac Share pane reads outgoing shared-content transfer snapshots from the helper while open. The status capability gates polling so older helpers keep working. See [#622](https://github.com/PinedaTec-EU/LeonardoMD/issues/622).
+
 Outbound Mac pairing tokens live in `DesktopPeers/Credentials` under the user's
 LeonardoMD Application Support directory. New tokens go directly to private
 files. Existing tokens migrate from the legacy desktop-peer Keychain service

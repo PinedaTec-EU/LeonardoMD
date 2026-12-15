@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "collected_at": "2026-12-15T05:36:54.195261+00:00",
+  "capture": {
+    "captured_at": "2026-12-15T05:34:01.000770+00:00",
+    "route": "/native/macos/settings/synchronization/share",
+    "screen": "Synchronization / Share",
+    "browser_name": "LeonardoMD QA, signed macOS app",
+    "browser_version": "macOS 27.2.1",
+    "state": "Sending a synthetic Markdown document from the signed helper through a paced local relay. Cropped to omit unrelated projects and private connection details.",
+    "viewport_css": {
+      "width": 2316,
+      "height": 1409
+    },
+    "capture_mode": "element",
+    "data_provenance": "live-redacted"
+  },
+  "image": {
+    "format": "png",
+    "width_px": 1560,
+    "height_px": 1190,
+    "sha256": "502b685cef0d871b57760ea329468207aa879efe8bf707afea7f5b55a011dc6f"
+  },
+  "source": {
+    "revision_at_collection": "fc0ea249ddf018a52b666aae525b3ad59d5cbf2a",
+    "tracked_changes_present": true,
+    "untracked_files_present": true
+  }
+}

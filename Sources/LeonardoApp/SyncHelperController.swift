@@ -3,6 +3,7 @@ import Observation
 import OSLog
 import ServiceManagement
 import LeonardoCore
+import LeonardoSync
 import LeonardoDesktopSync
 
 @MainActor @Observable
@@ -26,6 +27,7 @@ final class SyncHelperController {
     private(set) var upgrading = false
     private(set) var sharing: RunningDirectService?
     private(set) var supportsRubricExchange = false
+    private(set) var supportsTransferProgress = false
     var error: String?
     let installation: SyncHelperInstallation
     private let service: any SyncHelperRegistration
@@ -95,6 +97,11 @@ final class SyncHelperController {
     var displayedSharing: RunningDirectService? { sharingBeforeRefresh }
     var showsApprovalAction: Bool { displayedState == .approvalRequired }
     var statusText: String { displayedState.diagnosticLabel }
+
+    func observeTransferProgress(_ update: @escaping @MainActor @Sendable (SyncTransferProgress?) -> Void) async {
+        guard online, supportsTransferProgress else { return }
+        await client.observeTransferProgress(update)
+    }
 
     func refresh() async {
         guard !busy, !installation.blocksOperations else { return }
@@ -420,6 +427,7 @@ final class SyncHelperController {
         state = status.enabled ? .running : .failed
         sharing = status.enabled ? status.sharing : nil
         supportsRubricExchange = status.enabled && status.supportsRubricExchange
+        supportsTransferProgress = status.enabled && status.supportsTransferProgress
         error = status.enabled ? status.error : L10n.text("Offline · sync helper unavailable")
     }
 

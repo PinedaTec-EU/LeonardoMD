@@ -1,6 +1,7 @@
 import Foundation
 import Network
 import OSLog
+import LeonardoSync
 
 public protocol HTTPSListening: Sendable {
     var isReady: Bool { get async }
@@ -123,7 +124,12 @@ public actor LANHTTPSListener: HTTPSListening {
             self.diagnostics[id]?.bodyBytes = response.body.count
             self.diagnostics[id]?.encodedBytes = encoded.count
             self.diagnostics[id]?.phase = .sending
-            try await Self.send(encoded, on: connection)
+            if HTTPResponse.reportsTransfer(path: request.path, status: response.status,
+                                            expectedBodyBytes: Int64(response.body.count)) {
+                try await Self.sendSharedContent(encoded, on: connection)
+            } else {
+                try await Self.send(encoded, on: connection)
+            }
             self.diagnostics[id]?.phase = .sendProcessed
             // A processed send is not a peer receipt. Finish the TLS write
             // stream, then let the peer close before releasing the connection.
@@ -172,9 +178,27 @@ public actor LANHTTPSListener: HTTPSListening {
         }
     }
 
-    private static func send(_ response: Data, on connection: NWConnection) async throws {
+    private static func sendSharedContent(_ response: Data, on connection: NWConnection) async throws {
+        let chunkSize = response.count <= 128 * 1_024 ? 4 * 1_024 : 128 * 1_024
+        let total = Int64(response.count)
+        let transfer = await SyncTransfers.shared.begin(isUpload: true, total: total)
+        do {
+            // Preserve one HTTP response and close TLS only after its final bytes.
+            for offset in stride(from: 0, to: response.count, by: chunkSize) {
+                let end = min(offset + chunkSize, response.count)
+                try await send(response.subdata(in: offset..<end), on: connection, isFinal: end == response.count)
+                await SyncTransfers.shared.record(transfer, bytes: Int64(end), total: total)
+            }
+        } catch {
+            await SyncTransfers.shared.finish(transfer)
+            throw error
+        }
+        await SyncTransfers.shared.finish(transfer)
+    }
+
+    private static func send(_ response: Data, on connection: NWConnection, isFinal: Bool = true) async throws {
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-            connection.send(content: response, contentContext: .finalMessage, isComplete: true,
+            connection.send(content: response, contentContext: isFinal ? .finalMessage : .defaultMessage, isComplete: true,
                             completion: .contentProcessed { error in
                 if let error { continuation.resume(throwing: error) } else { continuation.resume() }
             })
