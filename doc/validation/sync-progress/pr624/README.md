@@ -74,3 +74,28 @@ Share pane; the prior signed Mac transfer evidence retains its original scope.
 Both Mac QA processes (34917 and 37116) and the simulator app (29147) exited.
 The simulator returned to Shutdown and the loopback fixture exited cleanly.
 The installed app reopened as PID 37639 and its existing helper remained running.
+
+## Signed macOS transfer and Help on 15 December
+
+Source `fc0ea249ddf018a52b666aae525b3ad59d5cbf2a`, version 0.5.2581,
+Developer ID signed app and registered helper. In Preferences → Synchronization
+→ Share, a fresh Little Leonardo simulator downloaded a 17 MB synthetic Markdown
+file through a paced local HTTPS relay. The Mac accessibility value advanced
+from 0.136 at 629 KB/s to 0.487 at 415 KB/s, and the indicator cleared after
+transfer. The [native Share capture](macos-signed-share.png) shows 465 KB/s.
+The published crop excludes unrelated projects and private connection details.
+Only the synthetic project was granted to the simulator.
+
+Both bundled Guide v192 locales opened through Help and matched the original
+packaged bytes. The earlier iOS Library batch evidence applies to the unchanged
+Library implementation. The reconciliation changes the document preview's
+opening fallback, keeping the count and file rows unchanged.
+
+Removed the synthetic project share, revoked the test device, rejected both
+remaining temporary pairing requests and unregistered the 2581 QA helper.
+Verified QA app PIDs 90296 and 19277, helper PID 90629, iOS PID 98975 and relay
+PID 99789 exited. The newly created simulator
+`7235E9E6-B75B-4F6C-A2BD-30ED36D6D755` returned to Shutdown. The user's installed
+app was reopened as PID 20017 and confirmed helper readiness at build 2570,
+PID 20914, listening on its original port. The installed processes are the
+restored user session and were left running.
