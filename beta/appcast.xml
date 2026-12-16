@@ -2,10 +2,9 @@
 <rss xmlns:leonardo="https://pinedatec.eu/xml-namespaces/leonardo" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
     <channel>
         <title>LeonardoMD</title>
-        <item leonardo:channel="beta">
+        <item leonardo:channel="stable">
             <title>0.5.2613</title>
             <pubDate>Wed, 16 Dec 2026 16:05:08 +0100</pubDate>
-            <sparkle:channel>beta</sparkle:channel>
             <sparkle:version>2613</sparkle:version>
             <sparkle:shortVersionString>0.5.2613</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
