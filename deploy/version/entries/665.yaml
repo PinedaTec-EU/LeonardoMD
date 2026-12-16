@@ -1,6 +1,6 @@
 {
   "delta": {
-    "build": 3
+    "build": 4
   },
   "summary": "Choose Markdown or Leonardo when creating a project note. New notes open ready to edit and keep the chosen format when saved during that opening."
 }
