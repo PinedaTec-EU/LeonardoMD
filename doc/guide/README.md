@@ -1,8 +1,8 @@
 # Bundled user guide
 
-The macOS app ships `Guide-v194-en.mdlz` and `Guide-v194-es.mdlz`. Help and Welcome
+The macOS app ships `Guide-v196-en.mdlz` and `Guide-v196-es.mdlz`. Help and Welcome
 open a user-owned copy in
-`~/Library/Application Support/LeonardoMD/User Guides/v194/<language>/` through
+`~/Library/Application Support/LeonardoMD/User Guides/v196/<language>/` through
 normal document tabs in package mode. Ordinary package-opening preferences
 remain unchanged. Existing guide copies and practice answers are never overwritten.
 

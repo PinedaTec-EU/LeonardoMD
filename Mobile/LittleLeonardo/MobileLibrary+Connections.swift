@@ -1,6 +1,16 @@
 import Foundation
 
 extension MobileLibrary {
+    /// Only forget the exact pairing selected before confirmation. The Mac
+    /// may be permanently unavailable, so use the local revocation path.
+    func forgetMac(_ selected: MobileDirectConnection) async {
+        let identity = token(for: selected)
+        guard let index = connectionIndex(for: identity), !connections[index].revoked else { return }
+        await handleConfirmedRevocation(for: identity, ticket: nil,
+            message: MobileErrorNotice.isSpanishLanguage(Locale.preferredLanguages.first)
+                ? "Mac desvinculado en este dispositivo." : "Mac disconnected on this device.")
+    }
+
     @discardableResult
     func renameConnection(connectionID: UUID, displayName: String) -> Bool {
         guard let index = connections.firstIndex(where: { $0.connectionID == connectionID }) else {

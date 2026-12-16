@@ -14,7 +14,7 @@ import mdlz
 
 
 LANGUAGES = ("en", "es")
-GUIDE_REVISION = 194
+GUIDE_REVISION = 196
 
 
 def practice_metadata(language):
