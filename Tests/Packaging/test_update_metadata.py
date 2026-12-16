@@ -31,6 +31,11 @@ class UpdateMetadataTests(unittest.TestCase):
             after = plistlib.loads(path.read_bytes())
             self.assertEqual(after["CFBundleDocumentTypes"], before["CFBundleDocumentTypes"])
             self.assertEqual(after["CFBundleVersion"], "42")
+            self.assertEqual(after["SUFeedURL"], after["LeonardoStableFeedURL"])
+            self.assertEqual(after["SUFeedURL"],
+                             "https://github.com/PinedaTec-EU/LeonardoMD.app/releases/latest/download/appcast.xml")
+            self.assertEqual(after["LeonardoBetaFeedURL"],
+                             "https://raw.githubusercontent.com/PinedaTec-EU/LeonardoMD.app/update-feeds/beta/appcast.xml")
             self.assertEqual(after["SUPublicEDKey"], key)
             self.assertTrue(after["SUVerifyUpdateBeforeExtraction"])
             configure(path, {})

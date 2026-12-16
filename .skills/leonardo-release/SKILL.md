@@ -36,6 +36,12 @@ promotion-only PR, ledger delta, new build, tag or compilation. Existing
 and must remain unchanged. Implementing promotion machinery still uses normal
 issue-linked PR/CI/judge and source compilation-count rules.
 
+Complete the public distribution step in [the release contract](../../doc/releases.md#public-distribution-and-bridge-release)
+after source beta publication and again after signed stable maturity publication.
+Run the maintainer mirror for the selected tag and channel. Verify anonymous
+readback from LeonardoMD.app before reporting public availability. Keep the
+original feeds available until bridge acceptance.
+
 The selected beta tag must still resolve to its accepted source and every
 downloaded asset must match owner-accepted hashes. The central Sparkle adapter
 also verifies the ZIP signature, pinned key and packaged version/build. Only
