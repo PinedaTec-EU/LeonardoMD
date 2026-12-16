@@ -875,7 +875,7 @@ Los ejemplos del [capítulo 12](#12-las-cinco-extensiones-incluidas) muestran qu
 
 ### Si se interrumpe la sincronización móvil
 
-Los fallos del refresco automático quedan en el log. Si falla una sincronización manual, el aviso muestra un mensaje breve, un código de referencia único
+Si una descarga sin conexión falla durante el refresco automático, queda pendiente y el error se registra sin interrumpir la lectura. Puedes seguir abriendo otros proyectos y pulsar **Sincronizar** para reintentarla. Si falla una sincronización manual, el aviso muestra un mensaje breve, un código de referencia único
 como `LL-0123456789AB` y una sola acción **Aceptar**. Abre **Ajustes de
 sincronización → Ver log** para consultar las entradas de error locales
 recientes. El mismo código identifica la entrada correspondiente; un error de

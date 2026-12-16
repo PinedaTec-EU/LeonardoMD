@@ -848,7 +848,7 @@ The examples in [chapter 12](#12-the-five-built-in-extensions) show what each ex
 
 ### If mobile synchronization is interrupted
 
-Automatic refresh failures appear in the log. If a manual refresh fails, the alert shows a short message, a unique reference code
+If an offline download fails during automatic refresh, it stays pending and the error is logged without interrupting reading. You can open other projects and tap **Sync** to retry. If a manual refresh fails, the alert shows a short message, a unique reference code
 such as `LL-0123456789AB`, and one **OK** action. Open **Sync settings → View log**
 (**Ajustes de sincronización → Ver log** in Spanish) to inspect recent local
 error entries. The same reference code marks the matching entry; a network

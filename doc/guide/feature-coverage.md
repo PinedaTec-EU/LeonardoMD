@@ -129,3 +129,5 @@ in [README.md](README.md).
 Paginated Markdown tables (#495): `table-pagination.js`, chapter 10 in both locales. Covers row boundaries, column widths, repeated headers, and preview and PDF overflow recovery.
 
 Document opening ([#645](https://github.com/PinedaTec-EU/LeonardoMD/issues/645)): both guide locales explain the delayed activity indicator and system Reduce Motion for Mac MDLZ packages and Little Leonardo remote previews, including shared MDLZ.
+
+Automatic offline retries ([#676](https://github.com/PinedaTec-EU/LeonardoMD/issues/676)): both Little Leonardo synchronization chapters cover pending files, non-modal diagnostics and manual retry.
