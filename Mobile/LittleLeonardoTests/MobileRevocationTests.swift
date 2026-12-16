@@ -18,6 +18,31 @@ final class MobileRevocationTests: XCTestCase {
                                comparisonCode: "123456", capabilities: [.rubricExchangeV1])
     }
 
+    @MainActor
+    func testForgetOfflineMacOnlyRetiresConfirmedIdentityAcrossReload() async throws {
+        let support = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: support) }
+        let root = support.appendingPathComponent("Corpus")
+        let first = connection()
+        let other = connection(id: otherConnectionID, device: otherDeviceID)
+        let store = MobileDirectConnectionStore(url: support.appendingPathComponent("connections.json"))
+        try store.save([first, other])
+        let credentials = TestCredentials(values: [deviceID: "first", otherDeviceID: "second"], failRemove: false)
+        let library = MobileLibrary(rootURL: root, credentials: credentials)
+        await library.reload()
+        await library.forgetMac(connection(device: UUID()))
+        XCTAssertEqual(library.connections.filter { !$0.revoked }.count, 2)
+        await library.forgetMac(first)
+        await library.forgetMac(first)
+        let reopened = MobileLibrary(rootURL: root, credentials: credentials)
+        await reopened.reload()
+        XCTAssertEqual(reopened.connections.filter { !$0.revoked }.map { $0.connectionID }, [otherConnectionID])
+        let removed = try await credentials.credential(deviceID: deviceID)
+        let preserved = try await credentials.credential(deviceID: otherDeviceID)
+        XCTAssertNil(removed)
+        XCTAssertEqual(preserved, "second")
+    }
+
     func testPreflightPersistenceFailureMakesZeroNetworkCalls() async throws {
         let journal = ThrowingJournal()
         let client = MobileRevocationClient(journal: journal)

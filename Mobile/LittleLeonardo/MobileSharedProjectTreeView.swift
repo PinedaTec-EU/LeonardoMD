@@ -21,6 +21,9 @@ struct MobileSharedHostDisclosureRow: View {
     let descriptors: [SharedProjectDescriptor]
     let openFile: (SharedProjectDescriptor, RemoteFileEntry) -> Void
     @State private var presentedSheet: MobileHostSheet?
+    @State private var pendingDisconnect: MobileDirectConnection?
+    private var spanish: Bool { MobileErrorNotice.isSpanishLanguage(Locale.preferredLanguages.first) }
+    private var disconnectTitle: String { spanish ? "Desvincular Mac" : "Disconnect Mac" }
 
     var body: some View {
         DisclosureGroup {
@@ -47,7 +50,7 @@ struct MobileSharedHostDisclosureRow: View {
                     let pendingCount = visibleProjectIDs.subtracting(connection.ignoredProjectIDs)
                         .subtracting(connection.acceptedProjectIDs).count
                     let totalCount = visibleProjectIDs.count
-                    Text(totalCount == 0 ? "Conexión activa" :
+                    Text(totalCount == 0 ? (spanish ? "Sin proyectos visibles" : "No visible projects") :
                          "\(totalCount) \(totalCount == 1 ? "proyecto" : "proyectos") · \(pendingCount) por revisar")
                         .font(.caption).foregroundStyle(MobileClassic.secondary)
                 }
@@ -58,6 +61,10 @@ struct MobileSharedHostDisclosureRow: View {
                     Button("Detalles de conexión", systemImage: "network") {
                         presentedSheet = .details
                     }
+                    Button(disconnectTitle, systemImage: "link.badge.minus", role: .destructive) {
+                        pendingDisconnect = connection
+                    }
+                    .disabled(library.connecting)
                 } label: {
                     Image(systemName: "ellipsis")
                         .font(.headline.weight(.semibold))
@@ -69,6 +76,19 @@ struct MobileSharedHostDisclosureRow: View {
                 .accessibilityLabel("Acciones de \(connection.visibleDisplayName)")
                 .accessibilityIdentifier("shared-host-menu-\(connection.connectionID)")
             }
+        }
+        .alert(disconnectTitle, isPresented: Binding(
+            get: { pendingDisconnect != nil },
+            set: { if !$0 { pendingDisconnect = nil } }
+        ), presenting: pendingDisconnect) { selected in
+            Button(spanish ? "Cancelar" : "Cancel", role: .cancel) {}
+            Button(disconnectTitle, role: .destructive) {
+                Task { await library.forgetMac(selected) }
+            }
+        } message: { selected in
+            Text(spanish
+                ? "Se quitarán el vínculo con \(selected.visibleDisplayName) (\(selected.endpointAddress)) y sus descargas exclusivas. Las rúbricas pendientes quedarán bloqueadas. El Mac conservará sus archivos y permisos. Para volver a conectar, solicita otro enlace."
+                : "This removes the link to \(selected.visibleDisplayName) (\(selected.endpointAddress)) and downloads unique to it. Pending rubric drafts will be blocked. Files and permissions on the Mac stay unchanged. Pair again to reconnect.")
         }
         .sheet(item: $presentedSheet) { sheet in
             switch sheet {
