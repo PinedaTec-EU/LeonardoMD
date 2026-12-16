@@ -1,0 +1,24 @@
+{
+  "capture": {
+    "captured_at": "2026-12-16T14:01:30Z",
+    "route": "Library / Connected Macs",
+    "screen": "Little Leonardo",
+    "browser_name": null,
+    "browser_version": null,
+    "viewport_css": null,
+    "capture_mode": "native full screen via xcrun simctl io screenshot",
+    "device": "iPad Pro 13-inch M5 simulator iPadOS 27.0",
+    "state": "Offline disconnect warning with endpoint and consequences",
+    "data_provenance": "Synthetic loopback capture-only rubric fixture, no real projects"
+  },
+  "image": {
+    "file": "confirmation.png",
+    "width_px": 2064,
+    "height_px": 2752,
+    "sha256": "72a0e7acca26a9323ad4eca35752197abd32795ebf1a0332a0f4a358616bf2ec"
+  },
+  "head": "ef750ded4c18712743f9c00cb1f9a1163268add0",
+  "build": "0.5.2609 development",
+  "source": "dbf48268a1d725bea43d84267a28aada5e52039b",
+  "equivalence": "Only guide README and ledger changed since the iOS build. Browser and CSS fields inapplicable to native UI. Sidecar assembled from recorded capture observations."
+}

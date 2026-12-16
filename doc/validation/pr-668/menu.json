@@ -1,0 +1,24 @@
+{
+  "capture": {
+    "captured_at": "2026-12-16T14:00:59Z",
+    "route": "Library / Connected Macs",
+    "screen": "Little Leonardo",
+    "browser_name": null,
+    "browser_version": null,
+    "viewport_css": null,
+    "capture_mode": "native full screen via xcrun simctl io screenshot",
+    "device": "iPad Pro 13-inch M5 simulator iPadOS 27.0",
+    "state": "Mac menu with zero visible projects",
+    "data_provenance": "Synthetic loopback capture-only rubric fixture, no real projects"
+  },
+  "image": {
+    "file": "menu.png",
+    "width_px": 2064,
+    "height_px": 2752,
+    "sha256": "ec46ebc9696d1db5edc30b82b67b5216889548bbe0b8a3bf194c484dd5718ed5"
+  },
+  "head": "ef750ded4c18712743f9c00cb1f9a1163268add0",
+  "build": "0.5.2609 development",
+  "source": "dbf48268a1d725bea43d84267a28aada5e52039b",
+  "equivalence": "Only guide README and ledger changed since the iOS build. Browser and CSS fields inapplicable to native UI. Sidecar assembled from recorded capture observations."
+}
