@@ -2,6 +2,14 @@
 
 These versions are materialized. Publication or deployment is not claimed.
 
+## 0.5.2613
+
+- #667 Fixed: Disconnect a retired Mac locally in Little Leonardo ([#668](https://github.com/PinedaTec-EU/LeonardoMD/pull/668))
+
+<p>Little Leonardo can forget a retired Mac without contacting it. Other connections remain available.</p>
+
+Source: `0920b46b582f44fd1b19c17dad03a2d4de12a53d`. Delta: `{"build": 4}`.
+
 ## 0.5.2609
 
 - #664 Fixed: Respect new note format and open in edit mode ([#665](https://github.com/PinedaTec-EU/LeonardoMD/pull/665))

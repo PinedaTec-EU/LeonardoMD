@@ -1591,9 +1591,19 @@
       "pr": 665,
       "summary": "New notes open ready to edit in Markdown or Leonardo format. Automatic conversion has been removed. Markdown stays Markdown after saving and reopening. To resize tables, choose Save as MDLF to create a Leonardo copy first.",
       "to_version": "0.5.2609"
+    },
+    {
+      "delta": {
+        "build": 4
+      },
+      "from_version": "0.5.2609",
+      "merge_sha": "0920b46b582f44fd1b19c17dad03a2d4de12a53d",
+      "pr": 668,
+      "summary": "Little Leonardo can forget a retired Mac without contacting it. Other connections remain available.",
+      "to_version": "0.5.2613"
     }
   ],
-  "current_version": "0.5.2609",
+  "current_version": "0.5.2613",
   "initial_version": "0.1.56",
   "schema_version": 1,
   "segments": [
