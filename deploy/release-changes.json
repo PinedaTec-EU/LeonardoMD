@@ -1601,6 +1601,16 @@
       "pr": 668,
       "summary": "Little Leonardo can forget a retired Mac without contacting it. Other connections remain available.",
       "to_version": "0.5.2613"
+    },
+    {
+      "delta": {
+        "build": 3
+      },
+      "from_version": "0.5.2613",
+      "merge_sha": "387231f1f5669327bc0dbcf100be96f534654cbd",
+      "pr": 677,
+      "summary": "Little Leonardo logs automatic offline download failures without interrupting your work. Manual retries still show errors.",
+      "to_version": "0.5.2616"
     }
   ],
   "initial_version": "0.1.56",
@@ -1611,5 +1621,5 @@
     "feature",
     "build"
   ],
-  "version": "0.5.2613"
+  "version": "0.5.2616"
 }

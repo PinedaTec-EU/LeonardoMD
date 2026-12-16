@@ -2,6 +2,14 @@
 
 These versions are materialized. Publication or deployment is not claimed.
 
+## 0.5.2616
+
+- #676 Fixed: Keep automatic download failures out of modal alerts ([#677](https://github.com/PinedaTec-EU/LeonardoMD/pull/677))
+
+<p>Little Leonardo logs automatic offline download failures without interrupting your work. Manual retries still show errors.</p>
+
+Source: `387231f1f5669327bc0dbcf100be96f534654cbd`. Delta: `{"build": 3}`.
+
 ## 0.5.2613
 
 - #667 Fixed: Disconnect a retired Mac locally in Little Leonardo ([#668](https://github.com/PinedaTec-EU/LeonardoMD/pull/668))

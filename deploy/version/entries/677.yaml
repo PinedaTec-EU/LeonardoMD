@@ -1,6 +1,0 @@
-{
-  "delta": {
-    "build": 3
-  },
-  "summary": "Little Leonardo logs automatic offline download failures without interrupting your work. Manual retries still show errors."
-}
