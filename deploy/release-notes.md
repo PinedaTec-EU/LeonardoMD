@@ -571,4 +571,10 @@
 - [#665](https://github.com/PinedaTec-EU/LeonardoMD/pull/665) — #664 Fixed: Respect new note format and open in edit mode — build +6
   <p>New notes open ready to edit in Markdown or Leonardo format. Automatic conversion has been removed. Markdown stays Markdown after saving and reopening. To resize tables, choose Save as MDLF to create a Leonardo copy first.</p>
 - Accepted evidence: [verified event](https://github.com/PinedaTec-EU/LeonardoMD/releases/tag/v0.5.2609)
+
+<!-- release-ledger:event:v1:eyJhY2NlcHRlZF9hdCI6IjIwMjYtMTItMTZUMTU6MDg6MTVaIiwiYWNjZXB0ZWRfZXZlbnRfcmVwb3NpdG9yeSI6IlBpbmVkYVRlYy1FVS9MZW9uYXJkb01EIiwiY2hhbmdlcyI6W3siZGVsdGEiOnsiYnVpbGQiOjR9LCJmcm9tX3ZlcnNpb24iOiIwLjUuMjYwOSIsImtpbmQiOiJwdWxsX3JlcXVlc3QiLCJtZXJnZV9zaGEiOiIwOTIwYjQ2YjU4MmY0NGZkMWIxOWMxN2RhZDAzYTJkNGRlMTJhNTNkIiwibnVtYmVyIjo2NjgsInN1bW1hcnkiOiJMaXR0bGUgTGVvbmFyZG8gY2FuIGZvcmdldCBhIHJldGlyZWQgTWFjIHdpdGhvdXQgY29udGFjdGluZyBpdC4gT3RoZXIgY29ubmVjdGlvbnMgcmVtYWluIGF2YWlsYWJsZS4iLCJ0aXRsZSI6IiM2NjcgRml4ZWQ6IERpc2Nvbm5lY3QgYSByZXRpcmVkIE1hYyBsb2NhbGx5IGluIExpdHRsZSBMZW9uYXJkbyIsInRvX3ZlcnNpb24iOiIwLjUuMjYxMyJ9XSwiZW52aXJvbm1lbnQiOiJyZWxlYXNlIiwiZXZlbnRfaWQiOiJnaXRodWJfcmVsZWFzZTo0ODQ5ODk5NDEiLCJldmVudF9raW5kIjoiZ2l0aHViX3JlbGVhc2UiLCJldmlkZW5jZV91cmwiOiJodHRwczovL2dpdGh1Yi5jb20vUGluZWRhVGVjLUVVL0xlb25hcmRvTUQvcmVsZWFzZXMvdGFnL3YwLjUuMjYxMyIsInJlcG9zaXRvcnkiOiJQaW5lZGFUZWMtRVUvTGVvbmFyZG9NRCIsInNvdXJjZV9yZWYiOiJ2MC41LjI2MTMiLCJzb3VyY2Vfc2hhIjoiMzg3NDA5N2UzY2U3NTU4M2VkMGIzMDdmZGJlYjIyOTFkMzg0MTZlYiIsInRhcmdldCI6IlBpbmVkYVRlYy1FVS9MZW9uYXJkb01EIiwidmVyc2lvbiI6IjAuNS4yNjEzIn0 -->
+### 0.5.2613
+- [#668](https://github.com/PinedaTec-EU/LeonardoMD/pull/668) — #667 Fixed: Disconnect a retired Mac locally in Little Leonardo — build +4
+  <p>Little Leonardo can forget a retired Mac without contacting it. Other connections remain available.</p>
+- Accepted evidence: [verified event](https://github.com/PinedaTec-EU/LeonardoMD/releases/tag/v0.5.2613)
 <!-- release-ledger:end -->
