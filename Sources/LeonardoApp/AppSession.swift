@@ -9,10 +9,12 @@ import OSLog
 
 @MainActor @Observable
 final class AppSession {
+    var pendingNewNoteFocus = false
     var preserveNewMarkdown = false
     var documentURL: URL? {
         didSet {
             if documentURL != oldValue {
+                pendingNewNoteFocus = false
                 preserveNewMarkdown = false
                 clearGraphicSelection()
                 editHistory = DocumentEditHistory()
@@ -421,6 +423,7 @@ final class AppSession {
             NSDocumentController.shared.noteNewRecentDocumentURL(url)
             isProtected = !newlyCreated
             documentURL = url
+            pendingNewNoteFocus = newlyCreated
             preserveNewMarkdown = newlyCreated && kind == .markdown
             documentSourceURL = restoringExtraction?.sourcePackage
             documentKind = kind

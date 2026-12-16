@@ -35,12 +35,14 @@ final class NewNoteTests: XCTestCase {
             await session.openDocument(node.url, newlyCreated: true)
             XCTAssertTrue(session.canEditDocument)
             XCTAssertEqual(session.mode, .edit)
-            session.content += "Hello"
+            XCTAssertTrue(session.pendingNewNoteFocus)
+            XCTAssertTrue(session.editDocument(expected: session.content, replacement: session.content + "Hello"))
             await session.save()
             XCTAssertEqual(session.documentURL, node.url)
             XCTAssertEqual(try String(contentsOf: node.url, encoding: .utf8), session.content)
             await session.openDocument(node.url)
             XCTAssertTrue(session.isProtected)
+            XCTAssertFalse(session.pendingNewNoteFocus)
             XCTAssertFalse(session.preserveNewMarkdown)
         }
     }

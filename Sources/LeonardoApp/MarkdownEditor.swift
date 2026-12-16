@@ -10,6 +10,7 @@ struct MarkdownEditor: NSViewRepresentable {
     var usesDocumentHistory = false
     var searchMatches: [NSRange] = []
     var activeSearchSelection: DocumentSearchSelection?
+    var onInitialFocus: (() -> Void)?
     var onUserScroll: ((Double) -> Void)?
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
@@ -49,6 +50,18 @@ struct MarkdownEditor: NSViewRepresentable {
             context.coordinator.applyingScroll = false
         }
         editor.isEditable = context.environment.isEnabled
+        if editor.isEditable, let onInitialFocus, !context.coordinator.scheduledFocus {
+            context.coordinator.scheduledFocus = true
+            DispatchQueue.main.async { [weak editor] in
+                guard let editor, editor.isEditable, let window = editor.window,
+                      window.makeFirstResponder(editor) else { return }
+                // A fresh MDLF document already contains its metadata header.
+                let end = NSRange(location: editor.string.utf16.count, length: 0)
+                editor.setSelectedRange(end)
+                editor.scrollRangeToVisible(end)
+                onInitialFocus()
+            }
+        }
         if editor.string != text {
             let selection = editor.selectedRange()
             editor.string = text
@@ -84,6 +97,7 @@ struct MarkdownEditor: NSViewRepresentable {
     }
 
     @MainActor final class Coordinator: NSObject, NSTextViewDelegate {
+        var scheduledFocus = false
         var parent: MarkdownEditor
         var expectedText: String
         var lastLine: Int?
