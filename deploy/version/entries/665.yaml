@@ -2,5 +2,5 @@
   "delta": {
     "build": 6
   },
-  "summary": "Choose Markdown or Leonardo for new project notes and start typing immediately. Markdown remains Markdown across saves and reopening until you explicitly choose Save as MDLF."
+  "summary": "New notes open ready to edit in Markdown or Leonardo format. Automatic conversion has been removed. Markdown stays Markdown after saving and reopening. To resize tables, choose Save as MDLF to create a Leonardo copy first."
 }

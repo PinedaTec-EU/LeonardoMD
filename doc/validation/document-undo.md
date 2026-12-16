@@ -6,7 +6,7 @@ The document toolbar and Edit menu expose Undo (⌘Z) and Redo (⇧⌘Z). Source
 
 Source undo requires writable access. Form undo requires Fill mode, including when the source remains protected. Busy, closing, saving, reconciliation and preview capture states preserve the editing authorization gates. Unrelated native text controls, such as search fields, retain their own native undo. The source editor uses the document history instead of a second native stack.
 
-Saving the same content format preserves history and updates the dirty baseline: undoing a saved change makes the buffer dirty without writing the file, and redoing it returns to the saved state. Loading, reloading, discarding, changing document identity, or replacing the buffer outside an ordinary edit clears history. Format migration replaces the buffer and resets history, including migration enabled through Save; history never reintroduces Markdown into a migrated MDLF identity.
+Saving the same content format preserves history and updates the dirty baseline: undoing a saved change makes the buffer dirty without writing the file, and redoing it returns to the saved state. Loading, reloading, discarding, changing document identity, or replacing the buffer outside an ordinary edit clears history. Ordinary Save keeps Markdown in its original format. Explicit **Save as MDLF…** opens a new document identity and resets history. Undo cannot restore the Markdown buffer into that copy.
 
 ## Validation
 
@@ -18,8 +18,4 @@ On 2026-10-20 the full local suite passed 527 XCTest cases (19 optional skips) a
 
 `DocumentEditHistoryTests` covers undo/redo chains, stale edits, redo invalidation, protection and lifecycle gates, session isolation, buffer replacement, identity changes, save baseline, form authorization, no-op edits and the history bound.
 
-The opt-in native capture test uses the real `WorkspaceView` in an XCTest-hosted AppKit window with synthetic content, in Spanish, at 1440×800 points. It captures Undo available after an edit and Redo available after Undo. These are component captures, not proof of startup of a freshly packaged process.
-
-```sh
-LEONARDO_UNDO_EVIDENCE="$PWD/doc/validation/document-undo" python3 scripts/compile-and-record.py --pr-number 231 -- swift test
-```
+The historical opt-in native capture test used the real `WorkspaceView` in an XCTest-hosted AppKit window with synthetic content, in Spanish, at 1440×800 points. It captured Undo available after an edit and Redo available after Undo. These are component captures, not proof of startup of a freshly packaged process.

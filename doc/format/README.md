@@ -170,6 +170,10 @@ real `YYYY-MM-DD` dates, including leap-year rules.
 
 ### Standard Markdown migration
 
+Saving or reopening a Markdown file keeps its format, even if a previous
+installation enabled automatic conversion. To convert a draft, unlock it and
+choose **Insert → Save as MDLF…**.
+
 Conversion to MDLF separates an existing Markdown front matter envelope from
 its prose. The complete original envelope, including delimiters, comments,
 unknown YAML structures and line endings, is retained as the string
@@ -339,12 +343,11 @@ pointer cancellation, loss of window focus, and saving/navigation during an
 unfinished gesture restore the committed geometry. Protected documents and Fill
 mode have no active resize controls.
 
-The first effective committed drag of `.md` creates a sibling `.mdlf` using the
-safe migration path, preserving the original file, front matter and relative
-resource locations. No-op/cancelled drags do not migrate. A pre-existing MDLF
-name or denied write leaves the Markdown document unchanged and reports the
-failure. The created MDLF includes the committed geometry and remains unlocked;
-subsequent resizes are ordinary unsaved edits until Save.
+Plain Markdown has no active resize handles. To resize its tables, choose
+**Insert → Save as MDLF…** and unlock the resulting Leonardo copy. Conversion
+preserves the original file, front matter and relative resource locations.
+A destination collision or denied write leaves the Markdown document unchanged
+and reports the failure. Resizing the copy marks it edited until Save.
 
 Table descriptors optionally add `height` (a positive points dimension),
 `rowHeights` (positive point numbers in DOM row order, including header rows),

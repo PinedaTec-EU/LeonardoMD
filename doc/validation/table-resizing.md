@@ -2,28 +2,19 @@
 
 Tracking: [#208](https://github.com/PinedaTec-EU/LeonardoMD/issues/208).
 
-`TableResizingTests` hosts the real `WorkspaceView` and `WKWebView` through
-`swift test`; it does not launch XCTest as a standalone application. The
-1100×850-point window uses two identical synthetic GFM tables and retained
-Markdown front matter. Tests dispatch pointer events through the actual DOM
-handles and native message handler, then validate the session and disk.
+The current [format contract](../format/README.md) and
+[issue #664](https://github.com/PinedaTec-EU/LeonardoMD/issues/664) require
+explicit conversion before resizing a Markdown table.
 
-Coverage:
+## Regression coverage
 
-- LF and CRLF inputs include a table at the very start of the body, with and
-  without front matter. Native migration preserves the original CRLF bytes,
-  then column/row/corner changes survive save and reopen.
-- Header-only narrow tables retain positive, hit-testable outer controls.
-- Protected Preview disables controls. Click/no movement and Escape do not
-  migrate. Column, row, table width, table height and corner drags commit.
-- The second of identical tables receives geometry; the first remains normal.
-  Migration leaves the `.md` bytes intact and saves the sibling MDLF with the
-  same body and retained front matter. Subsequent changes use manual Save.
-- Save cancels a provisional drag, persisted dimensions survive reopening,
-  and PDF export succeeds without resize controls.
-- A stale callback cannot edit a byte-identical sibling. Protected documents,
-  stale content, destination collisions and authorization failure reject the
-  operation without changing the original or overwriting the destination.
+- `TableResizingTests` hosts `WorkspaceView` and WebKit in a 900×700-point
+  window. A leading CRLF table with or without front matter starts without
+  active resize controls in unlocked Markdown. Direct resize requests must
+  leave the source unchanged and neither create nor overwrite a sibling MDLF.
+- The test explicitly converts the document, unlocks the Leonardo copy and
+  applies column, row and corner gestures. It checks the original file bytes,
+  retained body and geometry after saving and reopening the copy.
 - `TableResizeRuntimeTests` checks keyboard resizing, native callback rejection
   and DOM rollback, zoom plus a narrower window and horizontal scrolling,
   cancellation through flush, raw HTML table exclusion and occurrence mapping,
@@ -38,28 +29,21 @@ so content can make a table taller. Table width/height and row/column geometry
 use points. Source-bound geometry is invalidated by mismatching table content or
 occurrence; it is not a general stable table-ID system.
 
-## Visual evidence and reproduction
+## Reproduction and evidence
 
-CI sets `LEONARDO_VISUAL_EVIDENCE` and `EVIDENCE_SHA` for the checked-out head.
-Its `preview-tags-<SHA>` artifact includes `table-resizing/resized-reopened.png`,
-`tables.pdf`, `provenance.txt` and `preview.html`. The screenshot is taken from
-the real native WebKit view after migration, all resize modes, save and reopen.
-Provenance records the exact head, window dimensions and state. Inspect that
-capture and PDF alongside the automated geometry and source assertions.
+With a current test build, run the focused checks from the checkout.
 
-To replay captures after compiling the current head, run one command from the
-PR checkout (skip-build does not allocate another compilation-ledger delta):
-
-```bash
-EVIDENCE_SHA=$(git rev-parse HEAD) LEONARDO_VISUAL_EVIDENCE=/tmp/leonardo-table-evidence swift test --skip-build --filter TableResizingTests
+```sh
+swift test --skip-build --filter 'TableResizingTests|TableResizeRuntimeTests|LeonardoTableResizeTests'
 ```
 
-`preview.html` is a supplemental browser harness using the same renderer assets.
-Serve the checkout locally with the evidence directory available as an HTTP
-route. Its resource URLs use `/Sources/LeonardoRender/Resources/`. It records
-mouse commits in `window.lastTableResize` and re-enables handles for inspection;
-it does not emulate native migration or disk saving. Those are proved by the
-native test. The native captures are the implementation-owned visual evidence.
+For manual QA use `./launch.sh --qa` under the repository launch rules.
+Open a synthetic Markdown table and unlock Preview. Verify that no resize
+handles are active and saving keeps the file in Markdown. Choose **Insert →
+Save as MDLF…**, verify the original remains intact, then unlock the copy.
+Drag a column edge, save and reopen the copy to verify its width persists.
 
-No fresh packaged startup, installed application update or release publication
-is claimed. The owner's running application remains untouched.
+The [reopened Markdown](new-note-664/reopened.png) and
+[explicit copy](new-note-664/converted.png) captures document the two file
+identities. The automated checks above cover geometry. Collect any new visual
+evidence manually from the running app and attach it to the PR.
