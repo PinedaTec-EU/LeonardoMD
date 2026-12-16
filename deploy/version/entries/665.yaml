@@ -1,6 +1,6 @@
 {
   "delta": {
-    "build": 4
+    "build": 5
   },
-  "summary": "Choose Markdown or Leonardo when creating a project note. New notes open ready to edit and keep the chosen format when saved during that opening."
+  "summary": "Choose Markdown or Leonardo for new project notes and start typing immediately. Markdown remains Markdown across saves and reopening until you explicitly choose Save as MDLF."
 }

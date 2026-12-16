@@ -25,9 +25,6 @@ final class NewNoteTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: root) }
         let session = AppSession(preferencesURL: root.appendingPathComponent("preferences.json"))
         session.authorizePath = { _, _ in }
-        let original = session.migrateMarkdownOnSave
-        defer { session.migrateMarkdownOnSave = original }
-        session.migrateMarkdownOnSave = true
         let project = try await session.files.createProject(named: "Notes", in: root)
         for name in ["Plan.md", "Report.mdlf"] {
             let note = NewNote(name)
@@ -43,7 +40,14 @@ final class NewNoteTests: XCTestCase {
             await session.openDocument(node.url)
             XCTAssertTrue(session.isProtected)
             XCTAssertFalse(session.pendingNewNoteFocus)
-            XCTAssertFalse(session.preserveNewMarkdown)
+            session.isProtected = false
+            XCTAssertTrue(session.editDocument(expected: session.content, replacement: session.content + " again"))
+            await session.save()
+            XCTAssertEqual(session.documentURL, node.url)
+            XCTAssertEqual(try String(contentsOf: node.url, encoding: .utf8), session.content)
+            if note.format == .markdown {
+                XCTAssertFalse(FileManager.default.fileExists(atPath: project.rootURL.appendingPathComponent("Plan.mdlf").path))
+            }
         }
     }
 }

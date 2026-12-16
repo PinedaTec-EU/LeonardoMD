@@ -129,10 +129,11 @@ MDLZ es el transporte, no otro lenguaje de documentos. MDLF y MDLR son texto UTF
 
 ## 3. Convertir Markdown a Leonardo
 
-1. Abre tu `.md` y conserva el original.
-2. En **Preferencias → General**, activa la opción de guardar las ediciones Markdown como MDLF.
-3. Desbloquea el documento, realiza una edición y guarda. Leonardo crea el documento MDLF conservando el archivo Markdown original.
-4. Comprueba el formato y la ubicación que muestra la aplicación. La opción de conversión afecta a futuros guardados Markdown; desactívala si quieres volver al flujo Markdown habitual.
+Al guardar un archivo `.md`, se conserva el formato Markdown incluso después de cerrarlo y volver a abrirlo. Para crear una copia en formato Leonardo, sigue estos pasos.
+
+1. Abre el archivo Markdown y desbloquéalo.
+2. Elige **Insertar → Guardar como MDLF…**.
+3. Comprueba el nuevo nombre. Leonardo abre la copia `.mdlf` con tus cambios actuales y conserva intacto el original en disco. Si el destino ya existe, Leonardo se detiene sin sobrescribirlo.
 
 El cuerpo conserva su contenido Markdown y el front matter original se conserva en los metadatos de la migración. Añadir campos o diseño requiere definirlos en el formato Leonardo. La conversión por sí sola no transforma una frase en un campo.
 
@@ -437,7 +438,7 @@ En **Remotos**, selecciona un proyecto para explorar su catálogo o un documento
 
 Abre una carpeta con ⇧⌘O. Despliega sus carpetas en la barra lateral; sus hijos se cargan al expandirlas. Usa Nueva nota y Nueva carpeta, o el menú contextual para renombrar, mover o eliminar elementos. Revisa el destino antes de eliminar y conserva copias o historial Git del material importante. Con el foco en la fila de un archivo del árbol del proyecto, pulsa **Retroceso (⌫)** o **Supr (⌦)** para abrir la misma confirmación que **Mover a la Papelera…**.
 
-En **Nueva nota**, elige **Markdown (.md)** o **Leonardo (.mdlf)**. También puedes escribir la extensión para seleccionar el formato. Comprueba el nombre bajo los botones antes de guardar. Por ejemplo, al elegir Leonardo, `Plan.md` pasa a llamarse `Plan.mdlf`. La nota se abre desbloqueada en modo edición. Si eliges Markdown, se conserva mientras la nota siga abierta, incluso con la conversión automática activada. Al volver a abrirla se aplican la protección y las preferencias de guardado habituales.
+En **Nueva nota**, elige **Markdown (.md)** o **Leonardo (.mdlf)**. También puedes escribir la extensión para seleccionar el formato. Comprueba el nombre bajo los botones antes de guardar. Por ejemplo, al elegir Leonardo, `Plan.md` pasa a llamarse `Plan.mdlf`. La nota se abre desbloqueada en modo edición. Una nota Markdown sigue siendo Markdown al volver a abrirla y guardarla. Para convertirla, elige **Insertar → Guardar como MDLF…**.
 
 Haz clic en una fila para seleccionarla y conservar el comportamiento actual de abrir o desplegar. Con ⌘-clic añades o quitas una fila; con ⇧-clic seleccionas el tramo visible desde el último ancla. El tramo puede incluir carpetas y ficheros. Arrastra una fila seleccionada hasta una carpeta del mismo proyecto para mover juntos todos los elementos seleccionados. Si arrastras una fila que no está seleccionada, solo se mueve esa fila. Si una carpeta seleccionada contiene otra fila seleccionada, Leonardo mueve la carpeta una vez y omite ese descendiente.
 
@@ -484,7 +485,7 @@ Si Leonardo no puede aplicar un cambio de Vista previa, mantén abierto el docum
 
 Usa Markdown ordinario para encabezados, listas, tareas, código, enlaces y tablas. Las imágenes relativas deben seguir accesibles desde el documento; MDLZ incluye recursos locales para transportarlos. Los enlaces externos pueden pedir confirmación según General. Las imágenes remotas requieren red; los recursos locales son preferibles para un documento portable sin conexión.
 
-Para una tabla, desbloquea y arrastra el borde de una columna en la vista previa. Leonardo conserva la información opcional de anchura en el código/metadatos. Otros lectores pueden ignorarla. Conserva el Markdown de la tabla y revisa la exportación; no alinees columnas insertando espacios dentro de sus valores.
+Para cambiar el tamaño de una tabla en Markdown, elige primero **Insertar → Guardar como MDLF…**. En la copia de Leonardo, desbloquea y arrastra el borde de una columna en la vista previa. Leonardo conserva la información opcional de anchura en el código/metadatos. Otros lectores pueden ignorarla. Conserva el Markdown de la tabla y revisa la exportación; no alinees columnas insertando espacios dentro de sus valores.
 
 **Deshacer / Rehacer** (⌘Z / ⇧⌘Z) comparte el historial entre fuente, vista previa y formulario, hasta 200 cambios por sesión. Un cambio nuevo vacía Rehacer. Guardar normalmente conserva el historial, pero recargar, descartar, cerrar o convertir formatos lo vacía. Deshacer modifica el borrador; el archivo cambia al volver a guardar. Los buscadores enfocados tienen su propio historial de texto.
 
@@ -640,7 +641,7 @@ Abre **LeonardoMD → Preferencias…** (⌘,). Debajo del título de cada pesta
 | Este proyecto | Apariencia y extensiones propias; herramientas Git | `.leonardomd/project.json`, portable con el proyecto |
 | En este Mac | Idioma, múltiples instancias, asociaciones, visualización, avisos silenciados | Configuración local de la aplicación |
 
-Elige English o Español en **General → En este Mac → Idioma**. General también controla apertura de paquetes, guardado Markdown como MDLF, frontmatter, confirmación de enlaces, archivos ocultos, visibilidad de archivos que no sean documentos y seguimiento del archivo activo. **Mostrar archivos que no sean documentos** permite ver imágenes y otros tipos de archivo en la lista del proyecto y en el navegador de proyectos remotos. Está desactivado inicialmente y solo cambia las filas visibles; no elimina archivos ni afecta a las imágenes enlazadas desde Markdown. El menú de filtros de la barra lateral usa el mismo ajuste guardado. Lee cada descripción: abrir un proyecto no convierte todos los ajustes en preferencias de proyecto.
+Elige English o Español en **General → En este Mac → Idioma**. General también controla apertura de paquetes, frontmatter, confirmación de enlaces, archivos ocultos, visibilidad de archivos que no sean documentos y seguimiento del archivo activo. **Mostrar archivos que no sean documentos** permite ver imágenes y otros tipos de archivo en la lista del proyecto y en el navegador de proyectos remotos. Está desactivado inicialmente y solo cambia las filas visibles; no elimina archivos ni afecta a las imágenes enlazadas desde Markdown. El menú de filtros de la barra lateral usa el mismo ajuste guardado. Lee cada descripción: abrir un proyecto no convierte todos los ajustes en preferencias de proyecto.
 
 En **General → En este Mac**, **Reabrir documentos y proyectos al iniciar** está activado por defecto. Al volver a iniciar Leonardo después de salir, se reabren los proyectos y documentos de la sesión anterior, en el mismo orden y con las mismas pestañas seleccionadas. Se omiten las ubicaciones que ya no están disponibles. Desactiva el ajuste para empezar con una ventana vacía y conservar los elementos recientes. Se aplica al próximo inicio de la instancia principal, aunque lo cambies desde un proyecto. Si inicias Leonardo abriendo un archivo directamente, se abre ese archivo en lugar de restaurar la sesión.
 

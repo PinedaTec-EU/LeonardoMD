@@ -10,12 +10,10 @@ import OSLog
 @MainActor @Observable
 final class AppSession {
     var pendingNewNoteFocus = false
-    var preserveNewMarkdown = false
     var documentURL: URL? {
         didSet {
             if documentURL != oldValue {
                 pendingNewNoteFocus = false
-                preserveNewMarkdown = false
                 clearGraphicSelection()
                 editHistory = DocumentEditHistory()
                 extensionRecommendations.resetOpening()
@@ -54,10 +52,6 @@ final class AppSession {
     var packageOpenPreference: LeonardoPackageOpenPreference {
         get { formatPreferences.packageOpenPreference }
         set { formatPreferences.packageOpenPreference = newValue }
-    }
-    var migrateMarkdownOnSave: Bool {
-        get { formatPreferences.migrateMarkdownOnSave }
-        set { formatPreferences.migrateMarkdownOnSave = newValue }
     }
     var projectURL: URL?
     var projectFileTree = ProjectFileTree()
@@ -424,7 +418,6 @@ final class AppSession {
             isProtected = !newlyCreated
             documentURL = url
             pendingNewNoteFocus = newlyCreated
-            preserveNewMarkdown = newlyCreated && kind == .markdown
             documentSourceURL = restoringExtraction?.sourcePackage
             documentKind = kind
             packageWorkspace = restoredWorkspace

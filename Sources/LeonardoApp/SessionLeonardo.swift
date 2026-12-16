@@ -196,42 +196,26 @@ extension AppSession {
         return await NativeDialog.destination(panel, on: presentationWindow)
     }
 
-    func migrateMarkdownToLeonardo(
-        allowSaveReentry: Bool = false,
-        allowClosing: Bool = false,
-        pendingPreviewEdits: PendingPreviewEditsPolicy = .flush,
-        tableResize: LeonardoTableResize? = nil
-    ) async -> Bool {
+    func migrateMarkdownToLeonardo() async -> Bool {
         guard documentKind == .markdown, let sourceURL = documentURL,
-              !stopped, (!isClosing || allowClosing), !isSyncSuspended,
+              !stopped, !isClosing, !isSyncSuspended,
               !externalConflict,
               !busy, !saving else { return false }
 
-        // `save()` owns one file-operation slot while it invokes the
-        // migration preference. Direct UI migration must be idle; the only
-        // permitted re-entry is that exact save path.
-        let calledFromSave = allowSaveReentry && fileOperationCount == 1
-        guard calledFromSave || (!allowSaveReentry && fileOperationCount == 0) else { return false }
-
-        let ownsOperation = !calledFromSave
-        if ownsOperation { fileOperationCount += 1 }
+        guard fileOperationCount == 0 else { return false }
+        fileOperationCount += 1
         var ownsBusy = false
         defer {
             if ownsBusy { busy = false }
-            if ownsOperation { fileOperationCount -= 1 }
+            fileOperationCount -= 1
         }
 
-        let originalContent = content
-        let originalProtection = isProtected
-        let originalMode = mode
         NSApplication.shared.keyWindow?.makeFirstResponder(nil)
-        // Resize messages already follow the inline edit messages. Re-entering
-        // the renderer flush here would wait on this migration's own task.
-        if tableResize == nil, pendingPreviewEdits.requiresFlush, !(await flushPreviewEdits()) { return false }
+        guard await flushPreviewEdits() else { return false }
         guard
               documentKind == .markdown,
               documentURL == sourceURL,
-              !stopped, (!isClosing || allowClosing), !isSyncSuspended,
+              !stopped, !isClosing, !isSyncSuspended,
               !externalConflict, !busy,
               let sourceSnapshot = snapshot,
               sourceSnapshot.url.standardizedFileURL == sourceURL.standardizedFileURL else { return false }
@@ -245,7 +229,7 @@ extension AppSession {
         // authorization or attempting the exclusive destination create. A
         // Markdown suffix can still contain a complete MDLF document; wrapping
         // that source again would hide its fields, values, and document kind.
-        var serialized: String
+        let serialized: String
         do {
             switch LeonardoFormatParser.detect(content) {
             case .markdown:
@@ -274,11 +258,6 @@ extension AppSession {
             return false
         }
 
-        if let tableResize {
-            do {
-                serialized = try LeonardoFormatParser.serialize(tableResize.applying(to: LeonardoFormatParser.parse(serialized)))
-            } catch { report(error); return false }
-        }
         let migratedContent = content
         let destination = sourceURL.deletingPathExtension().appendingPathExtension("mdlf")
         if FileManager.default.fileExists(atPath: destination.path) {
@@ -294,9 +273,8 @@ extension AppSession {
             guard documentKind == .markdown,
                   documentURL == sourceURL,
                   snapshot?.fingerprint == sourceSnapshot.fingerprint,
-                  !stopped, (!isClosing || allowClosing), !isSyncSuspended,
-                  !externalConflict, ownsBusy, content == migratedContent,
-                  tableResize == nil || (content == originalContent && isProtected == originalProtection && mode == originalMode) else { return false }
+                  !stopped, !isClosing, !isSyncSuspended,
+                  !externalConflict, ownsBusy, content == migratedContent else { return false }
 
             let saved = try await documents.createNew(serialized, to: destination, preserving: sourceSnapshot)
             documentURL = destination
@@ -308,8 +286,8 @@ extension AppSession {
             content = serialized
             externalConflict = false
             leonardoFormatWarning = false
-            isProtected = tableResize == nil
-            mode = tableResize == nil ? .preview : originalMode
+            isProtected = true
+            mode = .preview
             saveStatus = "Saved · local file"
             NSDocumentController.shared.noteNewRecentDocumentURL(destination)
             updateTitle()

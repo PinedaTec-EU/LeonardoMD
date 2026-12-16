@@ -5,7 +5,6 @@ import Observation
 @MainActor @Observable
 final class LeonardoFormatPreferences {
     static let shared = LeonardoFormatPreferences(defaults: .standard)
-    static let migrationDefaultsKey = "migrateMarkdownOnSave"
     @ObservationIgnored private let defaults: UserDefaults
 
     init(defaults: UserDefaults) {
@@ -21,18 +20,6 @@ final class LeonardoFormatPreferences {
         set {
             withMutation(keyPath: \.packageOpenPreference) {
                 defaults.set(newValue.rawValue, forKey: LeonardoPackageOpenPreference.defaultsKey)
-            }
-        }
-    }
-
-    var migrateMarkdownOnSave: Bool {
-        get {
-            access(keyPath: \.migrateMarkdownOnSave)
-            return defaults.bool(forKey: Self.migrationDefaultsKey)
-        }
-        set {
-            withMutation(keyPath: \.migrateMarkdownOnSave) {
-                defaults.set(newValue, forKey: Self.migrationDefaultsKey)
             }
         }
     }

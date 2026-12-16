@@ -11,7 +11,7 @@ import LeonardoCore
 final class TableResizingTests: XCTestCase {
     private let table = "| Item | Notes |\n| --- | --- |\n| Example | A longer cell that wraps without losing any content. |\n"
 
-    func testCRLFLeadingTableMigratesPreservesBytesAndReopens() async throws {
+    func testCRLFLeadingTableRequiresExplicitMigrationThenPreservesBytesAndReopens() async throws {
         for prefix in ["", "---\r\ntitle: CRLF table\r\n---\r\n"] {
             let root = try directory()
             defer { try? FileManager.default.removeItem(at: root) }
@@ -27,14 +27,20 @@ final class TableResizingTests: XCTestCase {
             let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 900, height: 700), styleMask: [.titled], backing: .buffered, defer: false)
             window.isReleasedWhenClosed = false; window.contentView = host; window.orderFront(nil)
             defer { window.close() }
+            let plain = try await findWebView(in: host)
+            try await waitFor("document.querySelector('table') && !document.querySelector('main').classList.contains('tables-resizable')", in: plain)
+            let converted = await session.migrateMarkdownToLeonardo()
+            XCTAssertTrue(converted)
+            session.isProtected = false
             var web = try await currentWebView(in: host, session: session)
+            let beforeResize = session.content
             try await gesture(web, tableIndex: 0, kind: "column", index: 0, dx: 60, dy: 0)
             let destination = url.deletingPathExtension().appendingPathExtension("mdlf")
             for _ in 0..<200 {
-                if session.documentURL == destination { break }
+                if session.content != beforeResize { break }
                 try await Task.sleep(for: .milliseconds(20))
             }
-            XCTAssertEqual(session.documentURL, destination, session.errorMessage ?? "CRLF resize did not migrate")
+            XCTAssertEqual(session.documentURL, destination, session.errorMessage ?? "Explicit conversion failed")
             var document = try LeonardoFormatParser.parse(session.content)
             XCTAssertEqual(document.body, body)
             XCTAssertEqual(document.metadata.layout?.tables.first?.source, table)
@@ -61,7 +67,7 @@ final class TableResizingTests: XCTestCase {
         }
     }
 
-    func testCollisionProtectionStalenessAndMigrationFailureAreAtomic() async throws {
+    func testMarkdownRejectsResizeWithoutCreatingOrOverwritingMDLF() async throws {
         let root = try directory()
         defer { try? FileManager.default.removeItem(at: root) }
         let url = root.appendingPathComponent("test.md"), destination = root.appendingPathComponent("test.mdlf")
@@ -82,7 +88,7 @@ final class TableResizingTests: XCTestCase {
         XCTAssertEqual(try String(contentsOf: destination, encoding: .utf8), "existing")
         XCTAssertEqual(session.content, table); XCTAssertEqual(session.documentURL, url)
         try FileManager.default.removeItem(at: destination)
-        session.authorizePath = { _, _ in throw CocoaError(.fileWriteNoPermission) }
+        session.authorizePath = { _, _ in XCTFail("Resize must not request conversion") }
         let result7 = await session.resizePreviewTable(expected: table, resize: change)
         XCTAssertFalse(result7)
         XCTAssertFalse(FileManager.default.fileExists(atPath: destination.path))

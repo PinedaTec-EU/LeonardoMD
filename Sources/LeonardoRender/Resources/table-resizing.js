@@ -166,12 +166,12 @@
     cancel,
     prepare(root, nextPayload) {
       cancel(); observers.forEach(o => o.disconnect()); observers = [];
-      payload = nextPayload; enabled = payload.allowsEditing === true && !payload.allowsFormFilling;
+      payload = nextPayload; enabled = !!payload.leonardo && payload.allowsEditing === true && !payload.allowsFormFilling;
       root.querySelectorAll("table").forEach((table, index) => prepareTable(table, index + 1));
       root.classList.toggle("tables-resizable", enabled);
     },
     setEditable(value) {
-      enabled = value === true && !payload?.allowsFormFilling;
+      enabled = !!payload?.leonardo && value === true && !payload?.allowsFormFilling;
       if (!enabled) cancel();
       document.querySelector("main")?.classList.toggle("tables-resizable", enabled);
       document.querySelectorAll(".table-resize-handle").forEach(node => { node.disabled = !enabled; });
