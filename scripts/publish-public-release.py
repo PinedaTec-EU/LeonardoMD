@@ -71,8 +71,20 @@ def verify_proof(directory, tag, payload):
     return raw
 
 
-def subscriptions(stable, incoming, channel):
+def subscriptions(stable, incoming, channel, previous=None):
     if channel == "stable":
+        # A selected older beta may be promoted while a newer beta remains available.
+        if previous:
+            candidate = incoming.find("./channel/item")
+            build = int(candidate.findtext(feeds.SPARKLE + "version"))
+            for entry in ET.fromstring(previous).findall("./channel/item"):
+                if int(entry.findtext(feeds.SPARKLE + "version")) <= build:
+                    continue
+                if (entry.get(feeds.LEONARDO + "channel") != "beta"
+                        or entry.findtext(feeds.SPARKLE + "channel") != "beta"):
+                    raise ValueError("Refusing to roll back public stable")
+                container = incoming.find("channel")
+                container.insert(list(container).index(candidate), entry)
         return incoming
     current = ET.fromstring(stable).find("./channel/item")
     if current.get(feeds.LEONARDO + "channel") != "stable":
@@ -155,7 +167,8 @@ def mirror(directory, tag, channel, publish):
         git("switch", "--orphan", "update-feeds")
     stable = checkout / "stable/appcast.xml"
     combined = checkout / "beta/appcast.xml"
-    if combined.exists():
+    previous = combined.read_bytes() if combined.exists() else None
+    if previous and channel == "beta":
         highest = max(int(n.text) for n in ET.parse(combined).iter(feeds.SPARKLE + "version"))
         if highest > int(payload["build"]):
             raise ValueError("Refusing to roll back a newer public channel")
@@ -169,7 +182,7 @@ def mirror(directory, tag, channel, publish):
         stable.parent.mkdir(exist_ok=True)
         stable.write_bytes(public_feed.read_bytes())
     combined.parent.mkdir(exist_ok=True)
-    subscriptions(stable.read_bytes(), tree, channel).write(combined, encoding="utf-8", xml_declaration=True)
+    subscriptions(stable.read_bytes(), tree, channel, previous).write(combined, encoding="utf-8", xml_declaration=True)
     print(tag, channel, digest(archive), "publish:", publish)
     if not publish:
         return

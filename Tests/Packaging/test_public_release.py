@@ -51,3 +51,12 @@ class PublicReleaseTests(unittest.TestCase):
         for build in (2612, 2613):
             with self.assertRaises(ValueError):
                 publisher.subscriptions(stable, self.feed(build, "beta"), "beta")
+
+    def test_promoting_older_candidate_preserves_a_newer_beta(self):
+        older = ET.tostring(self.feed(2613, "stable").getroot())
+        previous = publisher.subscriptions(older, self.feed(2615, "beta"), "beta")
+        result = publisher.subscriptions(older, self.feed(2614, "stable"), "stable",
+                                         ET.tostring(previous.getroot()))
+        self.assertEqual([i.text for i in result.iter(publisher.feeds.SPARKLE + "version")], ["2615", "2614"])
+        with self.assertRaises(ValueError):
+            publisher.subscriptions(older, self.feed(2612, "stable"), "stable", older)
