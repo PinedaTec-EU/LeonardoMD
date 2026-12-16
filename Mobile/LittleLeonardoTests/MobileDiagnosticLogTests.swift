@@ -5,6 +5,39 @@ import LeonardoSyncTransport
 @testable import LittleLeonardo
 
 final class MobileDiagnosticLogTests: XCTestCase {
+    @MainActor
+    func testAutomaticRetentionLogsEachFailureWithoutPresentingAndManualRetryStillAlerts() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let log = MobileDiagnosticLog(fileURL: root.appendingPathComponent("errors.txt"))
+        let library = DownloadLibrary(cache: OnDemandCache(root: root.appendingPathComponent("cache")))
+        let id = UUID()
+        let descriptor = SharedProjectDescriptor(id: id, name: "QA", scope: try CorpusScope(folder: ""))
+        let file = CorpusFile(path: "notes/read.md", content: Data("QA".utf8))
+        try await library.update(id: id, descriptor: descriptor,
+                                 catalogue: RemoteProjectCatalogue(files: [RemoteFileEntry(file: file)]))
+        var alerts = 0
+        library.errorDiagnosticPresentation = { _, _, _ in alerts += 1; return "Manual failure" }
+        library.fetch = { _, _ in throw SyncError.publicationPending }
+        await library.retain(id: id, path: file.path, isFolder: false, keep: true)
+        XCTAssertEqual(alerts, 1)
+        var failures = 0
+        for _ in 0..<2 {
+            await library.downloadRetained(id: id, diagnosticPresentation: MobileLibrary.automaticDownloadDiagnostic(log: log)) {
+                _, success in
+                if !success { failures += 1 }
+            }
+        }
+        XCTAssertEqual(failures, 2)
+        XCTAssertEqual(log.recentEntries().count, 2)
+        XCTAssertEqual(alerts, 1)
+        await library.downloadRetained(id: id)
+        XCTAssertEqual(alerts, 2)
+        library.fetch = { _, _ in file }
+        await library.downloadRetained(id: id, diagnosticPresentation: MobileLibrary.automaticDownloadDiagnostic(log: log))
+        XCTAssertEqual(library.usage.pendingOfflineFiles, 0)
+    }
+
     func testRecoveryArchiveCopyIsLocalizedForBothLanguages() {
         XCTAssertEqual(
             MobileRecoveryArchiveCopy.summary(spanish: true),

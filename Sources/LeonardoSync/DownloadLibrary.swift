@@ -537,14 +537,19 @@ public final class DownloadLibrary {
         } catch { self.error = errorMessage(for: error) }
     }
 
-    public func downloadRetained(id: UUID, onAttempt: ((RemoteFileEntry, Bool) -> Void)? = nil) async {
+    public func downloadRetained(
+        id: UUID,
+        diagnosticPresentation: RemoteDownloadDiagnosticPresentation? = nil,
+        onAttempt: ((RemoteFileEntry, Bool) -> Void)? = nil
+    ) async {
         var attempted = Set<String>()
         while let project = projects.first(where: { $0.id == id }),
               let entry = project.pendingOfflineFiles.first(where: { !attempted.contains($0.path) }) {
             guard hasCurrentAuthorization(for: id), !Task.isCancelled else { return }
             attempted.insert(entry.path)
             do {
-                let result = try await openResult(id: id, path: entry.path)
+                let result = try await openResult(id: id, path: entry.path,
+                                                  diagnosticPresentation: diagnosticPresentation)
                 onAttempt?(entry, result.updateFailure == nil)
             } catch {
                 if !allowed.contains(id) || Task.isCancelled { return }

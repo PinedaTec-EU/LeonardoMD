@@ -16,6 +16,17 @@ extension MobileLibrary {
         await downloads.release(id: id, path: path, isFolder: isFolder)
     }
 
+    // A background waiter must not change how a concurrent reader presents the same failure.
+    static func automaticDownloadDiagnostic(log: MobileDiagnosticLog? = nil) -> RemoteDownloadDiagnosticPresentation {
+        let spanish = MobileErrorNotice.isSpanishLanguage(Locale.preferredLanguages.first)
+        return { error, identity, shouldRecord in
+            MobileErrorNotice.record(error, operation: .downloads,
+                                     message: MobileErrorNotice.contentDownloadMessage(spanish: spanish),
+                                     diagnosticLog: log, spanish: spanish,
+                                     diagnosticIdentity: identity, shouldRecord: shouldRecord).inlineMessage
+        }
+    }
+
     func synchronize(automatically: Bool = false) async {
         guard !connecting else { return }
         connecting = true
@@ -146,7 +157,8 @@ extension MobileLibrary {
         refreshingCatalogue = false
         if total > 0 { syncProgress = SyncProgress(total: total) }
         for id in projectIDs {
-            await downloads.downloadRetained(id: id) { entry, succeeded in
+            let diagnostic = automatically ? Self.automaticDownloadDiagnostic() : nil
+            await downloads.downloadRetained(id: id, diagnosticPresentation: diagnostic) { entry, succeeded in
                 guard batch[id]?.contains(entry) == true else { return }
                 if succeeded { self.syncProgress?.downloaded += 1 }
                 else { self.syncProgress?.failed += 1 }
