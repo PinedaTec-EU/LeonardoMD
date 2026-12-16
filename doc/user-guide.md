@@ -429,6 +429,8 @@ In **Remote items**, select a project to browse its catalogue or a document to o
 
 Open a folder with ⇧⌘O. Expand its folders in the sidebar; children load as you expand them. Use New note and New folder, or an item's context menu to rename, move or delete. Check the target before deleting and keep a backup or Git history for valuable material. With a file row focused in the project tree, press **Delete (⌫)** or **Forward Delete (⌦)** to open the same confirmation as **Move to Trash…**.
 
+In **New note**, choose **Markdown (.md)** or **Leonardo (.mdlf)**. Typing a supported extension also selects its format. Check the filename below the buttons before saving. For example, choose Leonardo to change `Plan.md` to `Plan.mdlf`. The new note opens unlocked in Edit mode. If you choose Markdown, it stays Markdown while open, even with automatic conversion enabled. Reopening restores the usual protection and save preferences.
+
 Click a row to select it and keep the current open/expand behavior. ⌘-click adds or removes a row; ⇧-click selects the visible range from the last selection anchor. A range can include both folders and files. Drag a selected row onto a folder in the same project to move the selected items together. If the dragged row is not selected, only that row moves. When a selected folder contains another selected row, Leonardo transfers the folder once and skips that descendant.
 
 The bottom of the sidebar shows how many rows are selected and marks each row in a multi-selection. Use **Clear selection** beside the count to start over.

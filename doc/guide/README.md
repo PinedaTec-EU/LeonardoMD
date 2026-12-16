@@ -1,10 +1,12 @@
 # Bundled user guide
 
-The macOS app ships `Guide-v192-en.mdlz` and `Guide-v192-es.mdlz`. Help and Welcome
+The macOS app ships `Guide-v193-en.mdlz` and `Guide-v193-es.mdlz`. Help and Welcome
 open a user-owned copy in
-`~/Library/Application Support/LeonardoMD/User Guides/v192/<language>/` through
+`~/Library/Application Support/LeonardoMD/User Guides/v193/<language>/` through
 normal document tabs in package mode. Ordinary package-opening preferences
 remain unchanged. Existing guide copies and practice answers are never overwritten.
+
+Guide v193 explains note format selection and unlocked editing in chapter 8.
 
 Guide v192 documents catalogue refresh, offline batch and per-file progress, and format icons.
 

@@ -35,6 +35,12 @@ final class NewNote {
         Self.suffix(name) == nil ? name + "." + format.rawValue : name
     }
 
+    var valid: Bool {
+        let stem = (filename as NSString).deletingPathExtension.trimmingCharacters(in: .whitespacesAndNewlines)
+        return !["", ".", "..", ".md", ".mdlf"].contains(stem.lowercased())
+            && !stem.contains("/") && !stem.contains("\\")
+    }
+
     func contents() throws -> String {
         guard format == .leonardo else { return "" }
         let title = (filename as NSString).deletingPathExtension
@@ -44,6 +50,7 @@ final class NewNote {
 
 private struct NewNoteInput: View {
     @Bindable var note: NewNote
+    let validate: (Bool) -> Void
     @FocusState private var focused: Bool
 
     var body: some View {
@@ -70,6 +77,7 @@ private struct NewNoteInput: View {
         }
         .padding(6)
         .onAppear { focused = true }
+        .onChange(of: note.valid) { _, valid in validate(valid) }
     }
 }
 
@@ -78,13 +86,14 @@ extension AppSession {
         let note = NewNote(L10n.text("New note filename"))
         let alert = NSAlert()
         alert.messageText = L10n.text("New note…")
-        let input = NSHostingView(rootView: NewNoteInput(note: note).modifier(SessionAppearance(session: self)))
+        let create = alert.addButton(withTitle: L10n.text("Save"))
+        let view = NewNoteInput(note: note) { [weak create] valid in create?.isEnabled = valid }
+        let input = NSHostingView(rootView: view.modifier(SessionAppearance(session: self)))
         input.frame = NSRect(x: 0, y: 0, width: 380, height: 140)
         alert.accessoryView = input
-        alert.addButton(withTitle: L10n.text("Save"))
         alert.addButton(withTitle: L10n.text("Cancel"))
         alert.window.initialFirstResponder = input
         guard await NativeDialog.present(alert, on: presentationWindow) == .alertFirstButtonReturn else { return nil }
-        return note
+        return note.valid ? note : nil
     }
 }
