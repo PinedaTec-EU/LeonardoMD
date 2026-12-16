@@ -41,10 +41,12 @@ def validate(bundle_id, entitlements, profile, expected_id, container, environme
     for values in (entitlements, allowed):
         app_ids = [values[key] for key in ('application-identifier', 'com.apple.application-identifier') if key in values]
         require(bool(app_ids) and all(value == team + '.' + expected_id for value in app_ids), 'Application identifier mismatch')
-        app_id = app_ids[0]
-        require(app_id == team + '.' + expected_id, "Application identifier mismatch")
-        require(explicit_list(values.get('com.apple.developer.icloud-services'), 'CloudKit'), "CloudKit service missing")
         require(explicit_list(values.get('com.apple.developer.icloud-container-identifiers'), container), "Explicit CloudKit container missing")
+    services = 'com.apple.developer.icloud-services'
+    require(explicit_list(entitlements.get(services), 'CloudKit'), "CloudKit service missing")
+    # Apple can grant all services in a profile. The app must still request CloudKit.
+    grant = allowed.get(services)
+    require(grant == '*' or explicit_list(grant, 'CloudKit'), "Profile does not authorize CloudKit")
     require(entitlements.get('com.apple.developer.icloud-container-environment') == environment, "Signed CloudKit environment mismatch")
     authorized = allowed.get('com.apple.developer.icloud-container-environment')
     require(authorized == environment or explicit_list(authorized, environment), "Profile CloudKit environment mismatch")

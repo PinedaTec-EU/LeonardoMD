@@ -39,6 +39,18 @@ class CloudKitValidationTests(unittest.TestCase):
     def test_valid(self):
         self.assertEqual(self.validate(), 'TEAM123')
 
+    def test_scalar_service_wildcard_only_in_profile(self):
+        services = 'com.apple.developer.icloud-services'
+        self.profile['Entitlements'][services] = '*'
+        self.assertEqual(self.validate(), 'TEAM123')
+        for value in ('*', ['*'], ['CloudDocuments']):
+            with self.subTest(value=value), patch.dict(self.entitlements, {services: value}):
+                with self.assertRaises(check.ValidationError):
+                    self.validate()
+        self.profile['Entitlements']['com.apple.developer.icloud-container-identifiers'] = ['iCloud.*']
+        with self.assertRaises(check.ValidationError):
+            self.validate()
+
     def test_missing_or_unapproved_entitlements(self):
         for key in list(self.entitlements):
             with self.subTest(key=key):
