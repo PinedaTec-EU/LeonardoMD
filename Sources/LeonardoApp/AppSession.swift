@@ -9,9 +9,11 @@ import OSLog
 
 @MainActor @Observable
 final class AppSession {
+    var preserveNewMarkdown = false
     var documentURL: URL? {
         didSet {
             if documentURL != oldValue {
+                preserveNewMarkdown = false
                 clearGraphicSelection()
                 editHistory = DocumentEditHistory()
                 extensionRecommendations.resetOpening()
@@ -360,7 +362,7 @@ final class AppSession {
     }
 
     func openDocument(_ url: URL, line: Int? = nil, packagePreference: LeonardoPackageOpenPreference? = nil,
-                      restoringExtraction: SavedSession.Extraction? = nil) async {
+                      restoringExtraction: SavedSession.Extraction? = nil, newlyCreated: Bool = false) async {
         guard !isClosing, !stopped, !isSyncSuspended else { return }
         let access = beginDocumentAccess(to: url)
         defer { finishDocumentAccess(access) }
@@ -417,8 +419,9 @@ final class AppSession {
                 guard documentAccessIsActive(access), !isClosing, !isSyncSuspended else { return }
             }
             NSDocumentController.shared.noteNewRecentDocumentURL(url)
-            isProtected = true
+            isProtected = !newlyCreated
             documentURL = url
+            preserveNewMarkdown = newlyCreated && kind == .markdown
             documentSourceURL = restoringExtraction?.sourcePackage
             documentKind = kind
             packageWorkspace = restoredWorkspace
@@ -427,7 +430,7 @@ final class AppSession {
             snapshot = loaded
             content = loaded.content
             editorScroll = 0
-            mode = line == nil ? kind.defaultMode(global: resolved.defaultMode) : .edit
+            mode = line == nil && !newlyCreated ? kind.defaultMode(global: resolved.defaultMode) : .edit
             requestedLine = line
             externalConflict = false
             saveStatus = restoredWorkspace == nil ? "Saved · local file" : "Saved · extracted folder"

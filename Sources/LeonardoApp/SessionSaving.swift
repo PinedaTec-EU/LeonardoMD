@@ -165,7 +165,7 @@ extension AppSession {
         guard !stopped, !isClosing || allowClosing, !busy else { return }
         guard !stopped, !isSyncSuspended, !saving, !busy, isDirty,
               let snapshot, !externalConflict else { return }
-        if documentKind == .markdown, migrateMarkdownOnSave {
+        if documentKind == .markdown, migrateMarkdownOnSave, !preserveNewMarkdown {
             _ = await migrateMarkdownToLeonardo(
                 allowSaveReentry: true,
                 allowClosing: allowClosing,

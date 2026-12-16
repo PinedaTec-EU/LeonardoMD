@@ -162,22 +162,24 @@ extension AppSession {
         guard let root = projectURL else { return }
         let identity = SessionFileOperationIdentity(sourceURL: parent ?? root, session: self)
         Task {
-            guard identity.isCurrent(in: self),
-                  let name = await prompt(title: directory ? L10n.text("New folder") : L10n.text("New Markdown"), initial: directory ? L10n.text("Folder") : L10n.text("New note filename")) else { return }
+            guard identity.isCurrent(in: self) else { return }
+            let note = directory ? nil : await promptForNote()
+            let proposed = directory ? await prompt(title: L10n.text("New folder"), initial: L10n.text("Folder")) : note?.filename
+            guard let name = proposed else { return }
             guard identity.isCurrent(in: self) else { return }
             let project = ProjectDescriptor(name: root.lastPathComponent, rootURL: root)
             let parentPath = relative(parent ?? root)
             fileOperationCount += 1
             defer { fileOperationCount -= 1 }
             do {
-                let filename = !directory && URL(fileURLWithPath: name).pathExtension.isEmpty ? name + ".md" : name
-                try await authorizePath((parent ?? root).appendingPathComponent(filename), directory ? .directoryMutation : .document)
+                try await authorizePath((parent ?? root).appendingPathComponent(name), directory ? .directoryMutation : .document)
                 guard identity.isCurrent(in: self) else { return }
-                if directory { _ = try await files.createFolder(named: name, in: project, at: parentPath) }
-                else {
-                    let node = try await files.createMarkdown(named: name, in: project, at: parentPath)
-                    await openDocument(node.url)
-                    mode = .edit
+                if let note {
+                    let node = try await files.createMarkdown(named: name, in: project, at: parentPath, contents: note.contents())
+                    guard identity.isCurrent(in: self) else { return }
+                    await openDocument(node.url, newlyCreated: true)
+                } else {
+                    _ = try await files.createFolder(named: name, in: project, at: parentPath)
                 }
                 await refreshTree()
             } catch { report(error) }
