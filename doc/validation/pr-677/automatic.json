@@ -1,0 +1,24 @@
+{
+  "capture": {
+    "captured_at": "2026-12-16T19:49:49.691910+00:00",
+    "route": "Library \u2192 QA \u00b7 On-demand",
+    "screen": "Little Leonardo",
+    "browser_name": null,
+    "browser_version": null,
+    "viewport_css": null,
+    "capture_mode": "native full screen via xcrun simctl io screenshot",
+    "device": "iPad Pro 13-inch M5 simulator iPadOS 27.0",
+    "state": "Pending retry with no modal",
+    "data_provenance": "Synthetic XCTest loopback fixture, notes/decisions.md HTTP 503 until allow-pending, 1 minute automatic refresh"
+  },
+  "image": {
+    "file": "automatic.png",
+    "width_px": 2064,
+    "height_px": 2752,
+    "sha256": "68928d919604b65c7528550a037f454c29cf8c39ca2acf618be211bf0734fa15"
+  },
+  "head": "eb6ec7b19af8c838f7b4ad98c5c6c82ba70610e8",
+  "build": "1.0 (2613) simulator Debug PR #677",
+  "source": "d9afc1e81bc834cfd2e7278ce52e373d89e74e14",
+  "equivalence": "Only guide maintenance README and compilation ledger changed after build. Native UI, browser/CSS not applicable."
+}
