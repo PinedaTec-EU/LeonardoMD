@@ -1,0 +1,24 @@
+{
+  "capture": {
+    "captured_at": "2026-12-16T19:28Z",
+    "route": "Help \u2192 Leonardo user guide \u2192 Interrupted mobile sync",
+    "screen": "Guide-v197-es",
+    "browser_name": null,
+    "browser_version": null,
+    "viewport_css": null,
+    "capture_mode": "native window crop 1650x560 at 445,700 from 2520x1700 via Device UI screenshot, time approximate to minute",
+    "device": "Mac Studio macOS 27.3",
+    "state": "Preview es",
+    "data_provenance": "Bundled guide 197, example values only"
+  },
+  "image": {
+    "file": "es.jpg",
+    "width_px": 1650,
+    "height_px": 560,
+    "sha256": "360b2dce7a9254a444a107d3d67939b3380a1700e151322b2121a6057aff689e"
+  },
+  "head": "eb6ec7b19af8c838f7b4ad98c5c6c82ba70610e8",
+  "build": "0.5.2613 QA PID 71654",
+  "source": "33c03fdc4487566a1ed0bc17d8f94360d97f26bf",
+  "equivalence": "Only compilation ledger changed after building. Browser and CSS not applicable to native Help."
+}
