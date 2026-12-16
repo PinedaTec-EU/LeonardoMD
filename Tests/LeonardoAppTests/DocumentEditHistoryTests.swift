@@ -76,9 +76,6 @@ final class DocumentEditHistoryTests: XCTestCase {
         try "Original".write(to: file, atomically: true, encoding: .utf8)
         let session = AppSession(preferencesURL: root.appendingPathComponent("preferences.json"))
         defer { session.stop(); try? FileManager.default.removeItem(at: root) }
-        let previousMigration = session.migrateMarkdownOnSave
-        session.migrateMarkdownOnSave = false
-        defer { session.migrateMarkdownOnSave = previousMigration }
         await session.open(file)
         session.isProtected = false
         _ = session.editDocument(expected: session.content, replacement: "Saved draft")

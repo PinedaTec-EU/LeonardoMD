@@ -140,7 +140,6 @@ struct PreferencesView: View {
                             Text(preference.title).tag(preference)
                         }
                     }
-                    Toggle(L10n.text("Save Markdown as MDLF"), isOn: Binding(get: { session.migrateMarkdownOnSave }, set: { session.migrateMarkdownOnSave = $0 }))
                     Toggle(L10n.text("Show front matter"), isOn: $session.showFrontmatter)
                     Toggle(L10n.text("Confirm external links"), isOn: $session.confirmExternalLinks)
                     Toggle(L10n.text("Show hidden files"), isOn: $session.showHidden)

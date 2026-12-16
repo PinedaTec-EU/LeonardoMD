@@ -145,7 +145,9 @@ struct WorkspaceView: View {
         }
     }
     private var editor: some View {
-        MarkdownEditor(text: Binding(get: { session.content }, set: { _ = session.editDocument(expected: session.content, replacement: $0) }), scrollFraction: $session.editorScroll, requestedLine: session.requestedLine, requestedLineRevision: session.requestedLineRevision, usesDocumentHistory: true, searchMatches: searchMatches, activeSearchSelection: activeSearchSelection, onUserScroll: { fraction in
+        MarkdownEditor(text: Binding(get: { session.content }, set: { _ = session.editDocument(expected: session.content, replacement: $0) }), scrollFraction: $session.editorScroll, requestedLine: session.requestedLine, requestedLineRevision: session.requestedLineRevision, usesDocumentHistory: true, searchMatches: searchMatches, activeSearchSelection: activeSearchSelection,
+                       onInitialFocus: isActiveTab && session.pendingNewNoteFocus ? { session.pendingNewNoteFocus = false } : nil,
+                       onUserScroll: { fraction in
             if session.mode == .split { session.renderer.scroll(toFraction: fraction) }
         })
             .id(session.documentURL)

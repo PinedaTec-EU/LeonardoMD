@@ -7,9 +7,11 @@ import LeonardoCore
 @MainActor
 final class TableResizeRuntimeTests: XCTestCase {
     func testRejectedGestureRestoresGeometryAndFlushCancelsDragAtZoom() async throws {
-        let markdown = "<table><tr><td>HTML stays untouched</td></tr></table>\n\n| A | B |\n| --- | --- |\n| Word | Long content that must wrap and remain visible. |\n"
+        let body = "<table><tr><td>HTML stays untouched</td></tr></table>\n\n| A | B |\n| --- | --- |\n| Word | Long content that must wrap and remain visible. |\n"
+        let markdown = try LeonardoFormatParser.serialize(LeonardoMarkdownMigration.convert(body, fallbackTitle: "Table"))
         var config = MarkdownPreviewConfiguration(renderDebounce: .zero)
         config.allowsEditing = true
+        config.allowsLeonardoFormat = true
         let host = MarkdownPreviewHost(frame: NSRect(x: 0, y: 0, width: 600, height: 500))
         let window = NSWindow(contentRect: host.frame, styleMask: [.titled], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false; window.contentView = host; window.orderFront(nil)
@@ -80,7 +82,8 @@ final class TableResizeRuntimeTests: XCTestCase {
         let original = LeonardoMarkdownMigration.convert(table, fallbackTitle: "Table")
         var resized = try LeonardoTableResize(occurrence: 1, source: table, widths: [200, 300], heights: [40, 70]).applying(to: original)
         resized.body = table.replacingOccurrences(of: "One", with: "Changed")
-        var config = MarkdownPreviewConfiguration(); config.allowsLeonardoFormat = true
+        var config = MarkdownPreviewConfiguration()
+        config.allowsLeonardoFormat = true
         let host = MarkdownPreviewHost(frame: NSRect(x: 0, y: 0, width: 600, height: 500))
         let window = NSWindow(contentRect: host.frame, styleMask: [.titled], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false; window.contentView = host; window.orderFront(nil)
@@ -93,8 +96,10 @@ final class TableResizeRuntimeTests: XCTestCase {
     }
 
     func testMinimumGeometryKeepsLargeTableContentVisibleAndFillDisablesHandles() async throws {
-        let markdown = "| A | B |\n| --- | --- |\n" + String(repeating: "| word | content |\n", count: 60)
+        let body = "| A | B |\n| --- | --- |\n" + String(repeating: "| word | content |\n", count: 60)
+        let markdown = try LeonardoFormatParser.serialize(LeonardoMarkdownMigration.convert(body, fallbackTitle: "Table"))
         var config = MarkdownPreviewConfiguration(renderDebounce: .zero); config.allowsEditing = true
+        config.allowsLeonardoFormat = true
         let host = MarkdownPreviewHost(frame: NSRect(x: 0, y: 0, width: 600, height: 500))
         let window = NSWindow(contentRect: host.frame, styleMask: [.titled], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false; window.contentView = host; window.orderFront(nil)

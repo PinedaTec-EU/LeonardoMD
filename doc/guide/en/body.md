@@ -133,10 +133,11 @@ MDLZ is transport, not another document language. MDLF and MDLR are UTF-8 text: 
 
 ## 3. Convert Markdown to Leonardo
 
-1. Open your `.md` and keep the original.
-2. In **Preferences → General**, enable saving Markdown edits as MDLF.
-3. Unlock, edit and save the document. Leonardo creates the MDLF document and preserves the original Markdown file.
-4. Check the displayed format and location. This preference affects future Markdown saves; turn it off to return to the usual Markdown workflow.
+Saving a `.md` file keeps it in Markdown, even after you close and reopen it. To create a Leonardo copy:
+
+1. Open the Markdown file and unlock it.
+2. Choose **Insert → Save as MDLF…**.
+3. Check the new filename. Leonardo opens the `.mdlf` copy with your current edits and leaves the original file on disk unchanged. If the destination already exists, Leonardo stops without overwriting it.
 
 Migration preserves the Markdown body and retains the original front matter in migration metadata. Fields and layout require explicit Leonardo definitions; migration does not turn ordinary prose into form controls.
 
@@ -433,6 +434,8 @@ In **Remote items**, select a project to browse its catalogue or a document to o
 
 Open a folder with ⇧⌘O. Expand its folders in the sidebar; children load as you expand them. Use New note and New folder, or an item's context menu to rename, move or delete. Check the target before deleting and keep a backup or Git history for valuable material. With a file row focused in the project tree, press **Delete (⌫)** or **Forward Delete (⌦)** to open the same confirmation as **Move to Trash…**.
 
+In **New note**, choose **Markdown (.md)** or **Leonardo (.mdlf)**. Typing a supported extension also selects its format. Check the filename below the buttons before saving. For example, choose Leonardo to change `Plan.md` to `Plan.mdlf`. The new note opens unlocked in Edit mode. A Markdown note stays Markdown after reopening and saving. To convert it, choose **Insert → Save as MDLF…**.
+
 Click a row to select it and keep the current open/expand behavior. ⌘-click adds or removes a row; ⇧-click selects the visible range from the last selection anchor. A range can include both folders and files. Drag a selected row onto a folder in the same project to move the selected items together. If the dragged row is not selected, only that row moves. When a selected folder contains another selected row, Leonardo transfers the folder once and skips that descendant.
 
 The bottom of the sidebar shows how many rows are selected and marks each row in a multi-selection. Use **Clear selection** beside the count to start over.
@@ -478,7 +481,7 @@ If Leonardo cannot apply an edit from Preview, keep the document open and try ag
 
 Use ordinary Markdown for headings, lists, tasks, fenced code, links and tables. Relative images must remain reachable from the document; an MDLZ includes local resources for transport. External links may ask for confirmation according to General preferences. Remote images need network access; local resources are preferable for a portable offline document.
 
-For a table, unlock and drag a column edge in the preview to adjust widths. Leonardo stores the optional width information in its source/metadata. Other viewers may ignore it. Preserve the table's Markdown and review the result after export; do not align columns by inserting spaces into cell values.
+To resize a table in a Markdown file, first choose **Insert → Save as MDLF…**. In the Leonardo copy, unlock and drag a column edge in the preview to adjust widths. Leonardo stores the optional width information in its source/metadata. Other viewers may ignore it. Preserve the table's Markdown and review the result after export; do not align columns by inserting spaces into cell values.
 
 **Undo / Redo** (⌘Z / ⇧⌘Z) shares document history across source, preview and form edits, up to 200 changes per session. A new edit clears Redo. Ordinary Save keeps history, but reloading, discarding, closing or converting formats clears it. Undo changes the draft; the saved file changes only after another Save. Focused search controls have their own text undo.
 
@@ -625,7 +628,7 @@ Open **LeonardoMD → Preferences…** (⌘,). Each tab describes its scope belo
 | This project | Appearance and extension overrides; Git tools | The open project's portable `.leonardomd/project.json` |
 | On this Mac | Interface language, multiple instances, file associations, viewing behavior, warning suppression | Your local application settings |
 
-Choose English or Español under **General → On this Mac → Language**. General also controls package opening, Markdown-to-MDLF saves, frontmatter visibility, external-link confirmation, hidden files, non-document file visibility and following the active file. **Show non-document files** reveals images and other file types in the Mac project list and remote project browser. It is off by default and changes only which rows appear; it does not remove files or affect Markdown image links. The sidebar's filter menu uses the same saved setting. Read each description: these controls do not all become project settings because a project is open.
+Choose English or Español under **General → On this Mac → Language**. General also controls package opening, frontmatter visibility, external-link confirmation, hidden files, non-document file visibility and following the active file. **Show non-document files** reveals images and other file types in the Mac project list and remote project browser. It is off by default and changes only which rows appear; it does not remove files or affect Markdown image links. The sidebar's filter menu uses the same saved setting. Read each description: these controls do not all become project settings because a project is open.
 
 In **General → On this Mac**, **Reopen documents and projects on startup** is on by default. After quitting, Leonardo reopens the previous session’s projects and documents, in tab order with the same tabs selected. Missing locations are skipped. Turn it off to start with an empty window and keep your recent items. This applies to the next launch of the primary instance, including when you change it from a project. If you start Leonardo by opening a file directly, it opens that file instead of restoring the session.
 

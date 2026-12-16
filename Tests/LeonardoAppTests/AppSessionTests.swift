@@ -1370,7 +1370,7 @@ final class AppSessionTests: XCTestCase {
         XCTAssertTrue(session.isDirty)
     }
 
-    func testMarkdownMigrationFailurePreservesSourceAndDraft() async throws {
+    func testMarkdownSaveIgnoresLegacyConversionPreferenceAndExistingMDLF() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         let tabs = DocumentTabs(preferencesURL: root.appendingPathComponent("preferences.json"))
@@ -1392,15 +1392,15 @@ final class AppSessionTests: XCTestCase {
 
         let session = tabs.activeSession
         await session.open(source)
-        session.migrateMarkdownOnSave = true
+        UserDefaults.standard.set(true, forKey: preferenceKey)
         session.content = "draft"
         session.contentChanged()
         await session.save()
 
         XCTAssertEqual(session.documentURL, source)
         XCTAssertEqual(session.content, "draft")
-        XCTAssertTrue(session.isDirty)
-        XCTAssertEqual(try String(contentsOf: source, encoding: .utf8), "original")
+        XCTAssertFalse(session.isDirty)
+        XCTAssertEqual(try String(contentsOf: source, encoding: .utf8), "draft")
         XCTAssertEqual(try String(contentsOf: destination, encoding: .utf8), "existing destination")
     }
 
@@ -1584,7 +1584,7 @@ final class AppSessionTests: XCTestCase {
         XCTAssertEqual(session.documentURL, source)
     }
 
-    func testMarkdownMigrationOnSaveAllowsAuthorizedClosingSave() async throws {
+    func testClosingSaveKeepsMarkdownDespiteLegacyConversionPreference() async throws {
         let (root, session) = try fixture()
         let preferenceKey = "migrateMarkdownOnSave"
         let previousPreference = UserDefaults.standard.object(forKey: preferenceKey)
@@ -1602,16 +1602,16 @@ final class AppSessionTests: XCTestCase {
         let destination = root.appendingPathComponent("closing.mdlf")
         try "original".write(to: source, atomically: true, encoding: .utf8)
         await session.open(source)
-        session.migrateMarkdownOnSave = true
+        UserDefaults.standard.set(true, forKey: preferenceKey)
         session.content = "draft"
         session.contentChanged()
         session.isClosing = true
 
         await session.save(allowClosing: true)
 
-        XCTAssertEqual(session.documentURL, destination)
-        XCTAssertEqual(try String(contentsOf: source, encoding: .utf8), "original")
-        XCTAssertTrue(FileManager.default.fileExists(atPath: destination.path))
+        XCTAssertEqual(session.documentURL, source)
+        XCTAssertEqual(try String(contentsOf: source, encoding: .utf8), "draft")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: destination.path))
         XCTAssertFalse(session.isDirty)
     }
 
