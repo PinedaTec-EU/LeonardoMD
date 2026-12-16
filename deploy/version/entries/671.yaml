@@ -1,6 +1,6 @@
 {
   "delta": {
-    "build": 1
+    "build": 2
   },
   "summary": "LeonardoMD checks for stable and beta updates on LeonardoMD.app. The new download channel keeps the original signed Mac packages and verifies their availability without a GitHub account."
 }

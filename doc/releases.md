@@ -4,13 +4,19 @@
 
 [Migration #670](https://github.com/PinedaTec-EU/LeonardoMD/issues/670) separates the **source** repository from [public downloads](https://github.com/PinedaTec-EU/LeonardoMD.app/releases). The source release, tag, appcast, ledger, central promotion and signed maturity payload keep their original repository identity. The public tag points at documentation in the distribution repository. Never push a source ref into that repository.
 
-The maintainer Mac completes each publication using the same account and Sparkle tools as release preparation. Run one publication at a time. Use the actual numeric tag in place of TAG. Omit the final flag to verify inputs without publishing.
+### Release commands
 
-1. Publish the accepted source beta and source combined feed as described below. Keep the old subscriptions current for pre-bridge clients.
-2. Run `python3 scripts/publish-public-release.py TAG beta --publish` before hosted beta acceptance. The public prerelease carries the original ZIP and Markdown plus beta-appcast.xml. The combined subscription adds the current public stable entry. Beta must never become latest.
-3. After recorded acceptance and central promotion, publish the signed source maturity proof as usual. Run `python3 scripts/publish-public-release.py TAG stable --publish`. Promotion adds appcast.xml to the same public release, retains the ZIP, updates latest and retains any newer beta in the combined subscription. The proof is copied byte for byte.
-4. Require the anonymous download checks to pass. Verify the public release and feed branch after any interruption. Retry the same exact command for an incomplete copy or stale CDN response. Stop on a changed digest, a newer public build, or an unexpected asset. Never overwrite an archive or lower a build to recover. Leave the last working source endpoints online. Correct product defects with a higher accepted build.
-5. The public README and guides are maintained separately. Only publish reviewed documentation, examples and schemas. Never copy a checkout, workflow, signing data or internal promotion evidence to the public repository.
+Use the signing Mac and the existing GitHub CLI account with release and content access to both repositories. The central promoter still controls the source stable release. No signing material or additional cross-repository credential is sent to Actions. Serialize publication and use an integrated, clean checkout of the materialized version.
+
+1. For a publication authorized by the owner, set the normal release environment below. Run `LEONARDO_CHANNEL=beta ./scripts/prepare-release.sh --publish-beta SOURCE_SHA` with the full accepted commit. Without the flag, preparation stays local. The command checks the signed and stapled ZIP, publishes the original prerelease, delivers the public prerelease, checks anonymous downloads, then advances the original combined feed using its previous revision. Both subscriptions now offer the signed candidate for hosted acceptance.
+2. After actual acceptance, dispatch the central promotion from this source repository as before. Wait until it succeeds. Run the signed maturity command below. Its `--publish` step now automatically publishes the verified public stable release, signed proof and feeds. No second upload command is needed. A newer beta stays in the combined subscription.
+3. Check both channels independently. Record public release URL, source SHA, build, archive digest and actual install/relaunch results. Only the ZIP, notes, channel metadata and signed proof are copied. The public README, format resources and guides are maintained separately.
+
+### Recovery after an interruption
+
+- For already prepared beta assets, run `python3 scripts/publish-beta.py --tag TAG --source-sha SOURCE_SHA` to validate the exact checkout and package. Add `--publish` to resume both publications without rebuilding. A changed archive, incorrect target or unexpected asset stops the operation.
+- If the signed stable proof already exists on the source feed branch, compare it with the preserved local output. Run `python3 scripts/publish-public-release.py TAG stable --publish` to resume the public step only. Omit `--publish` for a read-only rehearsal.
+- On stale CDN content retry after propagation. On an unexpected digest, changed release or newer build, stop and reconcile first. Never overwrite an archive or lower a build to recover. A partial failure can leave a published prerelease before its subscription changes. Keep both repositories online until verified. Correct product defects with a higher accepted build.
 
 ### First transition
 
@@ -187,16 +193,16 @@ succeeds, the maintainer Mac must complete its signed maturity assertion:
 python3 scripts/publish-release-maturity.py --tag v<VERSION> --output output/stable-<VERSION>/release-maturity.json --issue-number <ACCEPTANCE_ISSUE> --publish
 ```
 
-Use the concrete accepted numeric version and its canonical acceptance issue number. This command requires a public stable
+Use the concrete accepted numeric version and its canonical acceptance issue number. This command requires access to the promoted source
 GitHub release and its stable appcast, downloads the published ZIP, verifies its
 Sparkle signature against the pinned existing Keychain account, and binds the
 assertion to the version, build, archive digest, executable digest and signed resource-seal digest. Sparkle
 signs the raw assertion with the existing key without exporting private material.
 The script creates `maturity/v<VERSION>.json` on the existing `update-feeds`
 branch without replacing an existing proof, and reads it back byte for byte.
-It preserves all release assets and other feed files, so the central promoter’s
-exact inventory and replay checks remain valid. It does not rebuild or install the app, change tags,
-select a subscription, or classify a release. Retain this assertion as immutable
+It preserves all source release assets and other source feed files for central replay checks.
+It then publishes the same signed archive to LeonardoMD.app, updates its release classification
+and verifies the public feeds. It does not rebuild or install the app. Retain this assertion as immutable
 publication evidence. A failed publication can be recovered by reading that branch file
 and comparing it with the preserved output before retrying; do not overwrite it.
 

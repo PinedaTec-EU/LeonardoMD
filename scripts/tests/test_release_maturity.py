@@ -77,13 +77,18 @@ class ReleaseMaturityTests(unittest.TestCase):
                 return ""
 
             arguments = ["publish-release-maturity.py", "--tag", "v0.1.601", "--output", str(output), "--issue-number", "257", "--publish"]
-            with patch.object(sys, "argv", arguments), patch.object(maturity, "run", side_effect=command):
+            with (patch.object(sys, "argv", arguments), patch.object(maturity, "run", side_effect=command),
+                  patch.object(maturity.subprocess, "run") as mirror):
                 if prerelease or account_key or changed:
                     with self.assertRaises(ValueError):
                         maturity.main()
                     self.assertFalse(uploads)
+                    mirror.assert_not_called()
                 else:
                     maturity.main()
+                    mirror.assert_called_once_with([sys.executable,
+                        str(maturity.ROOT / "scripts/publish-public-release.py"),
+                        "v0.1.601", "stable", "--publish"], check=True)
                     self.assertEqual(uploads, [output.read_bytes()])
                     self.assertEqual(len(requests), 1)
                     self.assertFalse(any("--clobber" in args for args in commands))

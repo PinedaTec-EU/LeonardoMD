@@ -2,7 +2,7 @@
 """Authenticate installed stable maturity after successful exact-artifact promotion.
 
 Runs on the maintainer Mac; Sparkle reads the existing signing key from Keychain.
-No package bytes, update subscriptions, tags or release classification are changed.
+Leaves the promoted source release untouched. --publish also completes public delivery.
 """
 import argparse
 import base64
@@ -11,6 +11,7 @@ import json
 import plistlib
 import re
 import subprocess
+import sys
 import tempfile
 import xml.etree.ElementTree as ET
 import zipfile
@@ -61,7 +62,7 @@ def main():
     parser.add_argument("--tag", required=True)
     parser.add_argument("--account", default="LeonardoMD-stable")
     parser.add_argument("--issue-number", type=int, required=True, help="Canonical acceptance issue for the publication commit")
-    parser.add_argument("--publish", action="store_true", help="Publish verified proof on update-feeds without changing release assets")
+    parser.add_argument("--publish", action="store_true", help="Publish the proof and complete verified distribution on LeonardoMD.app")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     if not re.fullmatch(r"v(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.[1-9][0-9]*", args.tag):
@@ -134,6 +135,9 @@ def main():
             if (readback.get("type") != "file" or readback.get("encoding") != "base64"
                     or base64.b64decode(readback["content"]) != proof.encode()):
                 raise ValueError("Published proof differs from signed proof")
+            # The signed assertion is immutable. If forwarding fails, retry only the mirror.
+            subprocess.run([sys.executable, str(ROOT / "scripts/publish-public-release.py"),
+                            args.tag, "stable", "--publish"], check=True)
         print(f"Verified stable maturity for {version}; published={args.publish}; output={args.output}")
 
 

@@ -38,8 +38,10 @@ issue-linked PR/CI/judge and source compilation-count rules.
 
 Complete the public distribution step in [the release contract](../../doc/releases.md#public-distribution-and-bridge-release)
 after source beta publication and again after signed stable maturity publication.
-Run the maintainer mirror for the selected tag and channel. Verify anonymous
-readback from LeonardoMD.app before reporting public availability. Keep the
+For an authorized beta use `LEONARDO_CHANNEL=beta ./scripts/prepare-release.sh --publish-beta SOURCE_SHA`.
+For stable use the signed maturity command with `--publish` after central promotion.
+Both paths deliver to LeonardoMD.app and check anonymous readback automatically.
+Use the documented recovery commands for interrupted publication. Keep the
 original feeds available until bridge acceptance.
 
 The selected beta tag must still resolve to its accepted source and every

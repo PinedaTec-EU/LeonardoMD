@@ -96,33 +96,89 @@ def subscriptions(stable, incoming, channel, previous=None):
     return incoming
 
 
-def publish_assets(tag, channel, paths, notes):
+def publish_assets(tag, channel, paths, notes, *, repo=PUBLIC, target="main"):
+    if repo not in (SOURCE, PUBLIC) or (repo == SOURCE and channel != "beta"):
+        raise ValueError("Source stable promotion belongs to the central promoter")
     # A beta has beta-appcast.xml only. Promotion adds appcast.xml without replacing bytes.
-    releases = json.loads(run("gh", "release", "list", "-R", PUBLIC, "--limit", "100",
+    releases = json.loads(run("gh", "release", "list", "-R", repo, "--limit", "100",
                               "--json", "tagName,isDraft,isPrerelease"))
     prior = next((r for r in releases if r["tagName"] == tag), None)
     if not prior:
-        run("gh", "release", "create", tag, "-R", PUBLIC, "--draft", "--target", "main",
+        run("gh", "release", "create", tag, "-R", repo, "--draft", "--target", target,
             "--title", "LeonardoMD " + tag[1:], "--notes-file", notes)
-    remote = json.loads(run("gh", "release", "view", tag, "-R", PUBLIC,
+    remote = json.loads(run("gh", "release", "view", tag, "-R", repo,
                             "--json", "assets,isDraft,isPrerelease"))
+    if repo == SOURCE and run("gh", "release", "view", tag, "-R", repo, "--json",
+                              "targetCommitish", "--jq", ".targetCommitish") != target:
+        raise ValueError("Existing source release targets another commit")
     if not remote["isDraft"] and not remote["isPrerelease"] and channel == "beta":
         raise ValueError("Cannot demote a public stable release")
     existing = {a["name"]: a["digest"] for a in remote["assets"]}
+    allowed = {p.name for p in paths}
+    if repo == PUBLIC and channel == "stable":
+        allowed.add("beta-appcast.xml")
+    if existing.keys() - allowed:
+        raise ValueError("Unexpected release asset inventory")
     for path in paths:
         if path.name in existing and existing[path.name] != digest(path):
             raise ValueError("Immutable public asset mismatch: " + path.name)
     for path in paths:
         if path.name not in existing:
-            run("gh", "release", "upload", tag, "-R", PUBLIC, path)
-    uploaded = json.loads(run("gh", "release", "view", tag, "-R", PUBLIC, "--json", "assets"))
+            run("gh", "release", "upload", tag, "-R", repo, path)
+    uploaded = json.loads(run("gh", "release", "view", tag, "-R", repo, "--json", "assets"))
     hashes = {a["name"]: a["digest"] for a in uploaded["assets"]}
-    if any(hashes.get(p.name) != digest(p) for p in paths):
+    if hashes.keys() - allowed or any(hashes.get(p.name) != digest(p) for p in paths):
         raise ValueError("Uploaded assets do not match")
     if remote["isDraft"] or (remote["isPrerelease"] and channel == "stable"):
         flags = ["--latest", "--prerelease=false"] if channel == "stable" else ["--prerelease"]
-        run("gh", "release", "edit", tag, "-R", PUBLIC, "--draft=false",
+        run("gh", "release", "edit", tag, "-R", repo, "--draft=false",
             "--title", "LeonardoMD " + tag[1:] + (" Beta" if channel == "beta" else ""), *flags)
+
+
+def verify_identity(tag, info):
+    key = plistlib.loads((ROOT / "scripts/Info.plist").read_bytes())["LeonardoUpdatePublicKey"]
+    if (info.get("SUPublicEDKey") != key or info.get("LeonardoUpdatePublicKey") != key
+            or info.get("CFBundleIdentifier") != "eu.pinedatec.LeonardoMD"
+            or run(TOOLS / "generate_keys", "--account", ACCOUNT, "-p") != key):
+        raise ValueError("Unexpected signing identity")
+    if tag != "v0.5.2613":
+        expected = {"SUFeedURL": f"https://github.com/{PUBLIC}/releases/latest/download/appcast.xml",
+                    "LeonardoStableFeedURL": f"https://github.com/{PUBLIC}/releases/latest/download/appcast.xml",
+                    "LeonardoBetaFeedURL": f"https://raw.githubusercontent.com/{PUBLIC}/update-feeds/beta/appcast.xml"}
+        if any(info.get(k) != v for k, v in expected.items()):
+            raise ValueError("Bridge package must use public endpoints on both channels")
+
+
+def verify_carried(directory, tree, tag, candidate=None):
+    """Only reuse canonical enclosures verified against the pinned Sparkle account."""
+    seen = {tag.split(".")[-1]}
+    for item in tree.findall("./channel/item"):
+        version = item.findtext(feeds.SPARKLE + "shortVersionString", "")
+        if item is candidate:
+            continue
+        if version == tag[1:]:
+            raise ValueError("Duplicate candidate in inherited subscription")
+        if not re.fullmatch(r"[0-9]+[.][0-9]+[.][1-9][0-9]*", version):
+            raise ValueError("Invalid inherited version")
+        build = version.split(".")[-1]
+        if build in seen or item.findtext(feeds.SPARKLE + "version") != build:
+            raise ValueError("Conflicting inherited build")
+        seen.add(build)
+        channel = item.get(feeds.LEONARDO + "channel")
+        if channel not in {"stable", "beta"}:
+            raise ValueError("Invalid inherited channel")
+        feeds.validate_sparkle_channel(item, channel)
+        archive = directory / f"LeonardoMD-{version}.zip"
+        url = f"https://github.com/{PUBLIC}/releases/download/v{version}/{archive.name}"
+        enclosure = item.find("enclosure")
+        if len(item.findall("enclosure")) != 1 or enclosure.get("url") != url:
+            raise ValueError("Unexpected inherited archive")
+        run("curl", "-qfsSL", "--proto", "=https", "--retry", "3", "--max-time", "180",
+            "--output", archive, url)
+        if archive.stat().st_size != int(enclosure.attrib["length"]):
+            raise ValueError("Inherited archive length mismatch")
+        run(TOOLS / "sign_update", "--account", ACCOUNT, "--verify", archive,
+            enclosure.attrib[feeds.SPARKLE + "edSignature"])
 
 
 def mirror(directory, tag, channel, publish):
@@ -141,15 +197,7 @@ def mirror(directory, tag, channel, publish):
         if digest(file) != source[file.name]:
             raise ValueError("Source digest mismatch")
     payload, info = proofs.publication(archive, version)
-    key = plistlib.loads((ROOT / "scripts/Info.plist").read_bytes())["LeonardoUpdatePublicKey"]
-    if info.get("SUPublicEDKey") != key or run(TOOLS / "generate_keys", "--account", ACCOUNT, "-p") != key:
-        raise ValueError("Unexpected signing identity")
-    if tag != "v0.5.2613":
-        expected = {"SUFeedURL": f"https://github.com/{PUBLIC}/releases/latest/download/appcast.xml",
-                    "LeonardoStableFeedURL": f"https://github.com/{PUBLIC}/releases/latest/download/appcast.xml",
-                    "LeonardoBetaFeedURL": f"https://raw.githubusercontent.com/{PUBLIC}/update-feeds/beta/appcast.xml"}
-        if any(info.get(k) != v for k, v in expected.items()):
-            raise ValueError("Bridge package must use public endpoints on both channels")
+    verify_identity(tag, info)
     tree = relocate(feed, tag, channel)
     module("verify-update-archive").verify(feed, directory, TOOLS / "sign_update", ACCOUNT)
     public_feed = directory / ("beta-appcast.xml" if channel == "beta" else "appcast.xml")
@@ -182,7 +230,10 @@ def mirror(directory, tag, channel, publish):
         stable.parent.mkdir(exist_ok=True)
         stable.write_bytes(public_feed.read_bytes())
     combined.parent.mkdir(exist_ok=True)
-    subscriptions(stable.read_bytes(), tree, channel, previous).write(combined, encoding="utf-8", xml_declaration=True)
+    candidate = tree.find("./channel/item")
+    combined_tree = subscriptions(stable.read_bytes(), tree, channel, previous)
+    verify_carried(directory, combined_tree, tag, candidate)
+    combined_tree.write(combined, encoding="utf-8", xml_declaration=True)
     print(tag, channel, digest(archive), "publish:", publish)
     if not publish:
         return
