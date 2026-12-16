@@ -139,8 +139,8 @@ class UpdateMetadataTests(unittest.TestCase):
             path = Path(directory) / "Info.plist"
             original = (ROOT / "scripts/Info.plist").read_bytes()
             for channel, version, url in (
-                ("beta", "1.2.3", "https://github.com/PinedaTec-EU/LeonardoMD/releases/latest/download/appcast.xml"),
-                ("stable", "1.2.3", "https://raw.githubusercontent.com/PinedaTec-EU/LeonardoMD/update-feeds/beta/appcast.xml"),
+                ("beta", "1.2.3", "https://github.com/PinedaTec-EU/LeonardoMD.app/releases/latest/download/appcast.xml"),
+                ("stable", "1.2.3", "https://raw.githubusercontent.com/PinedaTec-EU/LeonardoMD.app/update-feeds/beta/appcast.xml"),
             ):
                 path.write_bytes(original)
                 with self.assertRaises(ValueError):
@@ -164,7 +164,7 @@ class UpdateMetadataTests(unittest.TestCase):
                     path.write_bytes(original)
                     with self.assertRaises(ValueError):
                         configure(path, {"LEONARDO_CHANNEL": channel, "LEONARDO_VERSION": version,
-                                         "LEONARDO_FEED_URL": f"https://{host}./PinedaTec-EU/LeonardoMD/{variant}"})
+                                         "LEONARDO_FEED_URL": f"https://{host}./PinedaTec-EU/LeonardoMD.app/{variant}"})
                     self.assertEqual(path.read_bytes(), original)
 
     def test_redirect_aliases_cannot_cross_channels(self):
@@ -176,7 +176,7 @@ class UpdateMetadataTests(unittest.TestCase):
                 ("stable", "1.2.3", "raw.githubusercontent.com", "update-feeds/beta/appcast.xml", "raw.github.com"),
                 ("beta", "1.2.3", "github.com", "releases/latest/download/appcast.xml", "www.github.com"),
             ):
-                canonical = f"/PinedaTec-EU/LeonardoMD/{suffix}"
+                canonical = f"/PinedaTec-EU/LeonardoMD.app/{suffix}"
                 for url in (f"https://{host}/{canonical}",
                             f"https://{alias}{canonical}",
                             f"https://{host}{canonical.upper()}",
