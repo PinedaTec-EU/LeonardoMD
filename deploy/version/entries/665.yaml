@@ -1,6 +1,0 @@
-{
-  "delta": {
-    "build": 6
-  },
-  "summary": "New notes open ready to edit in Markdown or Leonardo format. Automatic conversion has been removed. Markdown stays Markdown after saving and reopening. To resize tables, choose Save as MDLF to create a Leonardo copy first."
-}

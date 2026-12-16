@@ -2,6 +2,14 @@
 
 These versions are materialized. Publication or deployment is not claimed.
 
+## 0.5.2609
+
+- #664 Fixed: Respect new note format and open in edit mode ([#665](https://github.com/PinedaTec-EU/LeonardoMD/pull/665))
+
+<p>New notes open ready to edit in Markdown or Leonardo format. Automatic conversion has been removed. Markdown stays Markdown after saving and reopening. To resize tables, choose Save as MDLF to create a Leonardo copy first.</p>
+
+Source: `75457a59d79cbcbd6f6901028cc7aad702671476`. Delta: `{"build": 6}`.
+
 ## 0.5.2603
 
 - #622 Added: Show synchronization transfer progress ([#624](https://github.com/PinedaTec-EU/LeonardoMD/pull/624))
