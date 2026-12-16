@@ -3,18 +3,16 @@
     <channel>
         <title>LeonardoMD</title>
         <item leonardo:channel="beta">
-            <title>0.5.2609</title>
-            <pubDate>Wed, 16 Dec 2026 13:53:15 +0100</pubDate>
+            <title>0.5.2613</title>
+            <pubDate>Wed, 16 Dec 2026 16:05:08 +0100</pubDate>
             <sparkle:channel>beta</sparkle:channel>
-            <sparkle:version>2609</sparkle:version>
-            <sparkle:shortVersionString>0.5.2609</sparkle:shortVersionString>
+            <sparkle:version>2613</sparkle:version>
+            <sparkle:shortVersionString>0.5.2613</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
             <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
-            <description sparkle:format="markdown">- New notes open ready to edit in your chosen Markdown or Leonardo format. Markdown stays Markdown when saved and reopened. Automatic conversion has been removed. To resize tables, choose **Save as MDLF** to create a Leonardo copy.
-- Follow synchronization progress and transfer speed on Mac.
-- A compass animation appears while opening MDLZ packages and respects Reduce Motion.
+            <description sparkle:format="markdown">- The English and Spanish guides now explain how to disconnect a retired Mac in Little Leonardo, even when it is offline. The mobile action requires a compatible Little Leonardo build. This Mac update does not install the mobile app.
 </description>
-            <enclosure url="https://github.com/PinedaTec-EU/LeonardoMD/releases/download/v0.5.2609/LeonardoMD-0.5.2609.zip" length="30713084" type="application/octet-stream" sparkle:edSignature="+SDDoeTRBeDPbDqMLtglFJsHrS0UIc0mdoboVkCamkb/1v/bAKVVUc8kj8w8aRfCHE2kg1mRAudyIrcnbVL6Bw==" />
+            <enclosure url="https://github.com/PinedaTec-EU/LeonardoMD/releases/download/v0.5.2613/LeonardoMD-0.5.2613.zip" length="30713460" type="application/octet-stream" sparkle:edSignature="9SgnKI0ZhLQJsImWBS+9N4OGPUFGeCjo8h3cQ2tN9UfhCsVwpuCxcPd02Ph33ayncfRpuhvPpiPBPdjfT57iBg==" />
         </item>
     <item leonardo:channel="stable">
             <title>0.3.1959</title>
