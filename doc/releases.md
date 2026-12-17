@@ -1,5 +1,29 @@
 # Signed macOS releases
 
+## Public distribution and bridge release
+
+[Migration #670](https://github.com/PinedaTec-EU/LeonardoMD/issues/670) separates the **source** repository from [public downloads](https://github.com/PinedaTec-EU/LeonardoMD.app/releases). The source release, tag, appcast, ledger, central promotion and signed maturity payload keep their original repository identity. The public tag points at documentation in the distribution repository. Never push a source ref into that repository.
+
+### Release commands
+
+Use the signing Mac and the existing GitHub CLI account with release and content access to both repositories. The central promoter still controls the source stable release. No signing material or additional cross-repository credential is sent to Actions. Serialize publication and use an integrated, clean checkout of the materialized version.
+
+1. For a publication authorized by the owner, set the normal release environment below. Run `LEONARDO_CHANNEL=beta ./scripts/prepare-release.sh --publish-beta SOURCE_SHA` with the full accepted commit. Without the flag, preparation stays local. The command checks the signed and stapled ZIP, publishes the original prerelease, delivers the public prerelease, checks anonymous downloads, then advances the original combined feed using its previous revision. Both subscriptions now offer the signed candidate for hosted acceptance.
+2. After actual acceptance, dispatch the central promotion from this source repository as before. Wait until it succeeds. Run the signed maturity command below. Its `--publish` step now automatically publishes the verified public stable release, signed proof and feeds. No second upload command is needed. A newer beta stays in the combined subscription.
+3. Check both channels independently. Record public release URL, source SHA, build, archive digest and actual install/relaunch results. Only the ZIP, notes, channel metadata and signed proof are copied. The public README, format resources and guides are maintained separately.
+
+### Recovery after an interruption
+
+- For already prepared beta assets, run `python3 scripts/publish-beta.py --tag TAG --source-sha SOURCE_SHA` to validate the exact checkout and package. Add `--publish` to resume both publications without rebuilding. A changed archive, incorrect target or unexpected asset stops the operation.
+- If the signed stable proof already exists on the source feed branch, compare it with the preserved local output. Run `python3 scripts/publish-public-release.py TAG stable --publish` to resume the public step only. Omit `--publish` for a read-only rehearsal.
+- On stale CDN content retry after propagation. On an unexpected digest, changed release or newer build, stop and reconcile first. Never overwrite an archive or lower a build to recover. A partial failure can leave a published prerelease before its subscription changes. Keep both repositories online until verified. Correct product defects with a higher accepted build.
+
+### First transition
+
+The baseline v0.5.2613 ZIP still reads the original feeds. Uploading it elsewhere cannot migrate an installation. The first accepted build with the new plist is the bridge. Both original channels must offer the bridge following normal beta and stable acceptance. Keep the original repository public until the existing user confirms the new version and a second successful update check. Verify Stable and Beta on the maintainer installation separately. No preference reset or manual XML editing is needed.
+
+After stable acceptance, update the [transition guide](https://github.com/PinedaTec-EU/LeonardoMD.app/blob/main/docs/actualizaciones.md) with the actual bridge version and download link. For manual recovery save documents, quit, replace the app with the newer signed ZIP in Applications and verify the installed version and channel. Keep the original installation available for recovery and never downgrade a newer beta. A visibility change is a separate owner decision. Before it, check the central promoter and source workflows can still read private assets, and audit remaining source links in Help and release history.
+
 ## Prerequisites
 
 The maintainer needs a Developer ID Application identity, an existing `notarytool` Keychain profile, and a Sparkle Ed25519 signing key in the login Keychain. The stable LeonardoMD Keychain account is `LeonardoMD-stable`; set `SPARKLE_KEY_ACCOUNT=LeonardoMD-stable` and read its public key with `generate_keys --account LeonardoMD-stable -p`. Generate a missing Sparkle key once using `.build/artifacts/sparkle/Sparkle/bin/generate_keys` after resolving the package. Keep the private key and Apple credentials out of the repository and release assets. Back up the key securely. Only its public value is embedded in the app.
@@ -91,7 +115,7 @@ Install an older signed app in a writable Applications folder and publish a newe
 
 Set `LEONARDO_CHANNEL=beta` while keeping `LEONARDO_VERSION` equal to the numeric canonical version (for example, `0.1.56`) and `LEONARDO_BUILD` equal to its third segment. Do not append beta, alpha or other maturity suffixes: the visible version is identical across channels. Before publishing a newly built package, materialize a new ledger build greater than every previously published build. Promoting an existing accepted archive changes no package bytes and retains its version/build. Sparkle orders updates by this numeric build. Channel selection belongs only in bundle/feed metadata and GitHub prerelease status, not in version strings. Both channels must now use the existing `LeonardoMD-stable` signing account and stable public key. The public trust root is recorded in `scripts/Info.plist` as `LeonardoUpdatePublicKey`; distribution packaging rejects another key before metadata is written. No new key is generated. Release preparation defaults to `LeonardoMD-stable` and still compares the embedded key with the actual selected Keychain account.
 
-Bundles embed separate stable and beta endpoints. A fresh subscription always selects stable, including inside a beta package; the user can explicitly select beta in Preferences. Beta subscriptions use `https://raw.githubusercontent.com/PinedaTec-EU/LeonardoMD/update-feeds/beta/appcast.xml`. For controlled test endpoints use `LEONARDO_STABLE_FEED_URL` and `LEONARDO_BETA_FEED_URL`; `LEONARDO_FEED_URL` overrides only the packaged channel’s endpoint. The runtime delegate selects the endpoint from the user’s persisted choice. `SUFeedURL` remains stable by default. The feed branch is a publication target, not created by preparation. Generated beta-only release appcasts mark every item with `sparkle:channel=beta`; the stable-only appcast never opts into beta. The published beta subscription appcast combines both kinds without relabeling any entry. The verifier rejects prerelease tags in stable feeds. Initial public beta publication requires a GitHub prerelease (never latest) containing the ZIP, followed by an atomic update of the combined beta subscription feed. A later explicit central promotion may change that exact accepted prerelease to stable/latest. Every stable publication also refreshes the stable entries in that combined feed. Never replace the stable appcast with a beta feed.
+Bundles embed separate stable and beta endpoints. A fresh subscription always selects stable, including inside a beta package; the user can explicitly select beta in Preferences. Beta subscriptions use `https://raw.githubusercontent.com/PinedaTec-EU/LeonardoMD.app/update-feeds/beta/appcast.xml`. For controlled test endpoints use `LEONARDO_STABLE_FEED_URL` and `LEONARDO_BETA_FEED_URL`; `LEONARDO_FEED_URL` overrides only the packaged channel’s endpoint. The runtime delegate selects the endpoint from the user’s persisted choice. `SUFeedURL` remains stable by default. The feed branch is a publication target, not created by preparation. Generated beta-only release appcasts mark every item with `sparkle:channel=beta`; the stable-only appcast never opts into beta. The published beta subscription appcast combines both kinds without relabeling any entry. The verifier rejects prerelease tags in stable feeds. Initial public beta publication requires a GitHub prerelease (never latest) containing the ZIP, followed by an atomic update of the combined beta subscription feed. A later explicit central promotion may change that exact accepted prerelease to stable/latest. Every stable publication also refreshes the stable entries in that combined feed. Never replace the stable appcast with a beta feed.
 
 `LEONARDO_NOTARIZE=0` permits a **local beta candidate only** when a notarytool profile is unavailable. It remains Developer ID signed and Ed25519 signed; Gatekeeper/notarization acceptance is not claimed. Stable preparation always requires notarization. Preparation verifies archive bytes using Sparkle's `sign_update --verify` after generating the appcast. The scripts do not publish releases, feeds, or tags.
 
@@ -169,16 +193,16 @@ succeeds, the maintainer Mac must complete its signed maturity assertion:
 python3 scripts/publish-release-maturity.py --tag v<VERSION> --output output/stable-<VERSION>/release-maturity.json --issue-number <ACCEPTANCE_ISSUE> --publish
 ```
 
-Use the concrete accepted numeric version and its canonical acceptance issue number. This command requires a public stable
+Use the concrete accepted numeric version and its canonical acceptance issue number. This command requires access to the promoted source
 GitHub release and its stable appcast, downloads the published ZIP, verifies its
 Sparkle signature against the pinned existing Keychain account, and binds the
 assertion to the version, build, archive digest, executable digest and signed resource-seal digest. Sparkle
 signs the raw assertion with the existing key without exporting private material.
 The script creates `maturity/v<VERSION>.json` on the existing `update-feeds`
 branch without replacing an existing proof, and reads it back byte for byte.
-It preserves all release assets and other feed files, so the central promoter’s
-exact inventory and replay checks remain valid. It does not rebuild or install the app, change tags,
-select a subscription, or classify a release. Retain this assertion as immutable
+It preserves all source release assets and other source feed files for central replay checks.
+It then publishes the same signed archive to LeonardoMD.app, updates its release classification
+and verifies the public feeds. It does not rebuild or install the app. Retain this assertion as immutable
 publication evidence. A failed publication can be recovered by reading that branch file
 and comparing it with the preserved output before retrying; do not overwrite it.
 
@@ -187,7 +211,7 @@ signed branch file is publicly available. The Linux central promoter deliberatel
 no maintainer Keychain access; central success alone does not sign this proof.
 The beta itself does not publish a stable assertion in advance.
 
-Supporting app versions check `https://raw.githubusercontent.com/PinedaTec-EU/LeonardoMD/update-feeds/maturity/v<VERSION>.json` for their own version's assertion on updater startup,
+Supporting app versions check `https://raw.githubusercontent.com/PinedaTec-EU/LeonardoMD.app/update-feeds/maturity/v<VERSION>.json` for their own version's assertion on updater startup,
 manual checks and completed scheduled checks, even if Sparkle offers no newer
 build. They verify the Ed25519 signature, repository and exact installed identity
 before changing the installed maturity in About, footer and Updates preferences.

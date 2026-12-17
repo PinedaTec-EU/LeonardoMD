@@ -233,6 +233,18 @@ jobs:
         run: python3 scripts/prime-sparkle-cache.py
       - name: Package app
         run: ./scripts/build-app.sh
+      - name: Check packaged Sparkle distribution endpoints
+        run: |
+          python3 - <<'PYTHON'
+          import plistlib
+          from pathlib import Path
+          info = plistlib.loads(Path("output/LeonardoMD.app/Contents/Info.plist").read_bytes())
+          stable = "https://github.com/PinedaTec-EU/LeonardoMD.app/releases/latest/download/appcast.xml"
+          beta = "https://raw.githubusercontent.com/PinedaTec-EU/LeonardoMD.app/update-feeds/beta/appcast.xml"
+          for name, url in (("SUFeedURL", stable), ("LeonardoStableFeedURL", stable), ("LeonardoBetaFeedURL", beta)):
+              if info.get(name) != url:
+                  raise SystemExit(f"Unexpected packaged {name}")
+          PYTHON
       - name: Verify packaged release changes
         env:
           EVIDENCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}

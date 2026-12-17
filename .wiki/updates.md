@@ -1,5 +1,7 @@
 # Application updates
 
+[Migration #670](https://github.com/PinedaTec-EU/LeonardoMD/issues/670) uses LeonardoMD.app for installed Stable, Beta and signed maturity downloads. Source release identity and archive signing remain unchanged. The explicit beta publication flag and the stable proof publisher both invoke the public mirror. Beta updates the original subscription after public verification. Stable preserves the central promotion and then mirrors the signed proof. Build 2613 still reads the original feeds. See [bridge acceptance and recovery](../doc/releases.md#public-distribution-and-bridge-release).
+
 Prelaunch packaging inspection under [#324](https://github.com/PinedaTec-EU/LeonardoMD/issues/324)
 resolves each embedded executable's dependency graph within the bundle, honoring
 ordered runpaths and each helper's executable context, and checks deep signatures plus
