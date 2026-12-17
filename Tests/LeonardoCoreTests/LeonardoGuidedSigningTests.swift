@@ -636,6 +636,56 @@ final class LeonardoGuidedSigningTests: XCTestCase {
         }
     }
 
+    func testPrivateSigningTurnBindsReplyAndRejectsReplay() throws {
+        let document = try makeDocument(requiredName: "Form complete")
+        var session = try LeonardoGuidedSigningSession(
+            document: document, at: now, documentLocation: "/Users/example/private.mdlf"
+        )
+        let signer = try profile(name: "Ana", number: "A-1", rubric: rubric(seed: 1))
+        let key = LeonardoSigningKeyPair(credentialID: "ana")
+        try assign(signer, key: key, to: "titular", session: &session)
+        let local = session
+        let request = try LeonardoSigningExchange(document: document, session: session,
+                                                    trustedCredentials: [key.credential], at: now)
+        let delivery = try LeonardoSigningDelivery(request: request, positionID: "titular")
+        let bytes = try delivery.payload()
+        let copy = try LeonardoSigningDelivery.decode(bytes, recordName: delivery.recordName)
+        XCTAssertEqual(copy.request, request)
+        XCTAssertThrowsError(try LeonardoSigningDelivery.decode(bytes, recordName: "unrelated"))
+        XCTAssertThrowsError(try LeonardoSigningDelivery(request: request, positionID: "testigo"))
+        XCTAssertThrowsError(try LeonardoSigningDelivery.decode(
+            Data(count: LeonardoSigningDelivery.maximumPayload + 1), recordName: delivery.recordName))
+        _ = try session.begin(positionID: "titular", document: document)
+        let targets = try session.targets(for: "titular", document: document)
+        for (index, target) in targets.enumerated() {
+            try session.confirmLocation(
+                positionID: "titular", fieldID: target.fieldID, occurrence: target.occurrence,
+                document: document, contextRead: true,
+                rubric: rubric(seed: index + 1), at: now.addingTimeInterval(Double(index + 1))
+            )
+        }
+        let trust = try LeonardoSigningTrustRegistry(credentials: [key.credential])
+        _ = try session.sign(
+            positionID: "titular", keyPair: key, document: document,
+            trustStore: trust, at: now.addingTimeInterval(10)
+        )
+
+
+        let reply = try LeonardoSigningExchange(document: document, session: session,
+                                                trustedCredentials: [key.credential], at: now.addingTimeInterval(11))
+        let verified = try copy.verifiedReply(reply, local: local, document: document, trustStore: trust)
+        XCTAssertEqual(verified.positions["titular"]?.signature, session.positions["titular"]?.signature)
+        XCTAssertThrowsError(try copy.verifiedReply(reply, local: verified, document: document, trustStore: trust))
+        XCTAssertThrowsError(try copy.verifiedReply(request, local: local, document: document, trustStore: trust))
+        var changed = document
+        changed.metadata.values["requiredName"] = .string("Modified after sending")
+        XCTAssertThrowsError(try copy.verifiedReply(reply, local: local, document: changed, trustStore: trust))
+        let another = try LeonardoGuidedSigningSession(document: document, at: now, documentLocation: "/another.mdlf")
+        XCTAssertThrowsError(try copy.verifiedReply(reply, local: another, document: document, trustStore: trust))
+        let unknown = try LeonardoSigningTrustRegistry(credentials: [])
+        XCTAssertThrowsError(try copy.verifiedReply(reply, local: local, document: document, trustStore: unknown))
+    }
+
     func testOfflineSigningExchangeRoundTripsAndRejectsChangedAuthoritativeSource() throws {
         let document = try makeDocument(requiredName: "Form complete")
         var session = try LeonardoGuidedSigningSession(
