@@ -43,3 +43,5 @@ product requirements live in `doc/US`.
 - [Little Leonardo Classic UI and rotating canvas](mobile-classic.md)
 
 - [Background helper upgrade](helper-upgrade.md) — launch identity, safe renewal and persistent consent fencing for #412.
+
+- [Private signing turns](modules/signing-cloud.md) — request trust, conditional replies and host responsibilities.

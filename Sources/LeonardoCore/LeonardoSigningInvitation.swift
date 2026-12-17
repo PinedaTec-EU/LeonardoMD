@@ -22,7 +22,8 @@ public struct LeonardoSigningSenders: Sendable {
 public struct LeonardoSigningInvitation: Sendable {
     public let delivery: LeonardoSigningDelivery
     public let senderKey: Data
-    let bytes: Data
+    /// Store only in protected local storage. Contains the document and its resources.
+    public let bytes: Data
 
     private struct Wire: Codable {
         let key: Data
@@ -53,7 +54,7 @@ public struct LeonardoSigningInvitation: Sendable {
         self.bytes = bytes
     }
 
-    static func open(_ bytes: Data, recordName: String, senders: LeonardoSigningSenders) throws -> Self? {
+    public static func open(_ bytes: Data, recordName: String, senders: LeonardoSigningSenders) throws -> Self? {
         guard bytes.count <= LeonardoSigningDelivery.maximumPayload else {
             throw LeonardoSigningDelivery.Failure.tooLarge
         }

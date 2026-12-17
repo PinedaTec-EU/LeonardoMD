@@ -12,7 +12,7 @@ public struct LeonardoSigningDelivery: Sendable {
     public var id: UUID { request.session.id }
 
     public init(request: LeonardoSigningExchange, positionID: String) throws {
-        guard request.session.state == .active,
+        guard request.session.state == .active, request.session.pendingPositionIDs.first == positionID,
               let position = request.session.positions[positionID],
               position.assignment != nil, position.signature == nil else {
             throw Failure.wrongTurn
@@ -51,7 +51,7 @@ public struct LeonardoSigningDelivery: Sendable {
 extension LeonardoSigningDelivery {
     // Leave room for both encrypted fields and CloudKit metadata in one record.
     static let maximumPayload = 384 * 1024
-    var recordName: String { "turn-\(id.uuidString)-\(request.session.completionOrder.count)" }
+    public var recordName: String { "turn-\(id.uuidString)-\(request.session.completionOrder.count)" }
 
     private struct Wire: Codable {
         let position: String

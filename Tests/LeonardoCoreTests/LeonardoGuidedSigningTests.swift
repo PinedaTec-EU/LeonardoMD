@@ -644,8 +644,13 @@ final class LeonardoGuidedSigningTests: XCTestCase {
         let signer = try profile(name: "Ana", number: "A-1", rubric: rubric(seed: 1))
         let key = LeonardoSigningKeyPair(credentialID: "ana")
         try assign(signer, key: key, to: "titular", session: &session)
-        let request = try LeonardoSigningExchange(document: document, session: session,
-                                                    trustedCredentials: [key.credential], at: now)
+        let witness = try profile(name: "Luis", number: "B-2", rubric: rubric(seed: 2))
+        let witnessKey = LeonardoSigningKeyPair(credentialID: "luis")
+        try assign(witness, key: witnessKey, to: "testigo", session: &session)
+        let twoSigners = try LeonardoSigningExchange(document: document, session: session,
+            trustedCredentials: [key.credential, witnessKey.credential], at: now)
+        XCTAssertThrowsError(try LeonardoSigningDelivery(request: twoSigners, positionID: "testigo"))
+        let request = twoSigners
         let delivery = try LeonardoSigningDelivery(request: request, positionID: "titular")
         let sender = LeonardoSigningKeyPair(credentialID: "mac")
         let replacement = LeonardoSigningKeyPair(credentialID: "mac")

@@ -29,13 +29,16 @@ public actor LeonardoSigningCloudMailbox {
 
     /// Discover unanswered records after launch, reconnect or a missed push.
     /// Results are untrusted candidates. Never notify or sign from this list alone.
-    public func pending(senders: LeonardoSigningSenders) async throws -> [LeonardoSigningInvitation] {
+    public func visitPending(
+        senders: LeonardoSigningSenders,
+        receive: @Sendable ([LeonardoSigningInvitation]) async throws -> Void
+    ) async throws {
         let query = CKQuery(recordType: Self.recordType, predicate: NSPredicate(value: true))
         var page = try await database.records(matching: query, resultsLimit: 16)
-        var pending: [LeonardoSigningInvitation] = []
         var seen = Set<CKRecord.ID>()
         while true {
             try Task.checkCancellation()
+            var pending: [LeonardoSigningInvitation] = []
             for (id, result) in page.matchResults {
                 let record = try result.get()
                 guard seen.insert(id).inserted, record.encryptedValues["reply"] == nil else { continue }
@@ -46,7 +49,8 @@ public actor LeonardoSigningCloudMailbox {
                       ) else { continue }
                 pending.append(invitation)
             }
-            guard let cursor = page.queryCursor else { return pending }
+            if !pending.isEmpty { try await receive(pending) }
+            guard let cursor = page.queryCursor else { return }
             page = try await database.records(continuingMatchFrom: cursor, resultsLimit: 16)
         }
     }

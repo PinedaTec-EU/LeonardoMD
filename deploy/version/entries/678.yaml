@@ -1,6 +1,6 @@
 {
   "delta": {
-    "build": 4
+    "build": 6
   },
-  "summary": "Leonardo Core validates a returned signature against its original signing turn and locally trusted keys before accepting it."
+  "summary": "Leonardo Core adds encrypted private CloudKit signing turns, silent refresh subscriptions, trusted sender filtering, conditional replies and verification against local documents and keys."
 }
