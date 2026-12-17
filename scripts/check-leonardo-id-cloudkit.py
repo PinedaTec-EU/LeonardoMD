@@ -58,7 +58,14 @@ def validate(bundle_id, entitlements, profile, expected_id, container, environme
     return team
 
 
-def inspect(app, expected_id, container, environment, platform):
+def validate_push(entitlements, profile, platform, environment):
+    key = {'macOS': 'com.apple.developer.aps-environment', 'iOS': 'aps-environment'}[platform]
+    expected = environment.lower()
+    require(profile['Entitlements'].get(key) == expected, 'Profile APNs environment missing or incorrect')
+    require(entitlements.get(key) == expected, 'Signed APNs environment missing or incorrect')
+
+
+def inspect(app, expected_id, container, environment, platform, require_push=False):
     contents = app / 'Contents'
     mac = platform == 'macOS'
     require(contents.is_dir() == mac, 'Unexpected application bundle layout')
@@ -71,7 +78,10 @@ def inspect(app, expected_id, container, environment, platform):
     with (root / 'Info.plist').open('rb') as stream:
         info = plistlib.load(stream)
     require(isinstance(info, dict) and info.get('CFBundlePackageType') == 'APPL', 'Invalid application Info.plist')
-    return validate(info.get('CFBundleIdentifier'), entitlements, profile, expected_id, container, environment)
+    team = validate(info.get('CFBundleIdentifier'), entitlements, profile, expected_id, container, environment)
+    if require_push:
+        validate_push(entitlements, profile, platform, environment)
+    return team
 
 
 def main():
@@ -80,14 +90,18 @@ def main():
     parser.add_argument('--ios-app', required=True, type=Path)
     parser.add_argument('--container', required=True)
     parser.add_argument('--environment', required=True, choices=['Development', 'Production'])
+    parser.add_argument('--require-push', choices=['mobile', 'both'],
+                        help='Also verify APNs grants for Little Leonardo or both signed apps')
     args = parser.parse_args()
     platform = 'configuration'
     try:
         require(args.container.startswith('iCloud.') and '*' not in args.container and len(args.container) > 7, "An explicit iCloud container is required")
         platform = 'macOS'
-        mac_team = inspect(args.mac_app, 'eu.pinedatec.LeonardoMD', args.container, args.environment, platform)
+        mac_team = inspect(args.mac_app, 'eu.pinedatec.LeonardoMD', args.container, args.environment, platform,
+                           require_push=args.require_push == 'both')
         platform = 'iOS'
-        ios_team = inspect(args.ios_app, 'eu.pinedatec.LittleLeonardo', args.container, args.environment, platform)
+        ios_team = inspect(args.ios_app, 'eu.pinedatec.LittleLeonardo', args.container, args.environment, platform,
+                           require_push=args.require_push is not None)
         require(mac_team == ios_team, "Applications belong to different teams")
     except ValidationError as error:
         print(f'FAIL ({platform}): {error}', file=sys.stderr)
@@ -96,6 +110,8 @@ def main():
         print('FAIL: signed CloudKit candidate validation failed', file=sys.stderr)
         return 1
     print('PASS: both signed applications authorize the requested CloudKit configuration')
+    if args.require_push:
+        print(f'PASS: static APNs grants ({args.require_push}), delivery untested')
     return 0
 
 

@@ -36,6 +36,31 @@ class CloudKitValidationTests(unittest.TestCase):
                               'eu.pinedatec.LeonardoMD', self.container,
                               'Development', self.now)
 
+    def test_push_requires_exact_platform_grants_in_both_sources(self):
+        for platform, key in [('macOS', 'com.apple.developer.aps-environment'), ('iOS', 'aps-environment')]:
+            for environment in ('Development', 'Production'):
+                signed = {key: environment.lower()}
+                profile = {'Entitlements': signed.copy()}
+                check.validate_push(signed, profile, platform, environment)
+                other = 'iOS' if platform == 'macOS' else 'macOS'
+                with self.assertRaises(check.ValidationError):
+                    check.validate_push(signed, profile, other, environment)
+                for source in (signed, profile['Entitlements']):
+                    for value in (None, '*', environment, ['production'],
+                                  'development' if environment == 'Production' else 'production'):
+                        with self.subTest(platform=platform, value=value), patch.dict(source, {key: value}):
+                            with self.assertRaises(check.ValidationError):
+                                check.validate_push(signed, profile, platform, environment)
+
+    def test_push_selection(self):
+        args = ['check', '--mac-app', 'Mac.app', '--ios-app', 'Mobile.app',
+                '--container', self.container, '--environment', 'Development']
+        for option, expected in [([], [False, False]), (['--require-push', 'mobile'], [False, True]),
+                                 (['--require-push', 'both'], [True, True])]:
+            with patch('sys.argv', args + option), patch.object(check, 'inspect', return_value='TEAM') as inspect:
+                self.assertEqual(check.main(), 0)
+                self.assertEqual([call.kwargs['require_push'] for call in inspect.call_args_list], expected)
+
     def test_valid(self):
         self.assertEqual(self.validate(), 'TEAM123')
 

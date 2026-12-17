@@ -228,3 +228,10 @@ Record the build identities and environment alongside the device results.
 Never commit profiles, certificates, account identifiers or entitlement
 dumps as evidence. Leave the feature disabled in ad hoc builds that lack
 the required entitlements.
+
+For signature requests, append `--require-push mobile` to check the iPhone
+and iPad app, or `--require-push both` when the Mac also needs push delivery.
+Require matching APNs environments in the signed executable and embedded
+profile. The default check covers CloudKit only. Even a passing push check
+does not establish subscription creation, alert permission, delivery, or
+successful signature verification. Test those separately on physical devices.
