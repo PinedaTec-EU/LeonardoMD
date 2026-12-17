@@ -8,6 +8,7 @@ product requirements live in `doc/US`.
 - [Native QA](../doc/validation/native-agent-qa.md) — launch, instance ownership,
   teardown and affected-screen checks. [#647](https://github.com/PinedaTec-EU/LeonardoMD/issues/647).
 
+- [Leonardo ID public card v1](../doc/format/leonardo-id-v1.md) — portable signed claims, fingerprint and interoperability fixture.
 - [System overview](system-overview.md)
 - [Project identity across macOS and iOS](project-identities.md)
 - [Open questions](open-questions.md)
