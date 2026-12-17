@@ -500,3 +500,5 @@ launchd registration, host setting or credential was changed. Browser, Stop-hook
 trust and installed-helper acceptance remain Beta scope.
 
 - [#645](https://github.com/PinedaTec-EU/LeonardoMD/issues/645): Mac MDLZ open and Little Leonardo remote preview share the Leonardo opening indicator. It reveals after 150 ms, uses a static mark with system Reduce Motion, and leaves each existing open/error path in charge of completion. Guide v185 documents the indicator in both locales.
+
+- 2026-12-17 · [PR #678](https://github.com/PinedaTec-EU/LeonardoMD/pull/678) introduces [private signing turns](modules/signing-cloud.md).

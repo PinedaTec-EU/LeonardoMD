@@ -1,0 +1,6 @@
+{
+  "delta": {
+    "build": 6
+  },
+  "summary": "Leonardo Core adds encrypted private CloudKit signing turns, silent refresh subscriptions, trusted sender filtering, conditional replies and verification against local documents and keys."
+}
