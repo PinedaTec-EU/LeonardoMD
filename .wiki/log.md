@@ -1,5 +1,7 @@
 # Changes
 
+- 2026-12-17 · [PR #663](https://github.com/PinedaTec-EU/LeonardoMD/pull/663) documents [profile recovery, role custody and device authorization](modules/leonardo-id.md).
+
 - 2026-11-29: [#618](https://github.com/PinedaTec-EU/LeonardoMD/issues/618) presents missing local documents with their filename, clipboard recovery for the original path, and Finder access to the original folder when present. Unrelated errors keep their existing presentation. Bilingual Guide v170 documents both recovery actions.
 
 - 2026-11-26: [#475](https://github.com/PinedaTec-EU/LeonardoMD/issues/475) preview follow-up selects only an installed real Python 3.9+ runtime from supported macOS paths, never invokes the `/usr/bin/python3` developer-tools shim, and reports an actionable preview-only recovery while ordinary Sync continues. The loopback registration boundary rejects managed `DesktopPeers`/`MobileSync` cache paths, including revoked remote content, and now rejects canonical local resources that resolve into those roots from an ordinary document. Bilingual Help advances to Guide v152. The local candidate builds and packages the helper; focused `BundledUserGuideTests` (4), `SyncHelperHostTests` (7), plugin tests (51) and guide package tests (3) pass. Native GUI acceptance remains intentionally outside this no-GUI handoff.

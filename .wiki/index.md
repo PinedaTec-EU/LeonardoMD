@@ -1,5 +1,7 @@
 # LeonardoMD agent context
 
+- [Leonardo ID module](modules/leonardo-id.md) — profile keys, device policy and signed CloudKit registry.
+
 Choose the affected topics below. Search [current state](current-state.md)
 by feature, symbol or issue and read the matching passages before the relevant
 source. Expand when dependencies or conflicting evidence require it. Human
@@ -9,6 +11,8 @@ product requirements live in `doc/US`.
   teardown and affected-screen checks. [#647](https://github.com/PinedaTec-EU/LeonardoMD/issues/647).
 
 - [Leonardo ID public card v1](../doc/format/leonardo-id-v1.md) — portable signed claims, fingerprint and interoperability fixture.
+- [Local Leonardo ID profiles](../doc/format/leonardo-id-local-profiles.md) — selection, key custody, encrypted recovery and dual-signed key transitions with independent fixtures.
+- [Leonardo ID device authorization](../doc/format/leonardo-id-devices.md) — device and authority key custody, signed device lists, revocation history, private CloudKit transport and fresh operation checks.
 - [System overview](system-overview.md)
 - [Project identity across macOS and iOS](project-identities.md)
 - [Open questions](open-questions.md)

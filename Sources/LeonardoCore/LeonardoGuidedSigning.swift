@@ -1,6 +1,34 @@
 import CryptoKit
 import Foundation
 
+/// Only this file can create a preparation, after the legacy validation sequence.
+/// Its session and proof are immutable snapshots; signing cannot commit into a
+/// different or subsequently edited session.
+struct LeonardoPreparedGuidedSignature: Sendable {
+    let proof: LeonardoSigningProof
+    private let session: LeonardoGuidedSigningSession
+    private let credential: LeonardoSigningCredential
+
+    fileprivate init(proof: LeonardoSigningProof, session: LeonardoGuidedSigningSession, credential: LeonardoSigningCredential) {
+        self.proof = proof; self.session = session; self.credential = credential
+    }
+
+    func sign(using keyPair: LeonardoSigningKeyPair) throws -> (session: LeonardoGuidedSigningSession, signature: LeonardoDetachedSignature) {
+        guard keyPair.credential == credential else { throw LeonardoSigningError.credentialMismatch }
+        var updated = session
+        guard var progress = updated.positions[proof.positionID] else { throw LeonardoSigningError.unknownPosition(proof.positionID) }
+        let signature = LeonardoDetachedSignature(proof: proof, signature: keyPair.sign(try LeonardoSignatureVerifier.canonicalData(proof)))
+        progress.signature = signature
+        progress.state = .signed
+        progress.updatedAt = proof.signedAt
+        updated.positions[proof.positionID] = progress
+        updated.completionOrder.append(proof.positionID)
+        updated.updatedAt = proof.signedAt
+        if updated.pendingPositionIDs.isEmpty { updated.state = .complete }
+        return (updated, signature)
+    }
+}
+
 public enum LeonardoRubricReuse: String, Codable, CaseIterable, Sendable {
     case new
     case session
@@ -435,10 +463,21 @@ public struct LeonardoGuidedSigningSession: Codable, Equatable, Sendable, Identi
         trustStore: LeonardoSigningTrustStore,
         at: Date
     ) throws -> LeonardoDetachedSignature {
+        let prepared = try prepareSigningProof(positionID: positionID, keyPair: keyPair, document: document,
+                                               resources: resources, trustStore: trustStore, at: at)
+        let signed = try prepared.sign(using: keyPair)
+        self = signed.session
+        return signed.signature
+    }
+
+    mutating func prepareSigningProof(
+        positionID: String, keyPair: LeonardoSigningKeyPair, document: LeonardoDocument,
+        resources: [LeonardoSigningResource], trustStore: LeonardoSigningTrustStore, at: Date
+    ) throws -> LeonardoPreparedGuidedSignature {
         try ensureActive(positionID: positionID)
         guard at.timeIntervalSince1970.isFinite else { throw LeonardoSigningError.invalidTimestamp }
         guard let snapshot else { throw LeonardoSigningError.incompletePosition(positionID) }
-        guard var progress = positions[positionID] else { throw LeonardoSigningError.unknownPosition(positionID) }
+        guard let progress = positions[positionID] else { throw LeonardoSigningError.unknownPosition(positionID) }
         guard progress.state != .signed else {
             throw LeonardoSigningError.positionAlreadySigned(positionID)
         }
@@ -482,18 +521,7 @@ public struct LeonardoGuidedSigningSession: Codable, Equatable, Sendable, Identi
             completionIndex: completionOrder.count,
             signedAt: at
         )
-        let signature = LeonardoDetachedSignature(
-            proof: proof,
-            signature: keyPair.sign(try LeonardoSignatureVerifier.canonicalData(proof))
-        )
-        progress.signature = signature
-        progress.state = .signed
-        progress.updatedAt = at
-        positions[positionID] = progress
-        completionOrder.append(positionID)
-        updatedAt = at
-        if pendingPositionIDs.isEmpty { state = .complete }
-        return signature
+        return LeonardoPreparedGuidedSignature(proof: proof, session: self, credential: keyPair.credential)
     }
 
     public func signatureVerification(
