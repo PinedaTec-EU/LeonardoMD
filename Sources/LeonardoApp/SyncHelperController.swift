@@ -336,10 +336,44 @@ final class SyncHelperController {
             try await unregisterAfterStop()
             guard expected == revision else { state = .disabled; return }
             let settings = try await configurations.loadGlobalPreferences(at: preferencesURL)
+            guard expected == revision, expectedLifecycle == lifecycleRevision else { return }
             guard settings.mobileSync.helperUpgradeToken == token else {
                 enabled = settings.mobileSync.helperEnabled; state = .disabled; return
             }
-            try service.register()
+            do {
+                try service.register()
+            } catch {
+                // A just-replaced app may not yet be visible to Service Management.
+                // Retry once inside the existing upgrade, even with Settings closed.
+                guard pending != nil, startup.attempts > 0 else { throw error }
+                for _ in 0..<startup.attempts {
+                    try await startup.pause()
+                    guard expected == revision, expectedLifecycle == lifecycleRevision else { return }
+                }
+                let latest = try await configurations.loadGlobalPreferences(at: preferencesURL)
+                guard expected == revision, expectedLifecycle == lifecycleRevision else { return }
+                try Task.checkCancellation()
+                guard latest.mobileSync.helperUpgradeToken == token else {
+                    enabled = latest.mobileSync.helperEnabled || latest.mobileSync.helperUpgradeToken != nil
+                    state = enabled ? .starting : .disabled
+                    return
+                }
+                switch service.status {
+                case .notRegistered, .notFound:
+                    try verifyPackage()
+                    try service.register()
+                case .requiresApproval:
+                    state = .approvalRequired
+                    self.error = nil
+                    return
+                case .enabled:
+                    // A concurrent registration must pass the normal identity check.
+                    nextUpgradeAttempt = .distantPast
+                    state = .starting
+                    return
+                @unknown default: throw error
+                }
+            }
             try await completeUpgrade(token, expected: expected)
         } catch {
             if expected != revision { state = .disabled; return }

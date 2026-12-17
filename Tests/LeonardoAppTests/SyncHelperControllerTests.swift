@@ -3596,6 +3596,63 @@ final class SyncHelperControllerTests: XCTestCase {
         XCTAssertEqual(registration.unregistrations, 0)
     }
 
+    func testPendingRegistrationRecoversWithoutOpeningSettings() async throws {
+        for failures in [1, 2] {
+            let fixture = try ControllerFixture(); defer { fixture.remove() }
+            let registration = HelperRegistrationFake()
+            registration.registrationFailures = failures
+            let control = HelperControlFake()
+            await control.setBuildIdentity(replacement)
+            try await fixture.configurations.setSyncHelperEnabled(true, at: fixture.preferences)
+            let token = UUID()
+            _ = try await fixture.configurations.beginSyncHelperUpgrade(token, at: fixture.preferences)
+            let helper = SyncHelperController(preferencesURL: fixture.preferences, configurations: fixture.configurations,
+                service: registration, client: control, expectedBuildIdentity: replacement,
+                startup: .init(attempts: 1, pause: {}), hasExecutable: { true }, verifyPackage: {})
+            await helper.refresh()
+            let saved = try await fixture.configurations.loadGlobalPreferences(at: fixture.preferences).mobileSync
+            XCTAssertEqual(registration.registrations, 2)
+            XCTAssertEqual(saved.helperEnabled, failures == 1)
+            XCTAssertEqual(saved.helperUpgradeToken, failures == 1 ? nil : token)
+            if failures == 2 { XCTAssertFalse(helper.online) }
+        }
+    }
+
+    func testRetryRespectsDisableAndSystemApproval() async throws {
+        for disable in [true, false] {
+            let fixture = try ControllerFixture(); defer { fixture.remove() }
+            let registration = HelperRegistrationFake()
+            registration.registrationFailures = 1
+            let barrier = StartupPauseBarrier()
+            try await fixture.configurations.setSyncHelperEnabled(true, at: fixture.preferences)
+            let token = UUID()
+            _ = try await fixture.configurations.beginSyncHelperUpgrade(token, at: fixture.preferences)
+            let helper = SyncHelperController(preferencesURL: fixture.preferences, configurations: fixture.configurations,
+                service: registration, client: HelperControlFake(), expectedBuildIdentity: replacement,
+                startup: .init(attempts: 1, pause: { await barrier.pause() }), hasExecutable: { true }, verifyPackage: {})
+            let task = Task { await helper.refresh() }
+            for _ in 0..<5000 {
+                if await barrier.isHeld { break }
+                try await Task.sleep(for: .milliseconds(1))
+            }
+            guard await barrier.isHeld else {
+                await barrier.release()
+                await task.value
+                return XCTFail("Missing registration retry")
+            }
+            if disable { await helper.setEnabled(false) }
+            else { registration.status = .requiresApproval }
+            await barrier.release()
+            await task.value
+            let saved = try await fixture.configurations.loadGlobalPreferences(at: fixture.preferences).mobileSync
+            XCTAssertEqual(registration.registrations, 1)
+            XCTAssertFalse(saved.helperEnabled)
+            XCTAssertEqual(saved.helperUpgradeToken, disable ? nil : token)
+            XCTAssertEqual(helper.state, disable ? .disabled : .approvalRequired)
+            XCTAssertFalse(helper.online)
+        }
+    }
+
     func testInterruptedUpgradeResumesFromDurableConsent() async throws {
         let fixture = try ControllerFixture(); defer { fixture.remove() }
         let registration = HelperRegistrationFake(); let control = HelperControlFake()
@@ -3873,7 +3930,15 @@ private enum HelperControlError: LocalizedError {
     var registrations = 0
     var unregistrations = 0
     var failUnregister = false
-    func register() { registrations += 1; status = registrationResult }
+    var registrationFailures = 0
+    func register() throws {
+        registrations += 1
+        if registrationFailures > 0 {
+            registrationFailures -= 1
+            throw POSIXError(.EINVAL)
+        }
+        status = registrationResult
+    }
     func unregister() async throws {
         if failUnregister { throw HelperControlError.unavailable }
         unregistrations += 1
