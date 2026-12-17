@@ -1,5 +1,7 @@
 # LeonardoMD agent context
 
+- [Leonardo ID module](modules/leonardo-id.md) — profile keys, device policy and signed CloudKit registry.
+
 Choose the affected topics below. Search [current state](current-state.md)
 by feature, symbol or issue and read the matching passages before the relevant
 source. Expand when dependencies or conflicting evidence require it. Human
