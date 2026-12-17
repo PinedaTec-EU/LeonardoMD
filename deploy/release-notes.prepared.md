@@ -2,6 +2,22 @@
 
 These versions are materialized. Publication or deployment is not claimed.
 
+## 0.5.2619
+
+- #670 Updated: migrate Sparkle delivery to LeonardoMD.app ([#671](https://github.com/PinedaTec-EU/LeonardoMD/pull/671))
+
+<p>LeonardoMD checks for stable and beta updates on LeonardoMD.app. The new download channel keeps the original signed Mac packages and verifies their availability without a GitHub account.</p>
+
+Source: `ab9ae03a34b0d97d13a2e5fed24c0ab1591ce732`. Delta: `{"build": 2}`.
+
+## 0.5.2617
+
+- #649 Added: portable Leonardo ID public cards ([#661](https://github.com/PinedaTec-EU/LeonardoMD/pull/661))
+
+<p>Leonardo Core can create and verify portable public identity cards with a display name, optional email and a key fingerprint without granting sender trust.</p>
+
+Source: `1af37c1f6a91ab2ebd32d30a6816a2b5c92c325b`. Delta: `{"build": 1}`.
+
 ## 0.5.2616
 
 - #676 Fixed: Keep automatic download failures out of modal alerts ([#677](https://github.com/PinedaTec-EU/LeonardoMD/pull/677))

@@ -65,8 +65,8 @@ def validate_feed(feed, channel):
             or parsed.path.startswith("//") or "%" in (parsed.hostname or "")
             or "\\" in feed or any(character.isspace() for character in feed)):
         raise ValueError("Update feed must use a canonical, unescaped path")
-    stable_feed = ("github.com", "/PinedaTec-EU/LeonardoMD/releases/latest/download/appcast.xml")
-    beta_feed = ("raw.githubusercontent.com", "/PinedaTec-EU/LeonardoMD/update-feeds/beta/appcast.xml")
+    stable_feed = ("github.com", "/PinedaTec-EU/LeonardoMD.app/releases/latest/download/appcast.xml")
+    beta_feed = ("raw.githubusercontent.com", "/PinedaTec-EU/LeonardoMD.app/update-feeds/beta/appcast.xml")
     forbidden_feed = stable_feed if channel == "beta" else beta_feed
     host = (parsed.hostname or "").rstrip(".")
     host = {"www.github.com": "github.com", "raw.github.com": "raw.githubusercontent.com"}.get(host, host)
