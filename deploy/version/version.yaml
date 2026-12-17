@@ -1611,9 +1611,19 @@
       "pr": 677,
       "summary": "Little Leonardo logs automatic offline download failures without interrupting your work. Manual retries still show errors.",
       "to_version": "0.5.2616"
+    },
+    {
+      "delta": {
+        "build": 1
+      },
+      "from_version": "0.5.2616",
+      "merge_sha": "1af37c1f6a91ab2ebd32d30a6816a2b5c92c325b",
+      "pr": 661,
+      "summary": "Leonardo Core can create and verify portable public identity cards with a display name, optional email and a key fingerprint without granting sender trust.",
+      "to_version": "0.5.2617"
     }
   ],
-  "current_version": "0.5.2616",
+  "current_version": "0.5.2617",
   "initial_version": "0.1.56",
   "schema_version": 1,
   "segments": [
