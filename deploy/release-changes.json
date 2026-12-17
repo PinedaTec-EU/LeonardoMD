@@ -1621,6 +1621,16 @@
       "pr": 661,
       "summary": "Leonardo Core can create and verify portable public identity cards with a display name, optional email and a key fingerprint without granting sender trust.",
       "to_version": "0.5.2617"
+    },
+    {
+      "delta": {
+        "build": 2
+      },
+      "from_version": "0.5.2617",
+      "merge_sha": "ab9ae03a34b0d97d13a2e5fed24c0ab1591ce732",
+      "pr": 671,
+      "summary": "LeonardoMD checks for stable and beta updates on LeonardoMD.app. The new download channel keeps the original signed Mac packages and verifies their availability without a GitHub account.",
+      "to_version": "0.5.2619"
     }
   ],
   "initial_version": "0.1.56",
@@ -1631,5 +1641,5 @@
     "feature",
     "build"
   ],
-  "version": "0.5.2617"
+  "version": "0.5.2619"
 }
