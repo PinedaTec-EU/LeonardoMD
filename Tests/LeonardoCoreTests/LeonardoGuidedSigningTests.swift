@@ -636,6 +636,43 @@ final class LeonardoGuidedSigningTests: XCTestCase {
         }
     }
 
+    func testPrivateInvitationChecksSenderBeforePresenting() throws {
+        let document = try makeDocument(requiredName: "Form complete")
+        var session = try LeonardoGuidedSigningSession(
+            document: document, at: now, documentLocation: "/Users/example/private.mdlf"
+        )
+        let signer = try profile(name: "Ana", number: "A-1", rubric: rubric(seed: 1))
+        let key = LeonardoSigningKeyPair(credentialID: "ana")
+        try assign(signer, key: key, to: "titular", session: &session)
+        let request = try LeonardoSigningExchange(document: document, session: session,
+                                                    trustedCredentials: [key.credential], at: now)
+        let delivery = try LeonardoSigningDelivery(request: request, positionID: "titular")
+        let sender = LeonardoSigningKeyPair(credentialID: "mac")
+        let replacement = LeonardoSigningKeyPair(credentialID: "mac")
+        let invitation = try LeonardoSigningInvitation(delivery: delivery, sender: sender)
+        let allowed = LeonardoSigningSenders(trusted: [sender.credential.publicKey], blocked: [])
+        let blocked = LeonardoSigningSenders(trusted: [sender.credential.publicKey], blocked: [sender.credential.publicKey])
+        let unknown = LeonardoSigningSenders(trusted: [replacement.credential.publicKey], blocked: [])
+        func open(_ data: Data, _ policy: LeonardoSigningSenders) throws -> LeonardoSigningInvitation? {
+            try LeonardoSigningInvitation.open(data, recordName: delivery.recordName, senders: policy)
+        }
+        XCTAssertEqual(try open(invitation.bytes, allowed)?.delivery.request, request)
+        XCTAssertNil(try open(invitation.bytes, blocked))
+        XCTAssertNil(try open(invitation.bytes, unknown))
+        var wire = try XCTUnwrap(PropertyListSerialization.propertyList(
+            from: invitation.bytes, format: nil
+        ) as? [String: Data])
+        for field in ["signature", "payload"] {
+            var modified = wire
+            modified[field] = Data([0])
+            let bytes = try PropertyListSerialization.data(fromPropertyList: modified, format: .binary, options: 0)
+            XCTAssertThrowsError(try open(bytes, allowed))
+        }
+        wire["key"] = replacement.credential.publicKey
+        let changed = try PropertyListSerialization.data(fromPropertyList: wire, format: .binary, options: 0)
+        XCTAssertThrowsError(try open(changed, unknown))
+    }
+
     func testPrivateSigningTurnBindsReplyAndRejectsReplay() throws {
         let document = try makeDocument(requiredName: "Form complete")
         var session = try LeonardoGuidedSigningSession(

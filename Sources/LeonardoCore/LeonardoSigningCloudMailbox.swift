@@ -29,66 +29,68 @@ public actor LeonardoSigningCloudMailbox {
 
     /// Discover unanswered records after launch, reconnect or a missed push.
     /// Results are untrusted candidates. Never notify or sign from this list alone.
-    public func pending() async throws -> [LeonardoSigningDelivery] {
+    public func pending(senders: LeonardoSigningSenders) async throws -> [LeonardoSigningInvitation] {
         let query = CKQuery(recordType: Self.recordType, predicate: NSPredicate(value: true))
         var page = try await database.records(matching: query, resultsLimit: 16)
-        var pending: [LeonardoSigningDelivery] = []
+        var pending: [LeonardoSigningInvitation] = []
         var seen = Set<CKRecord.ID>()
         while true {
             try Task.checkCancellation()
             for (id, result) in page.matchResults {
                 let record = try result.get()
                 guard seen.insert(id).inserted, record.encryptedValues["reply"] == nil else { continue }
-                guard let bytes = record.encryptedValues["request"] as? Data else {
-                    throw LeonardoSigningDelivery.Failure.malformed
-                }
-                pending.append(try LeonardoSigningDelivery.decode(bytes, recordName: id.recordName))
+                // Quarantine malformed or untrusted rows without hiding valid siblings.
+                guard let bytes = record.encryptedValues["request"] as? Data,
+                      let invitation = try? LeonardoSigningInvitation.open(
+                          bytes, recordName: id.recordName, senders: senders
+                      ) else { continue }
+                pending.append(invitation)
             }
             guard let cursor = page.queryCursor else { return pending }
             page = try await database.records(continuingMatchFrom: cursor, resultsLimit: 16)
         }
     }
 
-    public func send(_ delivery: LeonardoSigningDelivery) async throws {
-        let record = CKRecord(recordType: Self.recordType, recordID: recordID(delivery))
-        record.encryptedValues["request"] = try delivery.payload() as NSData
+    public func send(_ invitation: LeonardoSigningInvitation) async throws {
+        let record = CKRecord(recordType: Self.recordType, recordID: recordID(invitation))
+        record.encryptedValues["request"] = invitation.bytes as NSData
         try await save(record)
     }
 
     /// The change tag read here prevents two devices from completing a turn.
-    public func answer(_ delivery: LeonardoSigningDelivery, reply: LeonardoSigningExchange,
+    public func answer(_ invitation: LeonardoSigningInvitation, reply: LeonardoSigningExchange, senders: LeonardoSigningSenders,
                        local: LeonardoGuidedSigningSession, document: LeonardoDocument,
                        resources: [LeonardoSigningResource] = [], trustStore: LeonardoSigningTrustStore) async throws {
-        _ = try delivery.verifiedReply(reply, local: local, document: document, resources: resources, trustStore: trustStore)
+        guard senders.allows(invitation.senderKey) else { throw LeonardoSigningError.invalidSignature }
+        _ = try invitation.delivery.verifiedReply(reply, local: local, document: document, resources: resources, trustStore: trustStore)
         let bytes = try LeonardoSigningExchange.encoded(reply)
-        let record = try await fetch(delivery)
+        let record = try await fetch(invitation)
         guard record.encryptedValues["reply"] == nil else { throw LeonardoSigningDelivery.Failure.alreadyAnswered }
         guard bytes.count <= LeonardoSigningDelivery.maximumPayload else { throw LeonardoSigningDelivery.Failure.tooLarge }
         record.encryptedValues["reply"] = bytes as NSData
         try await save(record)
     }
 
-    public func received(_ delivery: LeonardoSigningDelivery, local: LeonardoGuidedSigningSession,
+    public func received(_ invitation: LeonardoSigningInvitation, local: LeonardoGuidedSigningSession,
                          document: LeonardoDocument, resources: [LeonardoSigningResource] = [],
                          trustStore: LeonardoSigningTrustStore) async throws -> LeonardoGuidedSigningSession? {
-        let record = try await fetch(delivery)
+        let record = try await fetch(invitation)
         guard let value = record.encryptedValues["reply"] else { return nil }
         guard let bytes = value as? Data, bytes.count <= LeonardoSigningDelivery.maximumPayload else {
             throw LeonardoSigningDelivery.Failure.malformed
         }
-        return try delivery.verifiedReply(LeonardoSigningExchange.decoded(bytes), local: local, document: document, resources: resources, trustStore: trustStore)
+        return try invitation.delivery.verifiedReply(LeonardoSigningExchange.decoded(bytes), local: local, document: document, resources: resources, trustStore: trustStore)
     }
 
-    private func recordID(_ delivery: LeonardoSigningDelivery) -> CKRecord.ID {
-        CKRecord.ID(recordName: delivery.recordName)
+    private func recordID(_ invitation: LeonardoSigningInvitation) -> CKRecord.ID {
+        CKRecord.ID(recordName: invitation.delivery.recordName)
     }
 
-    private func fetch(_ delivery: LeonardoSigningDelivery) async throws -> CKRecord {
-        let record = try await database.record(for: recordID(delivery))
+    private func fetch(_ invitation: LeonardoSigningInvitation) async throws -> CKRecord {
+        let record = try await database.record(for: recordID(invitation))
         guard record.recordType == Self.recordType,
               let data = record.encryptedValues["request"] as? Data,
-              let original = try? LeonardoSigningDelivery.decode(data, recordName: record.recordID.recordName),
-              original.positionID == delivery.positionID, original.request == delivery.request else {
+              data == invitation.bytes else {
             throw LeonardoSigningDelivery.Failure.malformed
         }
         return record

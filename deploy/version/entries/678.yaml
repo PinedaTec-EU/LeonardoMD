@@ -1,6 +1,6 @@
 {
   "delta": {
-    "build": 3
+    "build": 4
   },
   "summary": "Leonardo Core validates a returned signature against its original signing turn and locally trusted keys before accepting it."
 }
